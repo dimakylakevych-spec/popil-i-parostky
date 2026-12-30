@@ -43,10 +43,26 @@ function guidePoint(to){let p=to&&to();if(!p)return null;if(indoors())return p.i
 const inTri=(x,y,a,b,c)=>{const s=(p,q)=>(x-q[0])*(p[1]-q[1])-(p[0]-q[0])*(y-q[1]),d=s(a,b),e=s(b,c),f=s(c,a);return!((d<0||e<0||f<0)&&(d>0||e>0||f>0))};
 /* стрілка у 16 напрямках, намальована пікселями */
 const guideArt=Array.from({length:16},(_,k)=>make(17,17,r=>{const a=k/16*TAU,p=(d,o)=>[8.5+Math.cos(a+o)*d,8.5+Math.sin(a+o)*d],A=p(6.5,0),B=p(6,2.45),C=p(6,-2.45),D=p(1.6,Math.PI);for(let y=0;y<17;y++)for(let x=0;x<17;x++)if(inTri(x+.5,y+.5,A,B,D)||inTri(x+.5,y+.5,A,C,D))r(y<8.5?'#ffe08a':'#ffb93c',x,y)},true));
-function drawGuide(cw,ch){if(!guide||paused||placing||fishing||!guideOn()||foes.some(f=>f.st!=='spawn'&&S.quest!==7&&dist(f.x,f.y,S.p.x+9,S.p.y+16)<120))return;
+/* частини екрана під кнопками та смугами, у пікселях полотна: туди стрілку не ставимо */
+let covers=[],coversT=-9;
+function uiCovers(){if(clock-coversT<.5&&clock>=coversT)return covers;coversT=clock;const s=cv.width/(parseFloat(cv.style.width)||cv.width),side=app.classList.contains('side');
+ covers=['stats','quest','inv','msg','corner','pad','roll','act','eat','hint'].map(k=>$(k)).filter(e=>!e.hidden).map(e=>{const b=e.getBoundingClientRect();return side?[b.top*s,(innerWidth-b.right)*s,b.height*s,b.width*s]:[b.left*s,b.top*s,b.width*s,b.height*s]}).filter(q=>q[2]&&q[3]);return covers}
+const boxHit=(x,y,q,p=8)=>x+p>q[0]&&x-p<q[0]+q[2]&&y+p>q[1]&&y-p<q[1]+q[3];
+/* бій, набіг або щось важливе просто під рукою: стрілка не потрібна */
+const guideQuiet=()=>{const m=center();return!guide||paused||placing||fishing||!guideOn()||swing>0||roll>0||!!(raid&&raid.live)||foes.some(f=>f.st!=='spawn'&&dist(f.x,f.y,m.x,m.y)<(f.big?260:190))||!!near_()};
+/* ціль завдання вже під рукою */
+const near_=()=>{const m=center();return dist(guide.x,guide.y+16,m.x,m.y)<26};
+/* де намалювати стрілку: [x, y, напрямок] або null */
+function guideSpot(cw,ch){if(guideQuiet())return null;
  const o=indoors()?{x:-Math.round((cw-ROOM_W)/2),y:-Math.round((ch-ROOM_H)/2)}:cam,x=guide.x-o.x,y=guide.y-o.y,hx=S.p.x+9-o.x,hy=S.p.y+10-o.y,b=Math.sin(clock*5)*2;
- if(x>24&&x<cw-24&&y>34&&y<ch-14){img(guideArt[4],x-8,y-20+b);return}
- const a=Math.atan2(y-hy,x-hx),k=(Math.round(a/TAU*16)+16)%16,d=30+b;g.globalAlpha=.9;img(guideArt[k],hx+Math.cos(a)*d-8,hy+Math.sin(a)*d-8);g.globalAlpha=1}
+ const ui_=uiCovers(),hero=[hx-10,hy-14,20,30],free=(X,Y)=>X>10&&X<cw-10&&Y>10&&Y<ch-10&&!ui_.some(q=>boxHit(X,Y,q))&&!boxHit(X,Y,hero,7);
+ if(free(x,y-12)&&free(x,y))return[x,y-12+b,4];
+ const a=Math.atan2(y-hy,x-hx),k=(Math.round(a/TAU*16)+16)%16;
+ /* біля героя, але не поверх Марти, скринь і вогнищ */
+ const things=[...(indoors()?[]:[...POIS.map(p=>[p.x,p.y]),[fire.x,fire.y],...S.bags.map(q=>[q.x,q.y])]),...(S.home>=GUEST?[indoors()?[113,68]:[martaPos.x+9,martaPos.y+10]]:[])].map(([X,Y])=>[X-o.x-10,Y-o.y-14,20,24]),tg=target();
+ if(tg&&tg.o&&Number.isFinite(tg.o.x)){const u=tg.o.k&&BUILD[tg.o.k]&&tg.type!=='node'?T:1;things.push([tg.o.x*u-o.x-4,tg.o.y*u-o.y-6,24,28])}
+ for(const d of[34,46,58]){const X=hx+Math.cos(a)*d,Y=hy+Math.sin(a)*d;if(free(X,Y)&&!things.some(q=>boxHit(X,Y,q)))return[X+Math.cos(a)*b,Y+Math.sin(a)*b,k]}return null}
+function drawGuide(cw,ch){const q=guideSpot(cw,ch);if(q){g.globalAlpha=.9;img(guideArt[q[2]],q[0]-8,q[1]-8);g.globalAlpha=1}}
 
 /* ---------- навчання: підказка з'являється тоді, коли потрібна, і зникає, щойно дія вийшла ---------- */
 let walked=0,hintNow=null;
@@ -64,7 +80,7 @@ const HINTS=[
  {id:'heavy',when:()=>load_()>.7,done:()=>Object.values(S.chest).some(v=>v>0),t:()=>'Торба важка, крок повільніший. Склади матеріали у скриню в хаті'},
  {id:'build',when:()=>S.quest===3&&S.home<1&&safe()&&can(houseCost()||{}),done:()=>S.home>0,t:()=>'Матеріалів досить. Відкрий торбу → «Будова»',el:'bag'},
  {id:'marta',when:()=>S.home>=GUEST&&!indoors(),done:()=>S.marta.met>0,t:()=>'Марта тепер живе з тобою. Підійди й поговори'}];
-function pickHint(){if(S.tutOff||paused||placing)return null;for(const h of HINTS)if(!S.tut[h.id]&&h.done())S.tut[h.id]=1;return HINTS.find(h=>!S.tut[h.id]&&h.when())||null}
+function pickHint(){if(S.tutOff||paused||placing)return null;let news=false;for(const h of HINTS)if(!S.tut[h.id]&&h.done()){S.tut[h.id]=1;news=true}if(news)save();return HINTS.find(h=>!S.tut[h.id]&&h.when())||null}
 function showHint(){const h=pickHint(),box=$('hint'),t=h?h.t():'';if(hintNow&&(!h||h.el!==hintNow.el)&&hintNow.el)$(hintNow.el).classList.remove('pulse');
  if(h&&(!hintNow||hintNow.id!==h.id))sfx('tap');hintNow=h;box.hidden=!h;if(!h)return;if(h.el)$(h.el).classList.toggle('pulse',h.id==='move'||h.id==='eat'||h.id==='roll'||h.id==='build'||!!target());
  if(box.firstElementChild.textContent!==t)box.firstElementChild.textContent=t}
@@ -93,15 +109,17 @@ const ASKS=[
  {need:['resin',2],give:{tonic:2},xp:15,q:'У лісі є дерева зі смолою. Двох грудок мені вистачить.',a:'Зі смоли й трав вийшов відвар. Два тобі.'},
  {need:['coal',4],seeds:{pumpkin:3},xp:18,q:'Ночі довшають. Чотири шматки вугілля нас виручать.',a:'Тепер не змерзнемо. Насіння гарбуза берегла для доброї людини.'},
  {need:['pumpkin',2],give:{meal:3},xp:40,q:'Останнє прохання, чесно. Два гарбузи, і влаштуємо свято.',a:'За цей дім і за тебе! Давно я так не сміялась.'}];
-const askNow=()=>ASKS[S.marta.n||0],askReady=()=>!!askNow()&&(S.marta.day||0)<S.day,canGive=()=>{const q=askNow();return!!(S.marta.asked&&q&&have(q.need[0])>=q.need[1])};
-const TALK=[
+const askNow=()=>ASKS[S.marta.n||0],askReady=()=>!!askNow()&&(S.marta.day||0)<S.day,canGive=()=>{const q=askNow();return!!(askReady()&&S.marta.asked&&q&&have(q.need[0])>=q.need[1])};
+const TALK=[/* [умова, слова] або просто слова */ 
  'Зранку земля пахне інакше. Не попелом, а травою.','Я рахую паростки замість овець. Засинаю на дванадцятому.','Ти хропеш. Вовки, мабуть, того й обходять двір.',
- 'Колись тут була ціла вулиця. Я ще пам’ятаю, де стояла пекарня.','Дід казав: у руїнах спить велетень і щось стереже. Що саме, він не доказав.','Посади гарбуз. Він росте довго, зате й годує довго.',
- 'У горах гарне каміння, але слухай кроки: голема чути здалеку.','Озеро взимку на півночі як дзеркало. Тільки ковзке.','Якщо попіл лежить довго, під ним завжди щось проростає.','Полагодиш паркан, і я спатиму спокійніше. Ти теж.'];
-function martaLine(){if(!S.marta.met)return'Ти таки добудував кімнату! Я Марта. Допомагатиму з дровами й городом, а ти бережи себе.';
- if(raid&&raid.live)return'Вовки біля городу! Я тримаю двері, а ти жени їх до вогню!';if(lowHp())return'Ой, на тобі живого місця нема. З’їж юшки або перев’яжись.';if(storm>0)return'Чуєш, як виє? Не ходи нікуди, доки не вщухне.';
- if(night())return'Уже темно. Ходімо в хату, завтра теж буде день.';if(S.food<30)return'Ти взагалі їв сьогодні? Піч не кусається.';if(hurtWalls().length)return'Паркан погризли. Полагодь, доки вовки не вернулися.';
- return TALK[(S.day*3+(S.marta.n||0))%TALK.length]}
+ 'Колись тут була ціла вулиця. Я ще пам’ятаю, де стояла пекарня.',[()=>!stat('brute'),'Дід казав: у руїнах спить велетень і щось стереже. Що саме, він не доказав.'],'Посади гарбуз. Він росте довго, зате й годує довго.',
+ 'У горах гарне каміння, але слухай кроки: голема чути здалеку.','Озеро взимку на півночі як дзеркало. Тільки ковзке.','Якщо попіл лежить довго, під ним завжди щось проростає.',[()=>!S.built.some(isWall),'З парканом довкола городу я спала б спокійніше. Ти теж.'],[()=>S.built.some(isWall),'Паркан вийшов на славу. Сплю спокійно, і ти спи.']];
+function martaLine(){if(!S.marta.met)return'Яка гарна кімната! Я Марта. Допомагатиму з дровами й городом, а ти бережи себе.';
+ if(raid&&raid.live)return'Вовки біля городу! Я тримаю двері, а ти жени їх до вогню!';if(lowHp())return'Ой, на тобі живого місця нема. З’їж юшки або перев’яжись.';if(S.warm<40)return'Руки крижані! Сідай ближче до вогню, я зроблю чаю.';
+ if(night())return'Уже темно. Ходімо в хату, завтра теж буде день.';if(S.food<30)return'Ти взагалі їв сьогодні? Піч не кусається.';const w=S.marta;if(w.raidDay>=S.day-1&&w.raidDay>0&&w.raidSaid!==w.raidDay){w.raidSaid=w.raidDay;return w.raidLost?'Після набігу я плакала над грядками. Нічого, насіння ціле, посадимо знову.':'Вовки пішли ні з чим! Я все бачила з вікна.'}
+ if(stat('brute')>0&&!w.brute){w.brute=1;return'Велетня більше немає? Дід би не повірив. А я вірю.'}if(stat('bear')>0&&!w.bear){w.bear=1;return'Білий ведмідь! Із його хутра вийде найтепліша куртка на всю округу.'}
+ if(hurtWalls().length)return'Паркан погризли. Полагодь, доки вовки не вернулися.';
+ const T_=TALK.filter(t=>typeof t==='string'||t[0]()).map(t=>typeof t==='string'?t:t[1]);return T_[(S.day*3+(S.marta.n||0))%T_.length]}
 const martaAt=()=>indoors()?{in:'marta'}:{x:martaPos.x+9,y:martaPos.y-6};
 const martaFace=make(18,16,(r,e,x)=>{x.drawImage(marta[0][0],0,0)});
 function giftText(q){return[...Object.entries(q.give||{}).map(([k,n])=>NAMES[k]+' ×'+n),...Object.entries(q.seeds||{}).map(([k,n])=>'насіння: '+CROPS[k].n.toLowerCase()+' ×'+n),q.xp+' досвіду'].join(', ')}
@@ -127,9 +145,9 @@ const hasGame=()=>S.played>5||S.day>1||S.quest>0;
 function showTitle(){titled=true;paused=true;if(!$('menu').hidden){$('menu').hidden=true;$('app').classList.remove('menu')}$('app').classList.add('titled');const t=$('title');t.hidden=false;t.textContent='';const L=logo();L.setAttribute('role','img');L.setAttribute('aria-label','Попіл і паростки');t.append(L);
  const box=el('div','go'),big=el('button','big',hasGame()?'Продовжити':'Почати гру');if(hasGame())big.append(el('small','','День '+S.day+' · рівень '+S.lvl+' · '+(QUESTS[S.quest]?'завдання '+(S.quest+1)+' з '+QUESTS.length:'усі завдання виконано')));
  big.onclick=()=>startGame(false);box.append(big);
- if(hasGame()){let sure=false;const n=el('button','','Нова гра');n.onclick=()=>{if(!sure){sure=true;n.textContent='Точно почати спочатку?';n.append(el('small','','Ця гра лишиться в копії «Перед заміною»'));return}startGame(true)};box.append(n)}
+ if(hasGame()){let sure=false;const n=el('button','','Нова гра');n.onclick=()=>{if(!sure){sure=true;n.textContent='Точно почати спочатку?';n.append(el('small','','Ця гра лишиться в копіях: Меню → Збереження'));return}startGame(true)};box.append(n)}
  t.append(box)}
-function startGame(anew){wakeAudio();if(anew)replaceState(fresh());const first=!hasGame();titled=false;paused=false;fade=1;$('title').hidden=true;$('app').classList.remove('titled');walked=0;questKey='';release();sfx('door');hello(first)}
+function startGame(anew){wakeAudio();if(anew&&!newGame()){const e=$('title').querySelector('.go');if(!e.querySelector('p'))e.append(el('p','',NO_COPY));return}const first=!hasGame();titled=false;paused=false;fade=1;$('title').hidden=true;$('app').classList.remove('titled');walked=0;questKey='';release();sfx('door');hello(first)}
 const hello=first=>say(saveNotice||(first?'Після великої пожежі лишився попіл. Та дім стоїть, і вогонь ще горить.':'З поверненням! День '+S.day),first?7:3);
 /* тло стартового екрана: той самий двір, герой біля вогню. Стан гри на час малювання підміняємо й повертаємо */
 const ALL_SEEN='1'.repeat(1200);

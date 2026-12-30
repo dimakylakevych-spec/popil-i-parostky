@@ -56,4 +56,11 @@ function load(){const main=readSlot(KEY);
 const exportCode=()=>'POPIL.'+btoa(Array.from(new TextEncoder().encode(pack(S)),c=>String.fromCharCode(c)).join(''));
 function decodeCode(code){const t=code.replace(/\s+/g,'');if(!t.startsWith('POPIL.'))throw Error('це не код збереження');
  return unpack(new TextDecoder().decode(Uint8Array.from(atob(t.slice(6)),c=>c.charCodeAt(0)))).state}
+/* копії ігор, з яких почали «Нову гру»: щойно залишена та дві найдовші з попередніх.
+   false = копію не записано, починати спочатку не можна */
+const OLD=['popil-old1','popil-old2','popil-old3'];
+function keepOld(state){if(state.played<60&&state.day<2)return true;const raw=pack(state),body=s=>JSON.parse(s).body,prev=OLD.map(k=>{const s=readSlot(k);return s&&!s.error?{raw:store.get(k),n:s.state.played+s.state.day*1e-3}:null}).filter(q=>q&&body(q.raw)!==body(raw)).sort((a,b)=>b.n-a.n);
+ const was=OLD.map(k=>store.get(k)),list=[raw,...prev.slice(0,2).map(q=>q.raw)];
+ if(list.every((v,i)=>store.set(OLD[i],v)&&store.get(OLD[i])===v))return true;
+ was.forEach((v,i)=>{if(v!==null)store.set(OLD[i],v)});return false}
 let S=load();

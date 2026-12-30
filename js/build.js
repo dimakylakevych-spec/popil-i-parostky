@@ -105,12 +105,14 @@ function quietRaid(n){let lost=0,held=0,scared=0;const start=raidStart(n);
  for(const[x,y]of start){const F=raidField();let q=(y-GY)*GW+x-GX,k=0;if(F.d[q]>=1e9){scared++;continue}
   while(F.d[q]>0&&k++<400){const p=raidNext(F,q);if(p<0)break;const b=builtAt(GX+p%GW,GY+(p/GW|0));if(holds(b)){b.hp=Math.max(0,b.hp-1);held++;break}q=p}
   if(F.d[q]===0&&!lost){const bed=crops().find(b=>b.x/T===GX+q%GW&&b.y/T===GY+(q/GW|0));if(bed){trample(bed);lost++}}}
- rebuilt();raid=null;raidNote=lost?'Уночі вовки витоптали одну грядку, насіння вціліло.':held?'Уночі приходили вовки, але паркан витримав. Пошкоджено секцій: '+held+'.':scared?'Уночі приходили вовки, та вогонь їх відлякав.':'';return{lost,held,scared}}
+ rebuilt();raid=null;raidNews(lost);raidNote=lost?'Уночі вовки витоптали одну грядку, насіння вціліло.':held?'Уночі приходили вовки, але паркан витримав. Пошкоджено секцій: '+held+'.':scared?'Уночі приходили вовки, та вогонь їх відлякав.':'';return{lost,held,scared}}
 function raidLive(n,m){const st=raidStart(n,m);if(!st.length)return quietRaid(n);foes=foes.filter(f=>f.big||f.raid||dist(f.x,f.y,m.x,m.y)<120);
  raid={live:true,lost:0,held:0,scared:0,out:0};for(const[x,y]of st){const f=spawnFoe(x*T+8,y*T+2,false,'wolf');f.raid={chew:0,bite:0,wait:0,flee:false,t:0,stuck:0,far:0};foes.push(f)}
  raidF=null;say('Вовки йдуть до городу!',4);tone(300,1.1,'sine',.06,620);tone(260,1.2,'sine',.05,520,.5)}
 const raiders=()=>foes.filter(f=>f.raid);
-function endRaid(){const r=raid;raid=null;if(!r||!r.live)return;if(r.lost)say('Набіг скінчився. Витоптано грядок: '+r.lost+'. Насіння вціліло',5);else{say('Набіг відбито! Город цілий',5);addXp(20);jingle([523,659,784])}save()}
+/* Марта пам'ятає, чим скінчилась ніч */
+const raidNews=lost=>{S.marta.raidDay=S.day;S.marta.raidLost=lost?1:0};
+function endRaid(){const r=raid;raid=null;if(!r||!r.live)return;raidNews(r.lost);if(r.lost)say('Набіг скінчився. Витоптано грядок: '+r.lost+'. Насіння вціліло',5);else{say('Набіг відбито! Город цілий',5);addXp(20);jingle([523,659,784])}save()}
 function raidTick(dt,m){
  if(!raid&&S.raidDay<=S.day&&warnedDay!==S.day&&S.t>DAY-30&&S.t<raidAt()){warnedDay=S.day;if(!crops().length)S.raidDay=S.day+1;else{say('Удалині виють вовки: цієї ночі можливий набіг на город. Паркан затримає, вогнище відлякає',8);tone(280,1.2,'sine',.05,560);tone(240,1.3,'sine',.04,480,.7)}}
  if(!raid&&night()&&S.raidDay<=S.day&&S.t>=raidAt()){if(!crops().length){S.raidDay=S.day+1;return}planRaid();const n=raidSize();if(dist(m.x,m.y,GARDEN.x,GARDEN.y)>300&&!indoors())quietRaid(n);else{raid={n,wait:25};if(indoors()){say('Вовки біля городу! Вийди, щоб захистити його',5);tone(280,1.2,'sine',.06,560)}}}
