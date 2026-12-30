@@ -84,7 +84,7 @@ addEventListener('keyup',e=>{if(keys[e.code]){delete keys[e.code];kd()}});
 setInterval(save,4000);addEventListener('pagehide',save);document.addEventListener('visibilitychange',save);
 if(solid(S.p.x,S.p.y))S.p=indoors()?{x:79,y:128}:{x:door.x-9,y:door.y+2};
 layout();backup();save();
-say(saveNotice||(matchMedia('(pointer:fine)').matches?'WASD: рух · Пробіл: дія · Shift: ривок · E: їсти · I: торба · M: мапа':'Ласкаво просимо додому. Дивись завдання під ★'),8);
+say(saveNotice||(matchMedia('(pointer:fine)').matches?'WASD: рух · Пробіл: дія · Shift: перекид · E: їсти · I: торба · M: мапа':'Ласкаво просимо додому. Дивись завдання під ★'),8);
 $('map').addEventListener('click',()=>{if(!paused)openMap()});
 requestAnimationFrame(frame);
 /* окрема адреса (GitHub Pages): гра з початкового екрана працює й без інтернету */

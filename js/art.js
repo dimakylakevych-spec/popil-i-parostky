@@ -58,11 +58,26 @@ const look=o=>[0,1,2].map(d=>[0,1,2,3].map(f=>person(d,f,o)));
 /* вигляд героя складається з одягнутого спорядження */
 const LOOKS={shirt:{shirt:'#d1603d',light:'#f08a55'},coat:{shirt:'#4a7a5c',light:'#6ba57a'},vest:{shirt:'#8a5a3b',light:'#b9804f',dk:'#5e3b2a'},armor:{shirt:'#b85c32',light:'#ffb07a',dk:'#7c3a20'},steel:{shirt:'#8c9ab0',light:'#dfe7f2',dk:'#55606a'}},
  BOOTS={wboots:{boot:'#a8693f',bl:'#d9ad76'},boots:{boot:'#4a2c1c',bl:'#a3704c'},mboots:{boot:'#6a7686',bl:'#dfe7f2'}},PACKS={pack1:{pc:'#8a7a5a',pl:'#c9b98a',big:1},pack2:{pc:'#6b3f24',pl:'#b9804f',big:1},pack3:{pc:'#4a5a6a',pl:'#94a2b4',big:2}},heroCache={};
-function heroSet(){const e=S.eq,k=[e.armor||(S.coat?'coat':'shirt'),e.boots,e.pack];return heroCache[k]=heroCache[k]||look({hair:'#6b3b2a',shine:'#a8653f',...LOOKS[k[0]],...BOOTS[k[1]],...PACKS[k[2]]})}
+function heroSet(){const e=S.eq,k=[e.armor||(S.coat?'coat':'shirt'),e.boots,e.pack];if(heroCache[k])return heroCache[k];
+ const c={hair:'#6b3b2a',shine:'#a8653f',...LOOKS[k[0]],...BOOTS[k[1]],...PACKS[k[2]]},set=look(c);
+ set.crouch=set.map(d=>crouch(d[0]));set.roll=[0,1,2].map(d=>[0,1,2,3,4,5,6,7].map(i=>tumble(d,i/8*TAU,c)));return heroCache[k]=set}
+/* присідання перед стрибком і після приземлення: коліна зігнуті, стопи на місці */
+const crouch=src=>make(18,24,(r,e,x)=>{x.drawImage(src,0,20,18,4,0,20,18,4);x.drawImage(src,0,0,18,17,0,3,18,17)});
+/* кадр сальто: згруповане тіло, кожна частина стоїть на своєму місці обертання. Збоку видно коло, спереду й ззаду перекид через голову */
+function tumble(dir,phi,c){return make(24,24,(r,e)=>{const pants='#4b4878',pd='#35335a',boot=c.boot||'#6b4030',bl=c.bl||'#9a6546',pc=c.pc||'#7a5030',pl=c.pl||'#a8734a',dk=c.dk||'#8f3d34',big=c.big||0,A=[];
+ /* [радіус, кут у профіль, бік, колір, rx, ry] */
+ const add=(rad,a,side,col,rx,ry=rx)=>A.push([rad*Math.cos(a+phi),rad*Math.sin(a+phi),side,col,rx,ry,A.length]);
+ add(4.6,3.0,0,pc,2.6+big*.6,3+big*.6);add(5.4,3.1,0,pl,1.4,1.6);
+ add(0,0,0,c.shirt,5,5);add(2.2,2.6,0,dk,3,3);
+ for(const s of[-1,1]){add(4.4,.75,s*2.6,s<0?pd:pants,2.7,2.5);add(6.4,1.35,s*2.8,boot,2,1.9);add(6.8,1.2,s*2.8,bl,1,.9)}
+ add(3.4,-1.2,0,'#f0b032',3,2.2);
+ add(5,-.75,0,'#f4c29a',3.4,3.2);add(6,-1.45,0,c.hair,4,3.6);add(5.2,-2,0,c.hair,3.4,3);add(7.6,-1.6,0,c.shine,1.5,1.2);
+ for(const s of[-1,1])add(7.2,-.45,s*1.8,'#2a1a2e',.8,.8);
+ add(3,.25,3.6,c.light,1.8,1.7);add(4.8,.45,3.4,'#f4c29a',1.2,1.1);
+ if(dir!==2)A.sort((a,b)=>(dir===0?a[0]-b[0]:b[0]-a[0])||a[6]-b[6]);
+ for(const[x,y,s,col,rx,ry]of A)e(col,12+(dir===2?x:s*(dir?-1.35:1.35)),12+y,dir===2||rx<1?rx:rx*1.35,ry)},true)}
 const
  marta=look({shirt:'#6673c9',light:'#8f9cea',hair:'#d8692f',shine:'#ffa45a'});
-const wolf=[0,1].map(f=>make(26,18,(r,e)=>{e('#5a4a72',12,9,8,5);r('#7a6694',7,5,10,2);e('#5a4a72',19,7,5,4.5);r('#5a4a72',17,1,2,4);r('#5a4a72',22,1,2,4);r('#3f3354',22,8,3,3);r('#ffdd55',20,5,2,2);r('#fff',23,11);r('#5a4a72',2,5,4,3);r('#3f3354',1,3,3,3);for(const[x,p]of[[6,0],[9,1],[15,1],[18,0]])r('#3f3354',x,13,2,f===p?4:3)},true));
-const brute=[0,1].map(f=>make(28,30,(r,e)=>{r('#4a3d46',7,21-f,5,8);r('#4a3d46',16,20+f,5,8);e('#6f8f5a',14,15,10,9);e('#8aab69',12,12,6,5);r('#6f8f5a',1,13+f,5,10);r('#6f8f5a',22,13-f+1,5,10);e('#8aab69',14,7,6,6);r('#ff4d4d',10,6,2,2);r('#ff4d4d',16,6,2,2);r('#3a2c34',11,10,6,2);r('#fff',12,10);r('#fff',15,10);r('#8c432f',8,19,12,3)},true));
 const fishS=make(16,12,(r,e)=>{e('#6fc3df',7,6,5,3.5);r('#4d93c0',12,3,2,6);r('#c9f0fa',4,7,6,1);r('#1d1a2e',4,4,2,2)},true);
 const icon={wood:make(14,14,(r,e)=>{r('#8a5a3b',2,5,9,6);e('#d9ad76',11,8,2.5,3);r('#8a5a3b',11,8);r('#b07a4c',3,6,7,1)},true),
  stone:make(14,14,(r,e)=>{e('#928fa8',7,8,5,4);e('#c8c6da',5,6,2,2)},true),

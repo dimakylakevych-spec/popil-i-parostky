@@ -11,19 +11,19 @@ const BUILDINGS={house:{n:'Хата',territory:'home',levels:[
 const MATS=['wood','stone','scrap','copper','iron','crystal','coal','resin','hide','herb','parts'];
 const ATTR_MAX=10,ATTRS={
  str:{n:'Сила',ic:'sword',d:'+5% шкоди, +4 до вантажу',m5:'+1 ресурс за кожен збір',m10:'удар збиває атаку звичайного ворога'},
- end:{n:'Витривалість',ic:'dash',d:'+5 сил, відновлення +3%, голод −3%',m5:'удари забирають на 15% менше сил',m10:'ривок забирає на 30% менше сил'},
- agi:{n:'Спритність',ic:'boots',d:'удари частіші на 3%',m5:'ривок відновлюється на 25% швидше',m10:'довша невразливість у ривку'},
+ end:{n:'Витривалість',ic:'dash',d:'+5 сил, відновлення +3%, голод −3%',m5:'удари забирають на 15% менше сил',m10:'перекид забирає на 30% менше сил'},
+ agi:{n:'Спритність',ic:'boots',d:'удари частіші на 3%',m5:'перекид відновлюється на 25% швидше',m10:'довша невразливість у перекиді'},
  vit:{n:'Живучість',ic:'heart',d:'+10 життя, лікування +3%',m5:'рани гояться втричі швидше',m10:'раз на день переживаєш смертельний удар'},
  luck:{n:'Удача',ic:'clover',d:'+3% критичного удару, +4% знайти ще 1 ресурс',m5:'насіння трапляється вдвічі частіше',m10:'у скринях та ящиках удвічі більше матеріалів'}};
 /* спорядження: в кожному слоті працює лише одна річ. dmg шкода, cd пауза, st сили, reach дальність; def множник шкоди по герою; speed множник кроку; cap вантаж */
 const SLOTS={weapon:'Зброя',armor:'Броня',boots:'Взуття',pack:'Рюкзак'};
 const BARE={weapon:{n:'Ніж',ic:'knife',dmg:10,cd:.38,st:14,reach:28},armor:{n:'Сорочка',ic:'shirt',def:1},boots:{n:'Обмотки',ic:'wraps',speed:1},pack:{n:'Торбина',ic:'bag',cap:40}};
 const GEAR={
- spear:{slot:'weapon',n:'Спис',ic:'spear',dmg:18,cd:.5,st:18,reach:40,cost:{wood:8,stone:4}},
+ spear:{slot:'weapon',n:'Спис',ic:'spear',dmg:18,cd:.5,st:18,reach:40,arc:.8,note:'вузький удар здалеку',cost:{wood:8,stone:4}},
  blade:{slot:'weapon',n:'Залізний клинок',ic:'sword',dmg:26,cd:.42,st:17,reach:30,cost:{iron:6,copper:4,wood:6}},
- maul:{slot:'weapon',n:'Важкий молот',ic:'maul',dmg:46,cd:.85,st:32,reach:30,heavy:1,note:'пробиває голема, збиває атаки',cost:{stone:20,iron:6,wood:10}},
+ maul:{slot:'weapon',n:'Важкий молот',ic:'maul',dmg:46,cd:.85,st:32,reach:30,heavy:1,arc:-1,note:'б’є навколо, пробиває голема, збиває атаки',cost:{stone:20,iron:6,wood:10}},
  temper:{slot:'weapon',n:'Загартований клинок',ic:'temper',needs:'blade',dmg:34,cd:.42,st:17,reach:30,cost:{iron:6,coal:6,resin:4}},
- cspear:{slot:'weapon',n:'Кришталевий спис',ic:'cspear',needs:'spear',dmg:30,cd:.5,st:18,reach:44,cost:{crystal:8,iron:4,parts:4}},
+ cspear:{slot:'weapon',n:'Кришталевий спис',ic:'cspear',needs:'spear',dmg:30,cd:.5,st:18,reach:44,arc:.8,note:'вузький удар здалеку',cost:{crystal:8,iron:4,parts:4}},
  vest:{slot:'armor',n:'Шкіряний жилет',ic:'vest',def:.85,cost:{hide:6,resin:2}},
  armor:{slot:'armor',n:'Мідна броня',ic:'copper',def:.7,regen:.9,cost:{copper:10,scrap:6}},
  steel:{slot:'armor',n:'Сталевий обладунок',ic:'steel',def:.55,regen:.8,speed:.92,cost:{iron:10,coal:8,hide:4}},
