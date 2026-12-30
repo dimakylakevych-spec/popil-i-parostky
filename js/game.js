@@ -30,7 +30,7 @@ function addXp(n){S.xp+=n;const need=()=>30+S.lvl*25;let up=false;while(S.xp>=ne
 
 /* ---------- завдання ---------- */
 const stat=k=>S.stats[k]||0;
-const QUESTS=[['Нарубай 8 дерева',()=>stat('wood')>=8],['Посади 3 грядки біля ставка',()=>stat('plant')>=3],['Зайди у свою хату',()=>stat('enter')>=1],['Полагодь хату (верстак усередині)',()=>S.home>=1],['Перечекай ніч',()=>S.day>=2],['Зроби вудку й злови рибу',()=>stat('fish')>=1],['Звари юшку на печі',()=>stat('cook')>=1],['Відбийся від 3 звірів',()=>stat('kill')>=3],['Відкрий ящик у руїнах на сході',()=>stat('ruinCrate')>=1],['Прибудуй кімнату для гості',()=>S.home>=2],['Здолай велетня в руїнах',()=>stat('brute')>=1]];
+const QUESTS=[['Нарубай 8 дерева',()=>stat('wood')>=8],['Посади 3 грядки біля ставка',()=>stat('plant')>=3],['Зайди у свою хату',()=>stat('enter')>=1],['Полагодь хату: фундамент, стіни й дах (торба → Будова)',()=>S.home>=3],['Перечекай ніч',()=>S.day>=2],['Зроби вудку й злови рибу',()=>stat('fish')>=1],['Звари юшку на печі',()=>stat('cook')>=1],['Відбийся від 3 звірів',()=>stat('kill')>=3],['Відкрий ящик у руїнах на сході',()=>stat('ruinCrate')>=1],['Прибудуй кімнату для гості',()=>S.home>=GUEST],['Здолай велетня в руїнах',()=>stat('brute')>=1]];
 function checkQuest(){const q=QUESTS[S.quest];if(q&&q[1]()){S.quest++;say('Завдання виконано: '+q[0]);jingle([784,988,1319]);float(S.p.x+9,S.p.y-4,'+25 досвіду','#ffc24d');addXp(25);save()}}
 
 /* ---------- меню ---------- */
@@ -42,16 +42,17 @@ const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className
 function itemButton(it){const b=el('button','item');if(it.img)b.append(pic(it.img));const s=el('span','',it.n);if(it.d)s.append(el('small','',it.d));
  if(it.cost){const c=el('span','cost');for(const[k,v]of Object.entries(it.cost)){const i=el('i',have(k)>=v?'':'no'),im=el('img');im.src=iconURL[k];im.alt='';i.append(im,NAMES[k]+' '+have(k)+'/'+v);c.append(i)}s.append(c)}
  b.append(s);if(it.sel)b.classList.add('sel');b.disabled=!!it.off;b.onclick=safeTap(it.f);return b}
-const TABS=[['bag','Речі','bag'],['hero','Герой','heart'],['gear','Амуніція','sword'],['map','Мапа','map'],['set','Меню','gear']];
-function openTab(t){armed='';resetArm=false;({bag,hero:heroMenu,gear:gearMenu,map:openMap,set:settings})[t]()}
+const TABS=[['bag','Речі','bag'],['hero','Герой','heart'],['gear','Амуніція','sword'],['build','Будова','hammer'],['map','Мапа','map'],['set','Меню','gear']];
+function openTab(t){armed='';resetArm=false;({bag,hero:heroMenu,gear:gearMenu,build:buildMenu,map:openMap,set:settings})[t]()}
 /* o: tab = активна вкладка, cls = розкладка вмісту. Повертає вміст меню */
 function open(title,text,items,o={}){const m=$('menu'),old=m.querySelector('.body'),top=!m.hidden&&old&&m.dataset.t===title?old.scrollTop:0;if(m.hidden)openedAt=performance.now();$('app').classList.add('menu');paused=true;m.hidden=false;m.dataset.t=title;if(typeof release==='function')release();m.innerHTML='';dir={x:0,y:0};
  const head=el('div','head');head.append(el('h2','',title),el('p','',text||''));const x=el('button','x','✕');x.setAttribute('aria-label','Закрити');x.onclick=safeTap(close);head.append(x);m.append(head);
  if(o.tab){const nav=el('div','tabs');for(const[id,n,ic]of TABS){const b=el('button',id===o.tab?'sel':''),i=el('img');i.src=uiURL[ic];i.alt='';b.append(i,n);if(id==='hero'&&S.pts)b.append(el('em','',S.pts));b.onclick=safeTap(()=>openTab(id));nav.append(b)}m.append(nav)}
  const body=el('div','body '+(o.cls||''));body.append(...items.map(itemButton));m.append(body);body.scrollTop=top;return body}
 function close(){$('menu').hidden=true;$('app').classList.remove('menu');paused=false;if(document.activeElement)document.activeElement.blur();if(typeof kd==='function')kd();save()}
-/* вдома майстерня й піч беруть матеріали і з торби, і зі скрині */
-const have=k=>S.items[k]+(indoors()?S.chest[k]||0:0);
+/* удома, у дворі та біля поставленої скрині матеріали беруться і з торби, і зі скрині */
+const nearStore=()=>safe()||S.built.some(b=>b.k==='chest'&&dist(b.x*T+8,b.y*T+8,S.p.x+9,S.p.y+16)<70);
+const have=k=>S.items[k]+(nearStore()?S.chest[k]||0:0);
 const can=c=>Object.entries(c).every(([k,v])=>have(k)>=v),pay=c=>{for(const[k,v]of Object.entries(c)){const a=Math.min(v,S.items[k]);S.items[k]-=a;if(v>a)S.chest[k]-=v-a}};
 /* група пунктів під спільним заголовком */
 function group(body,title,items){if(items.length)body.append(el('h3','wide',title),...items.map(itemButton))}
@@ -80,8 +81,8 @@ const pct=v=>Math.round(v*100)+'%',signed=v=>(v>0?'+':'−')+pct(Math.abs(v));
 function gearText(g){const o=[];if(g.dmg)o.push('шкода '+g.dmg,'пауза '+String(g.cd).replace('.',',')+' с','сили '+g.st,'дальність '+g.reach);if(g.def&&g.def<1)o.push(signed(g.def-1)+' шкоди по тобі');if(g.speed&&g.speed!==1)o.push('крок '+signed(g.speed-1));if(g.regen)o.push('відновлення сил '+signed(g.regen-1));if(g.warm)o.push('захист від холоду '+signed(g.warm));if(g.cap)o.push('вантаж '+g.cap);if(g.note)o.push(g.note);const t=o.join(' · ')||'без переваг';return t[0].toUpperCase()+t.slice(1)}
 const gearIcon=g=>ui[g.ic]||icon[g.ic];
 function bench(){const made=(n,apply,c)=>()=>{pay(c);apply();jingle();burst(S.p.x+9,S.p.y+10,['#ffc24d','#fbeccb'],20,90);say(n+': готово!');save();bench()};
- const b=open('Майстерня','Матеріали беруться з торби та скрині.',[]);
- const lv=BUILDINGS.house.levels[S.home];if(lv)group(b,'Дім',[{...lv,img:ui.hammer,off:!can(lv.cost),f:made(lv.n,()=>S.home++,lv.cost)}]);
+ const b=open('Майстерня',nearStore()?'Матеріали беруться з торби та скрині.':'Матеріали беруться з торби: скрині поруч немає.',[]);
+ const lv=BUILDINGS.house.levels[S.home];if(lv&&safe())group(b,'Хата: етап '+(S.home+1)+' з '+BUILDINGS.house.levels.length,[{...lv,img:ui.hammer,off:!can(lv.cost),f:()=>{raiseHouse();bench()}}]);
  group(b,'Витратне',SUPPLIES.map(s=>({n:s.n,d:s.d,cost:s.cost,img:icon[s.k],off:!can(s.cost),f:made(s.n,()=>gain(s.k,1,S.p.x+9,S.p.y),s.cost)})));
  group(b,'Інструменти',Object.entries(TOOLS).filter(([k])=>S[k]<TOOL_MAX).map(([k,t])=>{const c=t.cost(S[k]);return{n:t.n+' '+(S[k]+1),d:t.d[0].toUpperCase()+t.d.slice(1),cost:c,img:ui[k],off:!can(c),f:made(t.n,()=>S[k]++,c)}}));
  for(const[slot,title]of[...Object.entries(SLOTS),[undefined,'Похідне']])group(b,title,Object.entries(GEAR).filter(([k,g])=>g.slot===slot&&!S[k]).map(([k,g])=>{const wait=g.needs&&!S[g.needs];return{n:g.n,d:wait?'Спершу зроби: '+GEAR[g.needs].n.toLowerCase():gearText(g),cost:g.cost,img:gearIcon(g),off:wait||!can(g.cost),f:made(g.n,()=>{S[k]=1;if(slot)S.eq[slot]=k},g.cost)}}))}
@@ -97,7 +98,7 @@ const loadText=()=>'Вантаж '+Math.ceil(weight())+'/'+capacity();
 let resetArm=false;
 function section(body,title,cells){const s=el('section'),d=el('div','grid');s.append(el('h3','',title),d);
  for(const c of cells){const b=el('button',(c.sel?'sel ':'')+(c.f?'':'info ')+(c.zero?'zero':''));if(c.img)b.append(pic(c.img));b.append(el('span','',c.t));if(c.q!==undefined)b.append(el('em','',c.q));b.disabled=!c.f;b.setAttribute('aria-label',c.n+' '+(c.q??c.t));b.title=c.n;b.onclick=safeTap(()=>c.f());d.append(b)}body.append(s)}
-function resetRuntime(){fogKey='';fogDirty=true;shots=[];falls=[];deads=[];fx=[];prints=[];storm=0;stormIn=50;iceV={x:0,y:0};coldSaid=0;slowT=0;land=0;counter=0;stopT=0;actBuf=false;objCache.clear();foes=[];parts=[];texts=[];fishing=null;stam=100;roll=0;rollCd=0;atkCd=0;eatCd=0;hurt=0;swing=0;if(solid(S.p.x,S.p.y))S.p=indoors()?{x:79,y:128}:{x:door.x-9,y:door.y+2}}
+function resetRuntime(){placing=null;raid=null;raidNote='';warnedDay=0;raidF=null;raidBase=null;rebuilt();fogKey='';fogDirty=true;shots=[];falls=[];deads=[];fx=[];prints=[];storm=0;stormIn=50;iceV={x:0,y:0};coldSaid=0;slowT=0;land=0;counter=0;stopT=0;actBuf=false;objCache.clear();foes=[];parts=[];texts=[];fishing=null;stam=100;roll=0;rollCd=0;atkCd=0;eatCd=0;hurt=0;swing=0;if(solid(S.p.x,S.p.y))S.p=indoors()?{x:79,y:128}:{x:door.x-9,y:door.y+2}}
 function replaceState(next){store.set(SAFETY,pack(S));S=next;saveLocked=false;resetRuntime();save()}
 let armed='';
 const confirmTap=(id,fn,again)=>()=>{if(armed!==id){armed=id;return again()}armed='';fn()};
@@ -138,17 +139,19 @@ function staticSolid(fx,fy){
  if(fx>house.x+6&&fx<house.x+102&&fy>house.y+36&&fy<house.y+94)return true;
  if(solids.some(b=>fx>b.x-3&&fx<b.x+b.w+3&&fy>b.y&&fy<b.y+b.h+3))return true;
  return false}
-function worldSolid(fx,fy){return staticSolid(fx,fy)||near(fx-8,fy-12,12).some(n=>!n.back&&n.k!=='bush'&&n.k!=='herb'&&Math.abs(n.x+8-fx)<8&&Math.abs(n.y+12-fy)<6)}
+function worldSolid(fx,fy,foe){return staticSolid(fx,fy)||builtSolid(fx,fy,foe)||near(fx-8,fy-12,12).some(n=>!n.back&&n.k!=='bush'&&n.k!=='herb'&&Math.abs(n.x+8-fx)<8&&Math.abs(n.y+12-fy)<6)}
 function houseTarget(m){let k=null,bd=30;for(const n in SPOTS){const d=dist(m.x,m.y,SPOTS[n].x,SPOTS[n].y);if(d<(n==='door'?18:bd)&&d<=bd){k=n;bd=d}}return k?{type:k,label:SPOTS[k].label}:null}
-function worldTarget(m){
+function worldTarget(m){if(placing)return null;
  if(fishing)return{type:'fish',label:fishing.bite>0?'ТЯГНИ!':'Чекай…'};
  const f=foes.find(f=>f.st!=='spawn'&&dist(m.x,m.y,f.x,f.y)<worn('weapon').reach+(f.big?10:0));if(f)return{type:'foe',label:'Бити'};
  const bag=S.bags.find(b=>dist(m.x,m.y,b.x,b.y)<22);if(bag)return{type:'loot',o:bag,label:'Повернути речі'};
  const poi=poiTarget(m);if(poi)return poi;
  if(dist(m.x,m.y,door.x,door.y)<20)return{type:'enter',label:'Увійти в хату'};
+ const bt=builtTarget(m);if(bt&&bt.type!=='fix')return bt;
  let best=null,bd=25;for(const n of near(m.x-8,m.y-12,25))if(!n.back){const d=dist(m.x,m.y,n.x+8,n.y+12);if(d<bd){bd=d;best=n}}
  if(best)return{type:'node',o:best,label:{tree:'Рубати',rock:'Довбати',bush:'Зібрати',scrap:'Розібрати',crate:'Відкрити',copper:'Добути мідь',iron:'Добути залізо',crystal:'Добути кришталь',coal:'Добути вугілля',herb:'Нарвати',resin:'Зібрати смолу',wreck:'Розібрати'}[best.k]};
- for(let i=0;i<12;i++){const q=plots[i];if(dist(m.x,m.y,q.x+8,q.y+8)<12){const c=S.plots[i];return{type:'plot',o:i,label:!c?'Садити: '+CROPS[S.seedType].n.toLowerCase():c.g>=1?'Урожай!':'Росте '+(c.g*100|0)+'%'}}}
+ for(const q of beds())if(dist(m.x,m.y,q.x+8,q.y+8)<12){const c=q.o[q.i];return{type:'plot',o:q,label:!c?'Садити: '+CROPS[S.seedType].n.toLowerCase():c.g>=1?'Урожай!':'Росте '+(c.g*100|0)+'%'}}
+ if(bt)return bt;
  if(dist(m.x,m.y,fire.x,fire.y)<28)return{type:'fire',label:'Дрова у вогонь'};
  if(inWater(m.x+face.x*18,m.y+face.y*18)||inWater(m.x+face.x*28,m.y+face.y*28))return{type:'cast',label:S.rod?'Закинути вудку':'Потрібна вудка'};
  return null}
@@ -158,21 +161,21 @@ const invuln=()=>roll>0&&ROLL-roll<(S.attr.agi>=10?ROLL:.34);
 function hurtHero(n,m){if(invuln()){/* вчасний перекид: контратака */if(!dodged){dodged=true;counter=1.6;stam=Math.min(maxStam(),stam+12);float(m.x,m.y-20,'УХИЛ!','#aef6f0');tone(900,.1,'sine',.06,1400)}return false}
  if(hurt>.25)return false;n=Math.round(n*defence());S.hp-=n;hurt=.55;calm=0;shake=.3;fishing=null;tone(110,.15,'sawtooth',.08,60);float(m.x,m.y-18,'-'+n,'#ef5d60');return true}
 /* рух ворога: ковзає вздовж перешкод; detour = обходить їх, коли йде сам */
-function foeStep(f,dx,dy,detour){const free=(a,b)=>!worldSolid(f.x+a,f.y+b+6),go=(a,b)=>{f.x+=a;f.y+=b;return true};
+function foeStep(f,dx,dy,detour){const free=(a,b)=>!worldSolid(f.x+a,f.y+b+6,true),go=(a,b)=>{f.x+=a;f.y+=b;return true};
  const turn=a=>{const c=Math.cos(a),n=Math.sin(a),x=dx*c-dy*n,y=dx*n+dy*c;return free(x,y)&&go(x,y)};
- if(worldSolid(f.x,f.y+6))return go(dx,dy);
+ if(worldSolid(f.x,f.y+6,true))return go(dx,dy);
  if(detour&&f.detN>0){f.detN--;if(turn(f.detA))return true}
  if(free(dx,dy))return go(dx,dy);
  if(detour)for(const s of[f.side,-f.side])for(const a of[.8,1.57,2.2,2.8])if(turn(a*s)){f.detA=a*s;f.detN=14;return true}
  if(free(dx,0))go(dx,0);else if(free(0,dy))go(0,dy);return false}
 /* запалене вогнище захищає героя поруч і не підпускає звичайних ворогів */
 const FIRE_SAFE=52,FIRE_KEEP=90,LAIR={x:146*T,y:70*T};
-const litFires=()=>[...(S.fuel>0?[fire]:[]),...POIS.filter(p=>p.kind==='camp'&&S.found[p.id])];
+const litFires=()=>[...(S.fuel>0?[fire]:[]),...POIS.filter(p=>p.kind==='camp'&&S.found[p.id]),...builtFires()];
 const byFire=m=>litFires().some(q=>dist(m.x,m.y,q.x,q.y)<FIRE_SAFE);
 const onScreen=(f,m)=>Math.abs(f.x-m.x)<cv.width/2-10&&Math.abs(f.y-m.y)<cv.height/2-10;
 const canAttack=(f,m)=>onScreen(f,m)&&(f.big||!byFire(m));
 const spawnFoe=(x,y,big,kind='wolf')=>({x,y,big,kind,hp:big?400:KINDS[kind].hp,max:big?400:KINDS[kind].hp,st:'spawn',tm:.9,cd:.6,dx:0,dy:0,kx:0,ky:0,flash:0,hits:0,beam:0,hitT:0,stag:0,combo:0,blind:0,side:Math.random()<.5?1:-1,done:false,mode:'bite'});
-function act(){if(paused||swing>0)return;if(roll>0){actBuf=true;return}const t=target();if(!t)return;const m=center();
+function act(){if(placing)return placeAct();if(paused||swing>0)return;if(roll>0){actBuf=true;return}const t=target();if(!t)return;const m=center();
  if(t.type==='fish'){if(fishing.bite>0){gain('fish',1,m.x,m.y-20);S.fishN++;addXp(S.fishN<=5?10:1);if(S.fishN===5)say('Клює дедалі рідше. Завтра риби побільшає');burst(fishing.x,fishing.y,['#c9f0fa','#6fc3df'],16)}else say('Зарано, риба втекла');fishing=null;return}
  swing=.26;
  tk=t.type==='foe'?worn('weapon').ic:t.type==='node'?(t.o.k==='tree'?'axe':t.o.k==='rock'||ORE[t.o.k]?'pick':'hand'):t.type==='plot'?'hand':null;
@@ -190,14 +193,15 @@ function act(){if(paused||swing>0)return;if(roll>0){actBuf=true;return}const t=t
    if(n.k==='rock')gain('stone',2+S.pick+b,x,y);if(n.k==='bush'){gain('berry',2+b,x,y);if(Math.random()<.35*seedK()){S.seeds.carrot++;float(x,y-12,'+1 насіння моркви')}}
    if(n.k==='scrap')gain('scrap',2+b,x,y);if(ORE[n.k]){gain(n.k,2+b+(S.relics.charm?1:0),x,y);gain('stone',1,x,y);addXp(6)}
    if(n.k==='crate'){S.stats.crate=stat('crate')+1;S.stats.ruinCrate=stat('ruinCrate')+1;gain('scrap',(4+b)*(S.attr.luck>=10?2:1),x,y);S.seeds.carrot+=2;S.seeds.pumpkin+=1;gain('meal',1,x,y);say('У ящику знайшлися припаси й насіння!');jingle()}}}
- else if(t.type==='plot'){const i=t.o,c=S.plots[i],q=plots[i];
-  if(!c){const k=S.seedType;if(S.seeds[k]>0){S.seeds[k]--;S.plots[i]={k,g:.01};S.stats.plant=stat('plant')+1;addXp(3);burst(q.x+8,q.y+8,['#8a6844','#a5805a'],8,40);tone(220,.08,'triangle',.08,160)}else say('Немає цього насіння. Вибери інше в торбі')}
-  else if(c.g>=1){S.plots[i]=null;S.seeds[c.k]+=Math.random()<.3?2:1;gain(c.k,CROPS[c.k].give+bonus(),q.x+8,q.y);addXp(10);burst(q.x+8,q.y+4,['#ffc24d','#9bd45a','#fff'],18,90)}}
- else if(t.type==='fire'){if(S.items.coal>=1&&S.items.wood<2){S.items.coal--;S.fuel=180;burst(fire.x,fire.y-6,['#ff8a2e','#ffd36b'],18,90)}else if(S.items.wood>=2){S.items.wood-=2;S.fuel=Math.min(180,S.fuel+50);burst(fire.x,fire.y-6,['#ff8a2e','#ffd36b'],18,90);tone(120,.3,'sawtooth',.04,260)}else say('Треба 2 дерева')}
+ else if(t.type==='plot'){const q=t.o,c=q.o[q.i];
+  if(!c){const k=S.seedType;if(S.seeds[k]>0){S.seeds[k]--;q.o[q.i]={k,g:.01};S.stats.plant=stat('plant')+1;addXp(3);burst(q.x+8,q.y+8,['#8a6844','#a5805a'],8,40);tone(220,.08,'triangle',.08,160)}else say('Немає цього насіння. Вибери інше в торбі')}
+  else if(c.g>=1){q.o[q.i]=null;S.seeds[c.k]+=Math.random()<.3?2:1;gain(c.k,CROPS[c.k].give+bonus(),q.x+8,q.y);addXp(10);burst(q.x+8,q.y+4,['#ffc24d','#9bd45a','#fff'],18,90)}}
+ else if(t.type==='fix')fixWalls([t.o]);
+ else if(t.type==='fire'){const F=t.o||S,fire_=t.o?{x:t.o.x*T+8,y:t.o.y*T+9}:fire;if(S.items.coal>=1&&S.items.wood<2){S.items.coal--;F.fuel=180;burst(fire_.x,fire_.y-6,['#ff8a2e','#ffd36b'],18,90)}else if(S.items.wood>=2){S.items.wood-=2;F.fuel=Math.min(180,F.fuel+50);burst(fire_.x,fire_.y-6,['#ff8a2e','#ffd36b'],18,90);tone(120,.3,'sawtooth',.04,260)}else say('Треба 2 дерева')}
  else if(t.type==='cast'){swing=0;if(!S.rod)return say('Зроби вудку на верстаку в хаті');fishing={t:(1.5+Math.random()*3)*(S.fishN>=5?3:1),bite:0,x:m.x+face.x*28,y:m.y+face.y*28};tone(500,.2,'sine',.05,200)}
- else if(t.type==='enter'){goScene('house',{x:79,y:128},{x:0,y:-1});S.stats.enter=stat('enter')+1;foes=foes.filter(f=>dist(f.x,f.y,door.x,door.y)>80);tone(200,.12,'triangle',.08,300)}
+ else if(t.type==='enter'){goScene('house',{x:79,y:128},{x:0,y:-1});S.stats.enter=stat('enter')+1;foes=foes.filter(f=>f.raid||dist(f.x,f.y,door.x,door.y)>80);tone(200,.12,'triangle',.08,300)}
  else if(t.type==='door'){goScene('world',{x:door.x-9,y:door.y+2},{x:0,y:1});tone(300,.12,'triangle',.08,200)}
- else if(t.type==='bed'){if(!night())say('Ще не час спати');else{S.food=Math.max(0,S.food-22);S.hp=Math.min(maxHp(),S.hp+25+S.home*20);S.warm=50+S.home*25;fade=1;newDay()}}
+ else if(t.type==='bed'){if(!night())say('Ще не час спати');else{S.food=Math.max(0,S.food-22);S.hp=Math.min(maxHp(),S.hp+HOUSE[S.home].heal);S.warm=HOUSE[S.home].wake;fade=1;raidSleep();newDay()}}
  else if(t.type==='loot')recover(t.o);
  else if(t.type==='poi')usePoi(t.o);
  else if(t.type==='stove')stove();else if(t.type==='bench')bench();else if(t.type==='chest')chest()}
@@ -217,8 +221,8 @@ function move(dx,dy){const n=Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/2)||1
  for(let i=0;i<n;i++){let a=false,b=false;if(dx&&!solid(S.p.x+dx,S.p.y)){S.p.x+=dx;a=true}if(dy&&!solid(S.p.x,S.p.y+dy)){S.p.y+=dy;b=true}
   if(!a&&!b){/* зісковзування з кута */const h=Math.abs(dx)>Math.abs(dy),st=Math.abs(h?dx:dy);
    for(const o of[1,-1,2,-2,3,-3,4,-4,5,-5]){const x=S.p.x+(h?dx:o),y=S.p.y+(h?o:dy);if(!solid(x,y)){const sx=h?0:Math.sign(o)*st,sy=h?Math.sign(o)*st:0;if(!solid(S.p.x+sx,S.p.y+sy)){S.p.x+=sx;S.p.y+=sy}break}}}}}
-function newDay(){S.fishN=0;S.day++;S.t=0;foes=foes.filter(f=>f.big);S.fuel=Math.max(0,S.fuel-30);for(const c of S.plots)if(c)c.g=Math.min(1,c.g+25/CROPS[c.k].t);
- if(S.home>=2){S.chest.wood=(S.chest.wood||0)+8;say('День '+S.day+'. Марта поклала у скриню 8 дерева.')}else say('День '+S.day+'. Ніч позаду.');addXp(15);jingle([392,523,659]);backup();save()}
+function newDay(){S.fishN=0;S.day++;S.t=0;foes=foes.filter(f=>f.big);S.fuel=Math.max(0,S.fuel-30);for(const b of S.built)if(b.k==='fire')b.fuel=Math.max(0,b.fuel-30);for(const q of crops()){const c=q.o[q.i];c.g=Math.min(1,c.g+25/CROPS[c.k].t)}
+ const news=raidNote?' '+raidNote:'';raidNote='';if(S.home>=GUEST){S.chest.wood=(S.chest.wood||0)+8;say('День '+S.day+'. Марта поклала у скриню 8 дерева.'+news,news?7:3.5)}else say('День '+S.day+'. Ніч позаду.'+news,news?7:3.5);addXp(15);jingle([392,523,659]);backup();save()}
 /* хуртовина, сліди на снігу, чай, похідне вогнище, попередження */
 function winter(dt){S.tea=Math.max(0,S.tea-dt);if(S.kf&&(S.kf.t-=dt)<=0)S.kf=null;for(const p of prints)p.t-=dt;prints=prints.filter(p=>p.t>0);
  if(!inSnow()){storm=Math.max(0,storm-dt*8)}
@@ -226,7 +230,7 @@ function winter(dt){S.tea=Math.max(0,S.tea-dt);if(S.kf&&(S.kf.t-=dt)<=0)S.kf=nul
   else{const was=stormIn;stormIn-=dt;if(was>4&&stormIn<=4){say('Насувається хуртовина! Шукай вогонь',4);tone(180,1.6,'sine',.04,320)}if(stormIn<=0)storm=20}
   if(moving&&roll<=0&&(printT-=dt)<=0){printT=.16;const s=prints.length%2?2:-2,x=S.p.x+9,y=S.p.y+20;if(!onIce(x,y))prints.push({x:x+(face.y?s:0),y:y+(face.x?s*.6:0),t:7})}}
  const lv=S.warm<15?2:S.warm<35?1:0;if(lv>coldSaid)say(lv===2?'Ти замерзаєш! Негайно до вогню, їж юшку або пий чай':'Ти мерзнеш: ноги важчають',4);if(lv>coldSaid||S.warm>45)coldSaid=lv}
-function die(){shots=[];falls=[];deads=[];slowT=0;const lost={};for(const k in S.exp){const n=Math.min(S.exp[k],S.items[k]||0);if(n>0){lost[k]=n;S.items[k]-=n}}
+function die(){raid=null;placing=null;shots=[];falls=[];deads=[];slowT=0;const lost={};for(const k in S.exp){const n=Math.min(S.exp[k],S.items[k]||0);if(n>0){lost[k]=n;S.items[k]-=n}}
  const dropped=Object.keys(lost).length>0;if(dropped)S.bags.push({x:center().x,y:center().y,items:lost});
  S.exp={};S.fishN=0;S.xp=Math.floor(S.xp*.75);S.day++;S.t=0;stam=100;S.hp=50;S.food=Math.max(S.food,30);S.warm=60;S.fuel=Math.max(S.fuel,40);S.seeds.potato=Math.max(3,S.seeds.potato);goScene('house',{x:44,y:70},{x:0,y:1});foes=[];
  say(dropped?'Тебе врятували. Здобич вилазки лишилася там, де ти впав: забери її.':'Тебе врятували. Твої припаси на місці.',7);save()}
@@ -249,20 +253,21 @@ function update(dt){if(stopT>0&&!paused){stopT-=dt;dt*=.2}clock+=dt;land-=dt;if(
  S.t+=dt;S.fuel=Math.max(0,S.fuel-dt*.55);S.food=Math.max(0,S.food-dt*.4*(1-S.attr.end*.03));
  if(!onIce(S.p.x+9,S.p.y+18)||roll>0)iceV={x:rollV.x*(roll>0?90:0)||dir.x*60,y:rollV.y*(roll>0?90:0)||dir.y*60};
  winter(dt);
- const m=center(),warmBy=!indoors()&&(S.kf&&dist(m.x,m.y,S.kf.x,S.kf.y)<44||S.fuel>0&&dist(m.x,m.y,fire.x,fire.y)<52||!!nearFire(m)&&nearFire(m).id!=='home');
- S.warm=clamp(S.warm+dt*(indoors()?3+S.home*3:warmBy?11:-coldRate()),0,100);
+ const m=center(),warmBy=!indoors()&&(S.kf&&dist(m.x,m.y,S.kf.x,S.kf.y)<44||S.fuel>0&&dist(m.x,m.y,fire.x,fire.y)<52||builtFires().some(q=>dist(m.x,m.y,q.x,q.y)<52)||!!nearFire(m)&&nearFire(m).id!=='home');
+ S.warm=clamp(S.warm+dt*(indoors()?HOUSE[S.home].warm:warmBy?11:-coldRate()),0,100);
  if(S.food<=0)S.hp-=dt*1.5;if(S.warm<=0)S.hp-=dt*3;
  if(S.food>60&&S.warm>60&&calm>7&&!foes.some(f=>dist(f.x,f.y,m.x,m.y)<170))S.hp=Math.min(maxHp(),S.hp+dt*(S.attr.vit>=5?1.8:.6));
  for(const n of near(m.x,m.y,240))n.hit=Math.max(0,n.hit-dt);
  if((respawnT-=dt)<=0){respawnT=1;for(const id in S.gone)if(S.gone[id]<=S.played){const[ci,cj]=id.split('.').map(Number);if(indoors()||Math.hypot(ci*32+16-m.x,cj*32+16-m.y)>48)delete S.gone[id]}}
- for(const c of S.plots)if(c){const before=c.g;c.g=Math.min(1,c.g+dt/CROPS[c.k].t*(1+(S.home>=2?.3:0)));if(before<1&&c.g>=1)tone(880,.1,'sine',.04,1320)}
+ for(const q of crops()){const c=q.o[q.i],before=c.g;c.g=Math.min(1,c.g+dt/CROPS[c.k].t*(1+(S.home>=GUEST?.3:0)));if(before<1&&c.g>=1)tone(880,.1,'sine',.04,1320)}
  if(fishing){if(fishing.bite>0){fishing.bite-=dt;if(fishing.bite<=0){fishing=null;say('Зірвалася')}}else{fishing.t-=dt;if(fishing.t<=0){fishing.bite=.9;tone(900,.08);tone(1200,.1,'square',.05,null,.1)}}}
  if(!indoors()){explore(m);updateShots(dt,m);spawnT-=dt;
   if(spawnT<=0){spawnT=night()?8:7;spawnWorld(m)}
   if(dist(m.x,m.y,LAIR.x,LAIR.y)<250&&stat('brute')<1&&S.quest>=10&&!foes.some(f=>f.big)){foes.push(spawnFoe(LAIR.x,LAIR.y,true));say('Земля тремтить… Велетень!');shake=.6;tone(60,.8,'sawtooth',.1,40)}
   if(S.day>=S.bearDay&&dist(m.x,m.y,DEN.x,DEN.y)<190&&!foes.some(f=>f.kind==='bear')){foes.push(spawnFoe(DEN.x,DEN.y,false,'bear'));say('З печери виходить білий ведмідь!',3);tone(90,.9,'sawtooth',.09,50)}
   for(const f of[...foes])foeAI(f,dt,m)}
- if(S.home>=2){const M=martaPos,gx=(29+OX)*T+Math.sin(clock*.23)*50,gy=(17+OY)*T+Math.sin(clock*.31)*14,d=dist(M.x,M.y,gx,gy);M.w=d>2;if(M.w){M.x+=(gx-M.x)/d*20*dt;M.y+=(gy-M.y)/d*20*dt;M.d=gx<M.x?-1:1}}
+ buildTick(dt,m);
+ if(S.home>=GUEST){const M=martaPos,gx=(29+OX)*T+Math.sin(clock*.23)*50,gy=(17+OY)*T+Math.sin(clock*.31)*14,d=dist(M.x,M.y,gx,gy);M.w=d>2&&(!builtSolid(M.x+9+(gx-M.x)/d*6,M.y+18+(gy-M.y)/d*6)||builtSolid(M.x+9,M.y+18));if(M.w){M.x+=(gx-M.x)/d*20*dt;M.y+=(gy-M.y)/d*20*dt;M.d=gx<M.x?-1:1}}
  if(S.t>DAY&&S.t-dt<=DAY){say(S.fuel>45?'Темніє. Тримайся вогню або йди в хату!':'Темніє, а вогонь гасне! Підкинь дров або йди в хату!',6);tone(330,.5,'triangle',.07,165)}
  if(S.t>DAY+NIGHT)newDay();
  if(safe())S.exp={};

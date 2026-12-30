@@ -111,9 +111,9 @@ function chaseStep(f,d,ux,uy,m,step){const k=like(f),on=onScreen(f,m),clear=clea
  else if(k==='golem'){if(d>30)step(ux,uy,24)}
  else if(k==='spider'){if(slowT>0&&d>50)step(ux,uy,58);else if(d<60)step(-ux,-uy,56);else if(d>110||!seen)step(ux,uy,46);else step(-uy*side,ux*side,30)}
  else if(d<Math.min(80,cv.height/2-25))step(-ux,-uy,34);else if(d>125||!seen)step(ux,uy,34);else step(-uy*side,ux*side,22)}
-function foeAI(f,dt,m){const d=dist(f.x,f.y,m.x,m.y)||1,ux=(m.x-f.x)/d,uy=(m.y-f.y)/d,to=(st,t)=>{f.st=st;f.tm=t},step=(x,y,v)=>foeStep(f,x*v*dt,y*v*dt,true),M=MOVES[f.mode];
+function foeAI(f,dt,m){if(f.raid&&raidStep(f,dt,m))return;const d=dist(f.x,f.y,m.x,m.y)||1,ux=(m.x-f.x)/d,uy=(m.y-f.y)/d,to=(st,t)=>{f.st=st;f.tm=t},step=(x,y,v)=>foeStep(f,x*v*dt,y*v*dt,true),M=MOVES[f.mode];
  f.cd-=dt;f.tm-=dt;f.flash-=dt;f.beam-=dt;f.hitT-=dt;f.stag-=dt;foeStep(f,f.kx*dt,f.ky*dt);f.kx*=1-8*dt;f.ky*=1-8*dt;
- if(!f.big)for(const q of litFires()){const r=dist(f.x,f.y,q.x,q.y)||1;if(r<FIRE_KEEP){foeStep(f,(f.x-q.x)/r*110*dt,(f.y-q.y)/r*110*dt);if(f.st==='windup'||f.st==='lunge'){f.ring=0;to('recover',.8)}}}
+ if(!f.big)for(const q of litFires()){const r=dist(f.x,f.y,q.x,q.y)||1;if(r<(f.raid?RAID_KEEP:FIRE_KEEP)){foeStep(f,(f.x-q.x)/r*110*dt,(f.y-q.y)/r*110*dt);if(f.st==='windup'||f.st==='lunge'){f.ring=0;to('recover',.8)}}}
  /* вороги не злипаються в одну купу */
  for(const o of foes)if(o!==f&&f.st==='chase'){const q=dist(f.x,f.y,o.x,o.y);if(q<18)foeStep(f,(f.x-o.x||f.side)/(q||1)*30*dt,(f.y-o.y)/(q||1)*30*dt)}
  if(f.st==='spawn'){if(f.tm<=0)to('chase',0)}
@@ -167,14 +167,14 @@ function foeTelegraphs(list){const pulse=Math.sin(clock*20)>0?.55:.3;
  for(const q of falls)if(q.wait<=0){const k=1-q.t/.85;list.push([0,()=>{g.fillStyle='rgba(40,20,40,'+(.25+.35*k)+')';g.beginPath();g.ellipse(q.x,q.y+3,20*(.4+.6*k),13*(.4+.6*k),0,0,TAU);g.fill();g.strokeStyle='rgba(255,70,60,.8)';g.lineWidth=1;g.beginPath();g.arc(q.x,q.y+2,20,0,TAU);g.stroke()}]);list.push([1e9,()=>img(rock,q.x-11,q.y-14-150*(1-k)**1.5)])}
  for(const d of deads)list.push([d.y+7,()=>{const k=d.t/.6,w=d.img.width,h=Math.max(3,Math.round(d.img.height*(.35+.65*k)));g.save();g.globalAlpha=Math.min(1,k*1.6);g.translate(Math.round(d.x),Math.round(d.y+d.img.height*.35));if(d.flip)g.scale(-1,1);g.drawImage(d.img,-w/2|0,-h,w,h);g.restore()}]);
  for(const s of shots)list.push([1e9,()=>{R('#eef3ff',s.x-3,s.y-1,7,3);R('#eef3ff',s.x-1,s.y-3,3,7);R('#b8c4e0',s.x-1,s.y-1,3,3)}])}
-function drawFoe(f){const sp=foeFrame(f),w=sp.width,h=sp.height,left=f.st==='lunge'||f.st==='windup'?f.dx<0:f.x>S.p.x+9;shadow(f.x,f.y+h/3,w/2.6,3);
+function drawFoe(f){const sp=foeFrame(f),w=sp.width,h=sp.height,left=f.st==='lunge'||f.st==='windup'||f.raid&&raid?f.dx<0:f.x>S.p.x+9;shadow(f.x,f.y+h/3,w/2.6,3);
  g.save();g.translate(Math.round(f.x+(f.st==='windup'&&f.tm<.25?Math.sin(clock*70):0)),Math.round(f.y));if(left)g.scale(-1,1);if(f.st==='spawn')g.globalAlpha=1-Math.max(0,f.tm);if(f.flash>0)g.filter='brightness(3)';g.drawImage(sp,-w/2|0,-h*.65|0);g.restore();
  const top=f.y-h*.65-5|0,bw=f.big?44:f.kind==='bear'?36:22;if(f.hp<f.max){R('#171320',f.x-bw/2,top,bw,4);R(f.rage?'#ff9a2e':'#ef5d60',f.x-bw/2+1,top+1,(bw-2)*Math.max(0,f.hp)/f.max|0,2)}
  if(f.st==='windup'){R('#171320',f.x-3,top-13,6,12);R('#ff5040',f.x-1,top-11,2,5);R('#ff5040',f.x-1,top-5,2,2)}
  if(f.st==='recover')for(let i=0;i<3;i++)R('#ffd36b',f.x+Math.cos(clock*7+i*2.1)*7,top-3+Math.sin(clock*7+i*2.1)*2,2,2);
  if(f.st==='guard'){R('#171320',f.x-5,top-12,10,10);R('#aab6c2',f.x-4,top-11,8,6);R('#aab6c2',f.x-2,top-5,4,2);R('#fff',f.x-3,top-10,2,4)}}
 const DEN={x:126*T,y:12*T+26};
-function spawnWorld(m){for(let i=foes.length;i--;)if(!foes[i].big&&dist(foes[i].x,foes[i].y,m.x,m.y)>420)foes.splice(i,1);
+function spawnWorld(m){if(raid)return;for(let i=foes.length;i--;)if(!foes[i].big&&dist(foes[i].x,foes[i].y,m.x,m.y)>420)foes.splice(i,1);
  const reg=regionAt(m.x,m.y),pool={meadow:night()?['wolf']:[],forest:night()?['wolf','spider','boar']:['spider','boar'],mountain:['golem','boar'],ruins:['sentinel'],snow:['swolf','swolf','igolem']}[reg];
  const cap={meadow:Math.min(3,1+Math.ceil(S.day/2)),forest:3,mountain:2,ruins:2,snow:3}[reg];
  if(!pool.length||foes.filter(f=>!f.big).length>=cap||POIS.some(p=>p.kind==='camp'&&dist(p.x,p.y,m.x,m.y)<90))return;

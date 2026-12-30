@@ -4,7 +4,7 @@ const iconURL=Object.fromEntries(ITEMS.map(k=>[k,icon[k].toDataURL()]));
 let pageBg='',hudT=0,invKey='',invSeen=null,invAt={};
 const uiURL=Object.fromEntries(Object.entries(ui).map(([k,c])=>[k,c.toDataURL()]));
 function setIcon(btn,k){const i=btn.firstElementChild;if(i.dataset.k!==k){i.dataset.k=k;i.src=uiURL[k]}}
-setIcon($('bag'),'bag');setIcon($('map'),'map');setIcon($('full'),'full');setIcon($('roll'),'dash');
+setIcon($('bag'),'bag');setIcon($('map'),'map');setIcon($('full'),'full');setIcon($('roll'),'dash');setIcon($('stop'),'door');setIcon($('scrap'),'hammer');
 $('stats').innerHTML='<div id="lvl"><span></span></div><div><div class="bar hp"><b style="background:var(--red)"></b><em></em></div><div class="bar st"><b style="background:var(--paper)"></b></div></div><div id="needs"><img alt="Ситість" src="'+iconURL.meal+'"><div class="bar"><b style="background:var(--green)"></b></div><img alt="Тепло" src="'+uiURL.flame+'"><div class="bar"><b style="background:var(--blue)"></b></div></div>';
 /* колір землі з тим самим вечірнім відтінком, що й у грі */
 function skyTint(hex){let c=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));const mix=(o,a)=>c=c.map((v,i)=>v+(o[i]-v)*a),k=duskK();if(k>0&&k<1)mix([255,120,50],.22*Math.sin(k*Math.PI));if(k)mix([22,20,74],.6*k);return'#'+c.map(v=>Math.round(v/4)*4).map(v=>Math.min(255,v).toString(16).padStart(2,'0')).join('')}
@@ -13,22 +13,24 @@ function hud(){const bars=$('stats').querySelectorAll('.bar b'),icons=$('needs')
  icons[0].classList.toggle('low',S.food<25);icons[1].classList.toggle('low',S.warm<35);
  $('stats').querySelector('em').textContent=Math.ceil(Math.max(0,S.hp))+'/'+maxHp();
  $('lvl').style.background='conic-gradient(var(--gold) '+(S.xp/(30+S.lvl*25)*360)+'deg,#0d0a12 0)';$('lvl').firstElementChild.textContent=S.lvl;
- $('day').textContent=(indoors()?'Дім':REGIONS[regionAt(S.p.x+9,S.p.y+16)].n)+' · День '+S.day+' '+(storm>0?'❄':night()?'☾':'☀');
+ $('day').textContent=(indoors()?'Дім':REGIONS[regionAt(S.p.x+9,S.p.y+16)].n)+' · День '+S.day+' '+(raid&&raid.live?'⚠ набіг ':'')+(storm>0?'❄':night()?'☾':'☀');
  /* показуємо лише те, що щойно змінилося, щоб не закривати поле */
  const cur=MATS.map(k=>S.items[k]);if(invSeen)MATS.forEach((k,i)=>{if(cur[i]!==invSeen[i])invAt[k]=clock});invSeen=cur;
  const mats=MATS.filter(k=>clock-invAt[k]<5),k=mats.map(k=>k+S.items[k]).join();
  const heavy=load_()>.7?loadText():'',ik=k+heavy;if(ik!==invKey){invKey=ik;$('inv').innerHTML=(heavy?'<span class="'+(load_()>1?'over':'')+'">⚖ '+heavy+'</span>':'')+mats.map(k=>'<span><img alt="'+NAMES[k]+'" src="'+iconURL[k]+'">'+S.items[k]+'</span>').join('')}
  const badge=$('bag').lastElementChild;badge.hidden=!S.pts;badge.textContent=S.pts;
- const arrow=(m,b)=>['→','↘','↓','↙','←','↖','↑','↗'][(Math.round(Math.atan2(b.y-m.y,b.x-m.x)/(Math.PI/4))+8)%8];let lostHint='';if(S.quest===10&&!indoors())lostHint=' '+arrow(center(),foes.find(f=>f.big)||LAIR);if(S.bags.length&&!indoors()){const m=center(),b=S.bags[S.bags.length-1];lostHint+=' · речі '+arrow(m,b)}
+ const arrow=(m,b)=>['→','↘','↓','↙','←','↖','↑','↗'][(Math.round(Math.atan2(b.y-m.y,b.x-m.x)/(Math.PI/4))+8)%8];let lostHint='';if(S.quest===10&&!indoors())lostHint=' '+arrow(center(),foes.find(f=>f.big)||LAIR);if(S.bags.length&&!indoors()){const m=center(),b=S.bags[S.bags.length-1];lostHint+=' · речі '+arrow(m,b)}if(raid&&raid.live){const w=raiders()[0];if(w)lostHint+=' · вовки '+arrow(center(),w)}
  if(S.compass&&!indoors()){const m=center(),p=POIS.filter(p=>p.kind!=='mark'&&p.kind!=='camp'&&!S.opened[p.id]).sort((a,b)=>dist(m.x,m.y,a.x,a.y)-dist(m.x,m.y,b.x,b.y))[0];if(p)lostHint+=' · ✦'+arrow(m,p)}
  const bg=indoors()?'#171320':skyTint(REGIONS[regionAt(S.p.x+9,S.p.y+16)].g[1]);if(bg!==pageBg){pageBg=bg;document.documentElement.style.background=document.body.style.background=bg;document.querySelector('meta[name=theme-color]').content=bg}
- $('quest').textContent='★ '+(QUESTS[S.quest]?QUESTS[S.quest][0]:'Усі завдання виконано!')+lostHint;
+ $('quest').textContent=placing?placeHint():'★ '+(QUESTS[S.quest]?QUESTS[S.quest][0]:'Усі завдання виконано!')+lostHint;
  $('msg').textContent=msg;$('msg').hidden=msgT<=0;
  const t=target(),a=$('act');let ic='hand',lb='Дія';
- if(t){lb=t.label;ic=t.type==='foe'?'sword':t.type==='enter'||t.type==='door'?'door':t.type==='fire'||t.type==='stove'?'flame':t.type==='cast'||t.type==='fish'?'rod':t.type==='bench'?'hammer':t.type==='chest'?'bag':t.type==='bed'?'bed':t.type==='poi'?(t.o.kind==='camp'?'flame':'bag'):t.type==='plot'?'sprout':t.type==='node'?(t.o.k==='tree'?'axe':t.o.k==='rock'||ORE[t.o.k]?'pick':'hand'):'hand';
+ if(t){lb=t.label;ic=t.type==='foe'?'sword':t.type==='enter'||t.type==='door'?'door':t.type==='fire'||t.type==='stove'?'flame':t.type==='cast'||t.type==='fish'?'rod':t.type==='bench'?'hammer':t.type==='chest'?'bag':t.type==='bed'?'bed':t.type==='poi'?(t.o.kind==='camp'?'flame':'bag'):t.type==='plot'?'sprout':t.type==='fix'?'hammer':t.type==='node'?(t.o.k==='tree'?'axe':t.o.k==='rock'||ORE[t.o.k]?'pick':'hand'):'hand';
   lb=lb.replace('Садити: ','Садити ').replace('Добути ','').replace(' у вогонь',' в огонь').replace('Увійти в хату','У хату').replace('Закинути вудку','Вудка').replace('Потрібна вудка','Без вудки')}
- a.lastElementChild.textContent=lb;setIcon(a,ic);a.classList.toggle('off',!t);
- const food=autoFood();const e=$('eat');e.hidden=!((S.food<60||lowHp()||tooCold())&&food);if(food){const img=e.firstElementChild;if(img.src!==iconURL[food])img.src=iconURL[food];e.lastElementChild.textContent=food==='bandage'||food==='tonic'?'Лікувати':food==='tea'||tooCold()&&!lowHp()?'Грітися':'Їсти'}
+ if(placing){ic='hammer';lb=placing.edit?'Переставити':placing.why?'Не можна':'Поставити'}
+ $('stop').hidden=!placing;$('scrap').hidden=!(placing&&placing.edit);$('roll').hidden=!!(placing&&placing.edit);if(placing)$('stop').lastElementChild.textContent=placing.edit?'Готово':'Скасувати';
+ a.lastElementChild.textContent=lb;setIcon(a,ic);a.classList.toggle('off',placing?!!placing.why||placing.edit&&!editPick():!t);
+ const food=autoFood();const e=$('eat');e.hidden=!!placing||!((S.food<60||lowHp()||tooCold())&&food);if(food){const img=e.firstElementChild;if(img.src!==iconURL[food])img.src=iconURL[food];e.lastElementChild.textContent=food==='bandage'||food==='tonic'?'Лікувати':food==='tea'||tooCold()&&!lowHp()?'Грітися':'Їсти'}
  $('roll').lastElementChild.style.height=clamp(rollCd/cdMax()*100,0,100)+'%'}
 let last=0;
 function frame(ms){const dt=Math.min(.05,(ms-last)/1000);last=ms;
@@ -52,9 +54,10 @@ function stick(e){const[px,py]=local(e);let x=px-ox,y=py-oy;const l=Math.hypot(x
  knob.style.transform='translate('+x+'px,'+y+'px)';
  if(l<7){dir={x:0,y:0};return}const k=Math.min(1,l/30)/Math.hypot(x,y);dir={x:x*k,y:y*k}}
 function release(){holdAct=false;pid=null;dir={x:0,y:0};knob.style.transform='';pad.classList.add('idle')}
-zone.addEventListener('pointerdown',e=>{if(pid!==null)return;e.preventDefault();[ox,oy]=padAt();const[tx,ty]=local(e);if(Math.hypot(tx-ox,ty-oy)>105)return;pid=e.pointerId;try{zone.setPointerCapture(pid)}catch(_){}pad.classList.remove('idle');stick(e)});
+zone.addEventListener('pointerdown',e=>{if(pid!==null)return;e.preventDefault();[ox,oy]=padAt();const[tx,ty]=local(e);if(Math.hypot(tx-ox,ty-oy)>105){aimAt(tx,ty);return}pid=e.pointerId;try{zone.setPointerCapture(pid)}catch(_){}pad.classList.remove('idle');stick(e)});
 zone.addEventListener('pointermove',e=>{if(e.pointerId===pid)stick(e)});
 for(const n of['pointerup','pointercancel','lostpointercapture'])zone.addEventListener(n,e=>{if(e.pointerId===pid)release()});
+cv.addEventListener('pointerdown',e=>{if(placing){e.preventDefault();aimAt(...local(e))}});
 addEventListener('resize',()=>layout());addEventListener('blur',()=>{for(const k in keys)delete keys[k];release()});
 document.addEventListener('touchmove',e=>{if(!e.target.closest('#menu'))e.preventDefault()},{passive:false});
 document.addEventListener('contextmenu',e=>{if(e.target.tagName!=='TEXTAREA')e.preventDefault()});
@@ -65,6 +68,7 @@ $('sideOn').onclick=()=>setSide(true);
 $('act').addEventListener('pointerdown',e=>{e.preventDefault();act();holdAct=!paused});
 for(const n of['pointerup','pointercancel','pointerleave'])$('act').addEventListener(n,()=>holdAct=false);
 $('roll').addEventListener('pointerdown',e=>{e.preventDefault();dash()});
+$('stop').addEventListener('pointerdown',e=>{e.preventDefault();if(placing)stopPlacing()});$('scrap').addEventListener('pointerdown',e=>{e.preventDefault();dismantle()});
 $('eat').addEventListener('pointerdown',e=>{e.preventDefault();eat()});$('bag').onclick=()=>{if(!paused){openTab(S.pts?'hero':'bag')}};
 const keys={};
 /* фізичні клавіші (e.code): працюють за будь-якої розкладки */
@@ -79,6 +83,9 @@ addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA'){if(e.code==='Es
  else if(c==='KeyE')eat();
  else if(c==='KeyI')toggle(()=>openTab(S.pts?'hero':'bag'));
  else if(c==='KeyM')toggle(openMap);
+ else if(c==='KeyB')toggle(buildMenu);
+ else if(c==='KeyX')dismantle();
+ else if(c==='Escape'&&placing&&!paused)stopPlacing();
  else if(c==='Escape'&&paused)close()});
 addEventListener('keyup',e=>{if(keys[e.code]){delete keys[e.code];kd()}});
 setInterval(save,4000);addEventListener('pagehide',save);document.addEventListener('visibilitychange',save);

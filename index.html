@@ -67,6 +67,8 @@ button:focus-visible{outline:2px solid var(--gold)}
 #roll{right:106px;bottom:16px;width:60px;height:60px;background:#2c2336cc;overflow:hidden}
 #roll i{position:absolute;left:0;right:0;bottom:0;background:#0d0a12aa;pointer-events:none}
 #eat{right:16px;bottom:104px;width:60px;height:60px;background:#4c7532dd}
+#stop{right:16px;bottom:104px;width:60px;height:60px;background:#7a3a3add}#scrap{right:106px;bottom:16px;width:60px;height:60px;background:#2c2336cc}
+#acts #stop,#acts #scrap{font-size:9px}
 #acts [hidden]{display:none!important}
 #app.menu #acts,#app.menu #pad,#app.menu #zone,#app.menu #hud{display:none}
 /* меню: заголовок угорі, вкладки ліворуч, вміст прокручується */
@@ -132,7 +134,7 @@ button:focus-visible{outline:2px solid var(--gold)}
 </div>
 <div id="zone"></div>
 <div id="pad" class="idle"><div id="knob"></div></div>
-<div id="acts"><button id="eat" hidden><img alt=""><span></span></button><button id="roll"><img alt=""><span>Перекид</span><i></i></button><button id="act"><img alt=""><span>Дія</span></button></div>
+<div id="acts"><button id="eat" hidden><img alt=""><span></span></button><button id="stop" hidden><img alt=""><span>Готово</span></button><button id="scrap" hidden><img alt=""><span>Розібрати</span></button><button id="roll"><img alt=""><span>Перекид</span><i></i></button><button id="act"><img alt=""><span>Дія</span></button></div>
 <div id="menu" class="box" hidden></div>
 </div>
 <div id="turn" hidden><i></i><h2>Поверни телефон</h2><p>Гра працює в горизонтальному положенні.</p><button id="sideOn">Екран не повертається? Грати боком</button></div>
@@ -143,6 +145,7 @@ button:focus-visible{outline:2px solid var(--gold)}
 <script src="js/game.js"></script>
 <script src="js/foes.js"></script>
 <script src="js/explore.js"></script>
+<script src="js/build.js"></script>
 <script src="js/render.js"></script>
 <script src="js/ui.js"></script>
 

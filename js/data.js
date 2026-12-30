@@ -1,11 +1,13 @@
 'use strict';
 /* Реєстри спільної економіки та прогресії. Нові системи додаються записами сюди. */
-const SAVE_VERSION=6;
+const SAVE_VERSION=7;
 const TERRITORIES={home:{x0:71,y0:63,x1:88,y1:82}};               // відкриті землі = безпечна зона
 const PROFESSIONS={warrior:{n:'Воїн',tree:true},miner:{n:'Шахтар',tree:true},farmer:{n:'Фермер',tree:true},lumber:{n:'Лісоруб',tree:false},explorer:{n:'Дослідник',tree:false}};
 const PROF_BY_ITEM={wood:'lumber',stone:'miner',copper:'miner',iron:'miner',crystal:'miner',potato:'farmer',carrot:'farmer',pumpkin:'farmer',berry:'farmer',fish:'explorer',scrap:'explorer',parts:'explorer',herb:'farmer',resin:'lumber',coal:'miner',hide:'warrior',wfur:'warrior',fur:'warrior'};
 const BUILDINGS={house:{n:'Хата',territory:'home',levels:[
- {n:'Полагодити хату',d:'Новий дах і тепла піч',cost:{wood:20,stone:9}},
+ {n:'Фундамент',d:'Сон лікує краще: 35 життя',cost:{stone:10}},
+ {n:'Стіни',d:'У хаті зігріваєшся вдвічі швидше',cost:{wood:16}},
+ {n:'Дах',d:'Сон лікує 45 життя, прокидаєшся теплішим',cost:{wood:12}},
  {n:'Кімната для гості',d:'У селі з’явиться Марта: носить дрова й прискорює город',cost:{wood:40,stone:24,scrap:12}}]}};
 /* ---------- баланс 6.2 (пояснення: BALANCE.md) ---------- */
 const MATS=['wood','stone','scrap','copper','iron','crystal','coal','resin','hide','wfur','fur','herb','parts'];
@@ -49,3 +51,14 @@ const WEIGHT={resin:.5,hide:.5,wfur:.3,fur:.3,tea:.3,herb:.2,meal:.5,tonic:.3,ba
 const RESPEC={crystal:3};
 /* ---------- холод 6.4 ---------- */
 const COLD={base:4,night:1.6,storm:1.5,tea:.5,cap:.85,teaTime:60,fireTime:45,fireCost:{wood:4,coal:1}};
+/* ---------- будівництво 6.5 ---------- */
+/* етап хати: heal сон лікує, warm тепла за секунду, wake тепло після сну. 4 = кімната для гості (Марта) */
+const HOUSE=[{heal:25,warm:3,wake:50},{heal:35,warm:3,wake:50},{heal:35,warm:6,wake:50},{heal:45,warm:6,wake:75},{heal:65,warm:9,wake:100}],GUEST=4;
+/* where: де можна ставити; row: ставиться рядом; hp скільки укусів тримає; fix дерева на ремонт */
+const BUILD={
+ fence:{n:'Паркан',ic:'fence',d:'Затримує звірів. Ставиться рядом',cost:{wood:2},max:60,where:'yard',row:1,hp:4,fix:1},
+ gate:{n:'Хвіртка',ic:'gate',d:'Ти проходиш, звірі ні',cost:{wood:4,scrap:1},max:4,where:'yard',hp:5,fix:2},
+ fire:{n:'Вогнище',ic:'camp',d:'Гріє й відлякує звірів, поки є дрова',cost:{wood:8,stone:6},max:3,where:'any'},
+ bed:{n:'Грядка',ic:'plot',d:'Ще одне місце для врожаю',cost:{wood:4},max:12,where:'yard',row:1},
+ bench:{n:'Верстак',ic:'hammer',d:'Майстерня у дворі або біля табору',cost:{wood:12,scrap:4},max:2,where:'camp'},
+ chest:{n:'Скриня',ic:'chest',d:'Спільна з домашньою. Двір або табір',cost:{wood:10,iron:2},max:3,where:'camp'}};
