@@ -1,8 +1,8 @@
 'use strict';
 /* ---------- вороги регіонів: кожен зі своєю поведінкою ---------- */
-const KINDS={wolf:{n:'Вовк',hp:6,drop:{scrap:1},xp:9},
- boar:{n:'Кабан',hp:9,drop:{hide:2},xp:14},spider:{n:'Павук',hp:5,drop:{resin:1,hide:1},xp:12},
- golem:{n:'Голем',hp:16,drop:{coal:2,iron:1},xp:24},sentinel:{n:'Вартовий',hp:8,drop:{parts:2},xp:18}};
+const KINDS={wolf:{n:'Вовк',hp:60,drop:{scrap:1},xp:9},
+ boar:{n:'Кабан',hp:90,drop:{hide:2},xp:14},spider:{n:'Павук',hp:50,drop:{resin:1,hide:1},xp:12},
+ golem:{n:'Голем',hp:160,drop:{coal:2,iron:1},xp:24},sentinel:{n:'Вартовий',hp:80,drop:{parts:2},xp:18}};
 let shots=[],slowT=0;
 const foeArt={
  boar:[0,1].map(f=>make(28,20,(r,e)=>{e('#7a5038',13,11,9,6);r('#a3704c',7,6,11,3);e('#7a5038',21,11,5,5);r('#d9a58a',24,12,3,3);r('#fff8e8',23,15,2,3);r('#3a2418',21,8,2,2);r('#4a2c1c',16,4,3,3);r('#4a2c1c',5,5,8,2);for(const[x,p]of[[6,0],[10,1],[15,1],[18,0]])r('#4a2c1c',x,15,3,f===p?5:4)},true)),
@@ -26,7 +26,7 @@ function mobAI(f,dt,m){const d=dist(f.x,f.y,m.x,m.y)||1,ux=(m.x-f.x)/d,uy=(m.y-f
   if(k==='boar'){const x=f.x+f.dx*235*dt,y=f.y+f.dy*235*dt;if(solid(x-9,y-18+6)){shake=.3;burst(f.x,f.y,['#c99a66','#fff'],14,80);say('Кабан врізався й оглушений!',1.5);to('recover',2.1)}else{f.x=x;f.y=y;if(!f.done&&d<17&&hurtHero(22,m))f.done=true;if(f.tm<=0)to('recover',.9)}}
   else{f.ring+=135*dt;if(!f.done&&Math.abs(d-f.ring)<9&&hurtHero(24,m))f.done=true;if(f.tm<=0){f.ring=0;to('recover',1.7)}}}
  else if(f.st==='recover'&&f.tm<=0){f.cd=k==='golem'?1.2:k==='sentinel'?1.4:1+Math.random();f.side*=-1;to('chase',0)}}
-function updateShots(dt,m){slowT-=dt;for(const s of shots){s.t-=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;if(dist(s.x,s.y,m.x,m.y)<9&&roll<=0){s.t=0;if(hurtHero(9,m)){slowT=2;say('Павутина сповільнює!',1.5)}}}shots=shots.filter(s=>s.t>0)}
+function updateShots(dt,m){slowT-=dt;for(const s of shots){s.t-=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;if(dist(s.x,s.y,m.x,m.y)<9&&roll<=0){s.t=0;if(hurtHero(9,m)&&!worn('boots').noweb){slowT=2;say('Павутина сповільнює!',1.5)}}}shots=shots.filter(s=>s.t>0)}
 /* кільця, промені та павутина */
 function foeTelegraphs(list){for(const f of foes){if(f.kind==='golem'&&f.st==='windup')list.push([0,()=>{g.strokeStyle='#ff5040';g.lineWidth=1;g.setLineDash([4,3]);g.beginPath();g.arc(f.x,f.y+4,88,0,TAU);g.stroke();g.setLineDash([])}]);
   if(f.kind==='golem'&&f.st==='lunge')list.push([1,()=>{g.strokeStyle='#ffd9a0';g.lineWidth=6;g.beginPath();g.arc(f.x,f.y+4,f.ring,0,TAU);g.stroke()}]);

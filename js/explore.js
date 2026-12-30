@@ -23,7 +23,7 @@ function poiTarget(m){const p=POIS.find(p=>p.kind!=='mark'&&dist(m.x,m.y,p.x,p.y
 function usePoi(p){if(p.kind==='camp')return openMap();
  S.opened[p.id]=1;burst(p.x,p.y-6,['#ffc24d','#fff1a8'],30,110);jingle([523,784,1047,1319]);
  if(p.kind==='relic'){S.relics[p.id]=1;addXp(60);say('Реліквія: '+p.n+'. '+p.d,7);if(p.id==='heart')S.hp=maxHp()}
- else{let i=0;for(const[k,n]of Object.entries(p.loot))gain(k,n,p.x,p.y-12*i++);for(const[k,n]of Object.entries(p.seeds))S.seeds[k]+=n;S.stats.crate=stat('crate')+1;if(regionAt(p.x,p.y)==='ruins')S.stats.ruinCrate=stat('ruinCrate')+1;addXp(25);say(p.n+': знайдено припаси!')}
+ else{let i=0;for(const[k,n]of Object.entries(p.loot))gain(k,n*(S.attr.luck>=10&&MATS.includes(k)?2:1),p.x,p.y-12*i++);for(const[k,n]of Object.entries(p.seeds))S.seeds[k]+=n;S.stats.crate=stat('crate')+1;if(regionAt(p.x,p.y)==='ruins')S.stats.ruinCrate=stat('ruinCrate')+1;addXp(25);say(p.n+': знайдено припаси!')}
  save()}
 function explore(m){reveal(m.x,m.y);for(const p of POIS)if(!S.found[p.id]&&dist(m.x,m.y,p.x,p.y)<(p.kind==='relic'||p.kind==='chest'?44:100)){S.found[p.id]=1;addXp(p.kind==='mark'?30:12);say('Відкрито: '+p.n,4);jingle([659,880]);save()}
  const reg=regionAt(m.x,m.y);if(!S.found['r_'+reg]){S.found['r_'+reg]=1;if(reg!=='meadow'){addXp(25);say('Новий регіон: '+REGIONS[reg].n,5)}}}

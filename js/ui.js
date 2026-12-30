@@ -9,7 +9,7 @@ $('stats').innerHTML='<div id="lvl"><span></span></div><div><div class="bar hp">
 /* колір землі з тим самим вечірнім відтінком, що й у грі */
 function skyTint(hex){let c=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));const mix=(o,a)=>c=c.map((v,i)=>v+(o[i]-v)*a),k=duskK();if(k>0&&k<1)mix([255,120,50],.22*Math.sin(k*Math.PI));if(k)mix([22,20,74],.6*k);return'#'+c.map(v=>Math.round(v/4)*4).map(v=>Math.min(255,v).toString(16).padStart(2,'0')).join('')}
 function hud(){const bars=$('stats').querySelectorAll('.bar b'),icons=$('needs').querySelectorAll('img'),w=v=>clamp(v,0,100)+'%';
- bars[0].style.width=w(S.hp/maxHp()*100);bars[1].style.width=w(stam);bars[2].style.width=w(S.food);bars[3].style.width=w(S.warm);
+ bars[0].style.width=w(S.hp/maxHp()*100);bars[1].style.width=w(stam/maxStam()*100);bars[2].style.width=w(S.food);bars[3].style.width=w(S.warm);
  icons[0].classList.toggle('low',S.food<25);icons[1].classList.toggle('low',S.warm<25);
  $('stats').querySelector('em').textContent=Math.ceil(Math.max(0,S.hp))+'/'+maxHp();
  $('lvl').style.background='conic-gradient(var(--gold) '+(S.xp/(30+S.lvl*25)*360)+'deg,#0d0a12 0)';$('lvl').firstElementChild.textContent=S.lvl;
@@ -17,7 +17,8 @@ function hud(){const bars=$('stats').querySelectorAll('.bar b'),icons=$('needs')
  /* показуємо лише те, що щойно змінилося, щоб не закривати поле */
  const cur=MATS.map(k=>S.items[k]);if(invSeen)MATS.forEach((k,i)=>{if(cur[i]!==invSeen[i])invAt[k]=clock});invSeen=cur;
  const mats=MATS.filter(k=>clock-invAt[k]<5),k=mats.map(k=>k+S.items[k]).join();
- if(k!==invKey){invKey=k;$('inv').innerHTML=mats.map(k=>'<span><img alt="'+NAMES[k]+'" src="'+iconURL[k]+'">'+S.items[k]+'</span>').join('')}
+ const heavy=load_()>.7?loadText():'',ik=k+heavy;if(ik!==invKey){invKey=ik;$('inv').innerHTML=(heavy?'<span class="'+(load_()>1?'over':'')+'">⚖ '+heavy+'</span>':'')+mats.map(k=>'<span><img alt="'+NAMES[k]+'" src="'+iconURL[k]+'">'+S.items[k]+'</span>').join('')}
+ const badge=$('bag').lastElementChild;badge.hidden=!S.pts;badge.textContent=S.pts;
  const arrow=(m,b)=>['→','↘','↓','↙','←','↖','↑','↗'][(Math.round(Math.atan2(b.y-m.y,b.x-m.x)/(Math.PI/4))+8)%8];let lostHint='';if(S.quest===10&&!indoors())lostHint=' '+arrow(center(),foes.find(f=>f.big)||LAIR);if(S.bags.length&&!indoors()){const m=center(),b=S.bags[S.bags.length-1];lostHint+=' · речі '+arrow(m,b)}
  if(S.compass&&!indoors()){const m=center(),p=POIS.filter(p=>p.kind!=='mark'&&p.kind!=='camp'&&!S.opened[p.id]).sort((a,b)=>dist(m.x,m.y,a.x,a.y)-dist(m.x,m.y,b.x,b.y))[0];if(p)lostHint+=' · ✦'+arrow(m,p)}
  const bg=indoors()?'#171320':skyTint(REGIONS[regionAt(S.p.x+9,S.p.y+16)].g[1]);if(bg!==pageBg){pageBg=bg;document.documentElement.style.background=document.body.style.background=bg;document.querySelector('meta[name=theme-color]').content=bg}
@@ -27,7 +28,7 @@ function hud(){const bars=$('stats').querySelectorAll('.bar b'),icons=$('needs')
  if(t){lb=t.label;ic=t.type==='foe'?'sword':t.type==='enter'||t.type==='door'?'door':t.type==='fire'||t.type==='stove'?'flame':t.type==='cast'||t.type==='fish'?'rod':t.type==='bench'?'hammer':t.type==='chest'?'bag':t.type==='bed'?'bed':t.type==='poi'?(t.o.kind==='camp'?'flame':'bag'):t.type==='plot'?'sprout':t.type==='node'?(t.o.k==='tree'?'axe':t.o.k==='rock'||ORE[t.o.k]?'pick':'hand'):'hand';
   lb=lb.replace('Садити: ','Садити ').replace('Добути ','').replace(' у вогонь',' в огонь').replace('Увійти в хату','У хату').replace('Закинути вудку','Вудка').replace('Потрібна вудка','Без вудки')}
  a.lastElementChild.textContent=lb;setIcon(a,ic);a.classList.toggle('off',!t);
- const food=autoFood();const e=$('eat');e.hidden=!((S.food<60||lowHp())&&food);if(food){const img=e.firstElementChild;if(img.src!==iconURL[food])img.src=iconURL[food];e.lastElementChild.textContent='Їсти'}
+ const food=autoFood();const e=$('eat');e.hidden=!((S.food<60||lowHp())&&food);if(food){const img=e.firstElementChild;if(img.src!==iconURL[food])img.src=iconURL[food];e.lastElementChild.textContent=food==='bandage'||food==='tonic'?'Лікувати':'Їсти'}
  $('roll').lastElementChild.style.height=clamp(rollCd/cdMax()*100,0,100)+'%'}
 let last=0;
 function frame(ms){const dt=Math.min(.05,(ms-last)/1000);last=ms;
@@ -64,21 +65,21 @@ $('sideOn').onclick=()=>setSide(true);
 $('act').addEventListener('pointerdown',e=>{e.preventDefault();act();holdAct=!paused});
 for(const n of['pointerup','pointercancel','pointerleave'])$('act').addEventListener(n,()=>holdAct=false);
 $('roll').addEventListener('pointerdown',e=>{e.preventDefault();dash()});
-$('eat').addEventListener('pointerdown',e=>{e.preventDefault();eat()});$('bag').onclick=()=>{if(!paused){resetArm=false;bag()}};
+$('eat').addEventListener('pointerdown',e=>{e.preventDefault();eat()});$('bag').onclick=()=>{if(!paused){openTab(S.pts?'hero':'bag')}};
 const keys={};
 /* фізичні клавіші (e.code): працюють за будь-якої розкладки */
 const MOVE={KeyW:[0,-1],ArrowUp:[0,-1],KeyS:[0,1],ArrowDown:[0,1],KeyA:[-1,0],ArrowLeft:[-1,0],KeyD:[1,0],ArrowRight:[1,0]};
 function kd(){if(paused||pid!==null)return;let x=0,y=0;for(const k in keys){x+=MOVE[k][0];y+=MOVE[k][1]}x=Math.sign(x);y=Math.sign(y);const l=Math.hypot(x,y)||1;dir={x:x/l,y:y/l}}
-const toggle=(fn)=>{if(!paused)fn();else if(!menuLocked)close()};
+const toggle=(fn)=>{if(!paused)fn();else close()};
 addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA'){if(e.code==='Escape')close();return}if(e.ctrlKey||e.metaKey||e.altKey)return;const c=e.code;
  if(MOVE[c]){if(!paused)e.preventDefault();keys[c]=1;kd()}
  else if(c==='Space'){if(!paused){e.preventDefault();act()}}
  else if(e.repeat)return;
  else if(c==='ShiftLeft'||c==='ShiftRight')dash();
  else if(c==='KeyE')eat();
- else if(c==='KeyI')toggle(()=>{resetArm=false;bag()});
+ else if(c==='KeyI')toggle(()=>openTab(S.pts?'hero':'bag'));
  else if(c==='KeyM')toggle(openMap);
- else if(c==='Escape'&&paused&&!menuLocked)close()});
+ else if(c==='Escape'&&paused)close()});
 addEventListener('keyup',e=>{if(keys[e.code]){delete keys[e.code];kd()}});
 setInterval(save,4000);addEventListener('pagehide',save);document.addEventListener('visibilitychange',save);
 if(solid(S.p.x,S.p.y))S.p=indoors()?{x:79,y:128}:{x:door.x-9,y:door.y+2};

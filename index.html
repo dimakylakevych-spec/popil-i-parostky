@@ -87,8 +87,14 @@ button:focus-visible{outline:2px solid var(--gold)}
 #menu small{display:block;font-weight:400;margin-top:2px;font-size:11px;line-height:1.3}
 .cost{display:flex;flex-wrap:wrap;gap:2px 9px;margin-top:4px;font-size:11px}
 .cost i{display:flex;align-items:center;gap:3px;font-style:normal;color:var(--green)}.cost .no{color:#ff9a90}.cost img{width:14px;height:14px}
-#menu .cards{grid-template-columns:repeat(3,minmax(0,1fr));align-content:center}
-#menu .cards .item{min-height:110px;justify-content:center;text-align:center;font-size:14px}
+#menu .wide{grid-column:1/-1}#menu h3.wide{margin:2px 0 -3px}#menu .item.sel{box-shadow:inset 0 0 0 2px var(--gold)}
+#bag,.tabs button{position:relative}#bag em,.tabs em{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font:700 11px/18px ui-monospace,Menlo,monospace;text-align:center;text-shadow:none}.tabs em{top:2px;right:2px}
+#inv .over{color:#ff9a90}
+.attr{display:flex;align-items:center;gap:9px;padding:7px 8px;background:#0d0a1266;border-radius:10px}.attr>canvas{width:28px;height:28px;flex:none}.attr>div{flex:1;min-width:0}
+.attr .top{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:13px}.attr .got{color:var(--gold)}
+.pips{display:flex;gap:2px}.pips i{width:7px;height:9px;background:#0d0a12;border-radius:2px}.pips .key{box-shadow:0 0 0 1px var(--trim)}.pips .on{background:var(--gold)}
+.attr button{width:44px;height:44px;padding:0;font-size:22px;flex:none}.attr button:not(:disabled){color:var(--gold)}
+#menu .chest>.item{grid-column:1/-1}#menu .chest section:first-child{grid-row:auto}
 #menu h3{margin:0 0 5px;font-size:12px;color:#d0a67c}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:6px}
 .grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 1px;min-height:58px;font-size:10px;text-align:center;touch-action:pan-y}
@@ -109,7 +115,7 @@ button:focus-visible{outline:2px solid var(--gold)}
 #turn i{width:46px;height:80px;border:4px solid var(--trim);border-radius:10px;animation:turn 2.6s ease-in-out infinite}@keyframes turn{0%,25%{transform:none}60%,100%{transform:rotate(90deg)}}
 #turn button{min-height:48px;padding:10px 20px;font-size:15px}
 @media(prefers-reduced-motion:reduce){#turn i{animation:none;transform:rotate(90deg)}}
-@media(max-width:560px){#app:not(.side) #hud{grid-template-columns:170px 1fr auto}#app:not(.side) #mid{grid-row:4;grid-column:1/-1}#app:not(.side) #menu .map{grid-template:auto auto/1fr;overflow:auto}#app:not(.side) #mapview{height:auto;width:100%}#app:not(.side) #menu .cards{grid-template-columns:1fr}}
+@media(max-width:560px){#app:not(.side) #hud{grid-template-columns:170px 1fr auto}#app:not(.side) #mid{grid-row:4;grid-column:1/-1}#app:not(.side) #menu .map{grid-template:auto auto/1fr;overflow:auto}#app:not(.side) #mapview{height:auto;width:100%}}
 </style>
 </head>
 <body>
@@ -118,7 +124,7 @@ button:focus-visible{outline:2px solid var(--gold)}
 <div id="hud">
  <div id="stats"></div>
  <div id="mid"><div id="msg" role="status"></div></div>
- <div id="corner"><button id="full" aria-label="На весь екран" hidden><img alt=""></button><button id="bag" aria-label="Торба"><img alt=""></button><button id="map" aria-label="Мапа"><img alt=""></button><div id="day"></div></div>
+ <div id="corner"><button id="full" aria-label="На весь екран" hidden><img alt=""></button><button id="bag" aria-label="Торба"><img alt=""><em hidden></em></button><button id="map" aria-label="Мапа"><img alt=""></button><div id="day"></div></div>
  <div id="quest"></div>
  <div id="inv"></div>
 </div>
