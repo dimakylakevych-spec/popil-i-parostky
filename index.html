@@ -70,7 +70,7 @@ button:focus-visible{outline:2px solid var(--gold)}
 #stop{right:16px;bottom:104px;width:60px;height:60px;background:#7a3a3add}#scrap{right:106px;bottom:16px;width:60px;height:60px;background:#2c2336cc}
 #acts #stop,#acts #scrap{font-size:9px}
 #acts [hidden]{display:none!important}
-#app.menu #hint,#app.titled #hint,#app.titled #acts,#app.titled #pad,#app.titled #zone,#app.titled #hud,#app.menu #acts,#app.menu #pad,#app.menu #zone,#app.menu #hud{display:none}
+#app.cine #hint,#app.cine #acts,#app.cine #pad,#app.cine #zone,#app.cine #hud,#app.menu #hint,#app.titled #hint,#app.titled #acts,#app.titled #pad,#app.titled #zone,#app.titled #hud,#app.menu #acts,#app.menu #pad,#app.menu #zone,#app.menu #hud{display:none}
 /* меню: заголовок угорі, вкладки ліворуч, вміст прокручується */
 #menu{position:absolute;inset:var(--pt) var(--pr) max(8px,var(--sb)) var(--pl);max-width:980px;margin:0 auto;display:grid;grid-template:auto minmax(0,1fr)/auto minmax(0,1fr);z-index:2;overflow:hidden;container-type:inline-size}
 #menu .head{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:5px 6px 5px 14px;border-bottom:2px solid var(--edge);min-height:44px}
@@ -132,6 +132,12 @@ button:focus-visible{outline:2px solid var(--gold)}
 #title[hidden]{display:none}#title canvas{width:min(78%,500px);max-height:52%;object-fit:contain}
 #title .go{display:flex;gap:12px;align-items:stretch;justify-content:center;flex-wrap:wrap}#title button{min-width:150px;min-height:54px;font-size:15px}#title .big{min-width:220px;background:linear-gradient(#e0875a,#8a4430);font-size:17px}#title small{display:block;font-weight:400;font-size:11px;margin-top:2px}
 @media(prefers-reduced-motion:reduce){.pulse,#quest.new{animation:none}.pulse{box-shadow:0 0 0 4px #ffd36b88}}
+/* фінал: підпис унизу, кнопка праворуч */
+#cine{position:absolute;inset:0;z-index:3;pointer-events:none;box-shadow:inset 0 26px 0 #0d0a12,inset 0 -58px 0 #0d0a12}#cine[hidden]{display:none}
+#cine p{position:absolute;left:max(120px,calc(var(--sl) + 100px));right:max(120px,calc(var(--sr) + 100px));bottom:0;height:58px;margin:0;display:grid;place-items:center;text-align:center;font-size:15px;line-height:1.3;text-shadow:0 1px 0 var(--edge)}
+#cine .in{animation:capt .9s ease-out}@keyframes capt{from{opacity:0}}
+#cine button{position:absolute;right:max(12px,var(--sr));bottom:7px;min-width:76px;min-height:44px;pointer-events:auto}
+#menu .fin{grid-template-columns:minmax(110px,30%) minmax(0,1fr);gap:8px 14px}#menu .fin>canvas{width:100%;max-height:230px;object-fit:contain;align-self:center}.fin p{margin:0 0 7px;font-weight:400;font-size:13px;line-height:1.4}.fin .rows{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:9px}#menu .fin .item{width:100%;justify-content:center;background:linear-gradient(#e0875a,#8a4430)}
 /* вертикальний телефон */
 #turn{position:fixed;inset:0;z-index:5;background:var(--ink);display:grid;place-content:center;justify-items:center;gap:16px;padding:24px;text-align:center;font-size:15px;line-height:1.45}
 #turn h2{margin:0;color:var(--gold);font-size:22px}#turn p{margin:0;max-width:290px;font-weight:400}
@@ -157,6 +163,7 @@ button:focus-visible{outline:2px solid var(--gold)}
 <div id="hint" role="status" hidden><p></p><button id="hintOff">Без навчання</button><button id="hintX" aria-label="Сховати підказку">✕</button></div>
 <div id="menu" class="box" hidden></div>
 <div id="title" hidden></div>
+<div id="cine" hidden><p role="status"></p><button id="cineSkip">Далі</button></div>
 </div>
 <div id="turn" hidden><i></i><h2>Поверни телефон</h2><p>Гра працює в горизонтальному положенні.</p><button id="sideOn">Екран не повертається? Грати боком</button></div>
 <script src="js/data.js"></script>
@@ -171,6 +178,7 @@ button:focus-visible{outline:2px solid var(--gold)}
 <script src="js/build.js"></script>
 <script src="js/render.js"></script>
 <script src="js/story.js"></script>
+<script src="js/final.js"></script>
 <script src="js/ui.js"></script>
 
 </body></html>

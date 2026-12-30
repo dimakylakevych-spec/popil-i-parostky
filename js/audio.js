@@ -88,6 +88,9 @@ const SONGS={
   lead:P_('78 . . . 74 . . . | . . 73 . 71 . . . | 79 . . . 78 . 74 . | 73 . . . . . . . | 74 . . . 78 . . . | 76 . 73 . 69 . . . | 71 . . . 74 . . . | 73 . . . . . . .')},
  battle:{bpm:138,rest:0,vol:.5,drums:1,chords:[[40,52,55,59],[40,52,55,59],[36,48,55,60],[38,50,57,62],[40,52,55,59],[40,52,55,59],[45,52,57,60],[47,54,59,63]],arp:[0,0,1,0,2,0,1,3],
   lead:P_('76 . . 79 . . 78 . | 76 . 71 . 74 . 76 . | 79 . . 76 . . 72 . | 74 . 78 . 81 . 78 . | 76 . . 79 . . 83 . | 81 . 79 . 78 . 76 . | 72 . . 76 . . 81 . | 83 . . . 78 . 75 .')}};
+/* світанок фіналу: тема дня, але ширша й урочистіша */
+SONGS.final={bpm:80,rest:6,vol:.68,chords:[[50,57,62,66],[43,55,59,62],[47,54,59,62],[45,52,57,61],[43,55,59,62],[50,57,62,66],[40,52,55,59],[45,52,57,61],[43,55,59,62],[45,57,61,64],[47,54,59,62],[43,55,59,62],[50,57,62,66],[45,52,57,61],[43,55,59,62],[50,57,62,66]],arp:[0,1,2,3,2,3,1,2],
+ lead:P_('74 . . . 78 . . . | 79 . . 78 74 . . . | 78 . . . 81 . . . | 83 . 81 . 76 . . . | 79 . . . 83 . 86 . | 86 . . 81 78 . . . | 79 . 78 . 76 . 79 . | 81 . . . . . . . | 83 . . . 86 . . . | 85 . 81 . 76 . 81 . | 86 . . . 83 . 78 . | 79 . 81 . 83 . . . | 81 . 86 . 90 . 86 . | 88 . . 85 81 . . . | 83 . 81 . 79 . 76 . | 74 . . . . . . .')};
 let mus={name:'',step:0,next:0,out:null,rest:0},fightT=0;
 const hz=n=>440*2**((n-69)/12);
 function voice(out,f,t,d,v,type,att=.008,wet=0){const o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.value=f;a.gain.setValueAtTime(.0001,t);a.gain.linearRampToValueAtTime(v,t+att);a.gain.exponentialRampToValueAtTime(.0004,t+d);o.connect(a);a.connect(out);if(wet)a.connect(out.wet);o.start(t);o.stop(t+d+.03)}
@@ -102,6 +105,6 @@ function playSong(name){if(mus.name===name)return;const t=ac.currentTime;if(mus.
  mus={name,step:0,next:t+(name==='battle'?.15:1.6),out:null,rest:0};if(!name)return;const o=mus.out=ac.createGain();o.gain.value=SONGS[name].vol;o.connect(muBus);const l=ac.createBiquadFilter();l.type='lowpass';l.frequency.value=2600;o.wet=l;l.connect(muBus.echo)}
 function music(dt){if(!audible())return;if(!volMu){if(mus.name)playSong('');return}
  const m=center();if(!indoors()&&foes.some(f=>f.st!=='spawn'&&!(f.raid&&f.raid.flee)&&dist(f.x,f.y,m.x,m.y)<(f.big?230:125)))fightT=5;else fightT-=dt;
- playSong(fightT>0?'battle':night()?'night':'day');const s=SONGS[mus.name],q=30/s.bpm,t=ac.currentTime;if(mus.next<t-.3)mus.next=t+.05;
- while(mus.next<t+.22){songStep(s,mus.out,mus.step,mus.next,q);mus.next+=q;if(++mus.step>=s.lead.length){mus.step=0;mus.next+=s.rest}}}
+ playSong(finSong?'final':fightT>0?'battle':night()?'night':'day');const s=SONGS[mus.name],q=30/s.bpm,t=ac.currentTime;if(mus.next<t-.3)mus.next=t+.05;
+ while(mus.next<t+.22){songStep(s,mus.out,mus.step,mus.next,q);mus.next+=q;if(++mus.step>=s.lead.length){mus.step=0;mus.next+=s.rest;if(!cine)finSong=false}}}
 const audioTick=dt=>{try{ambience(dt);music(dt)}catch(e){}};

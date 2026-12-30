@@ -9,7 +9,7 @@ const holds=b=>isWall(b)&&b.hp>0;
 const yard=(tx,ty)=>{const z=TERRITORIES.home;return tx>=z.x0&&tx<z.x1&&ty>=z.y0&&ty<z.y1};
 /* герой проходить крізь хвіртку й грядки; для звірів клітинка трохи ширша, щоб не прослизали по діагоналі */
 const blocks=(b,foe)=>!!b&&b.k!=='bed'&&(isWall(b)?b.hp>0&&(foe||b.k==='fence'):true);
-function builtSolid(fx,fy,foe){if(!S.built.length)return false;if(!foe)return blocks(builtAt(fx/T|0,fy/T|0),false);
+function builtSolid(fx,fy,foe){if(finSolid(fx,fy))return true;if(!S.built.length)return false;if(!foe)return blocks(builtAt(fx/T|0,fy/T|0),false);
  for(const a of[-3,3])for(const b of[-3,3])if(blocks(builtAt((fx+a)/T|0,(fy+b)/T|0),true))return true;return false}
 /* усі грядки разом: 12 старих і поставлені гравцем. Паросток лежить в o[i] */
 const beds=()=>[...plots.map((q,i)=>({x:q.x,y:q.y,o:S.plots,i})),...S.built.filter(b=>b.k==='bed').map(b=>({x:b.x*T,y:b.y*T,o:b,i:'c'}))];
@@ -20,7 +20,7 @@ const countOf=k=>S.built.filter(b=>b.k===k).length;
 /* ---------- де можна ставити ---------- */
 /* чи лишаються прохідними двір, двері, грядки й сам герой, якщо закрити клітинку */
 function keepsWay(tx,ty,self){const X0=68,Y0=60,X1=92,Y1=86,w=X1-X0,seen=new Uint8Array(w*(Y1-Y0)),
- free=(x,y)=>{if(x===tx&&y===ty)return false;const b=builtAt(x,y);return!(b!==self&&blocks(b,false))&&!staticSolid(x*T+8,y*T+8)};
+ free=(x,y)=>{if(x===tx&&y===ty)return false;const b=builtAt(x,y);return!(b!==self&&blocks(b,false))&&!staticSolid(x*T+8,y*T+8)&&!finSolid(x*T+8,y*T+8)};
  const q=[[door.x/T|0,(door.y+10)/T|0]];seen[(q[0][1]-Y0)*w+q[0][0]-X0]=1;
  for(let i=0;i<q.length;i++)for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const x=q[i][0]+a,y=q[i][1]+b;if(x<X0||y<Y0||x>=X1||y>=Y1||seen[(y-Y0)*w+x-X0]||!free(x,y))continue;seen[(y-Y0)*w+x-X0]=1;q.push([x,y])}
  const got=(x,y)=>x<X0||y<Y0||x>=X1||y>=Y1||seen[(y-Y0)*w+x-X0],near4=(x,y)=>[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>got(x+a,y+b));
@@ -29,6 +29,7 @@ function keepsWay(tx,ty,self){const X0=68,Y0=60,X1=92,Y1=86,w=X1-X0,seen=new Uin
 function canPlace(k,tx,ty,self){const b=BUILD[k],X=tx*T,Y=ty*T,cx=X+8,cy=Y+8,m=center(),home=yard(tx,ty),solid_=k!=='bed',at=builtAt(tx,ty);
  if(Math.hypot(cx-m.x,cy-m.y)>6.5*T)return'Підійди ближче';
  if(at&&at!==self)return'Тут уже щось стоїть';
+ if(finNear(tx,ty))return'Дереву потрібне місце навколо';
  if(b.where==='yard'&&!home)return'Лише у дворі, всередині пунктиру';
  if(b.where==='camp'&&!home&&!POIS.some(p=>p.kind==='camp'&&S.found[p.id]&&dist(p.x,p.y,cx,cy)<110))return'Лише у дворі або біля табору';
  for(const[a,c]of[[8,8],[1,1],[15,1],[1,15],[15,15]])if(staticSolid(X+a,Y+c)||onIce(X+a,Y+c))return'Тут не стане';
@@ -87,12 +88,14 @@ const planRaid=()=>{S.raidDay=S.day+3+(Math.random()<.5?1:0)};
 let raidBase=null;
 /* поле відстаней від грядок назовні: паркан дорожчий за обхід, вогонь непрохідний */
 function raidField(){const n=GW*GH,d=new Float32Array(n).fill(1e9),c=new Float32Array(n),fires=raidFires();
- if(!raidBase){raidBase=new Uint8Array(n);for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const x=(GX+i)*T+8,y=(GY+j)*T+8;raidBase[j*GW+i]=staticSolid(x,y)||near(x-8,y-12,12).some(o=>!o.back&&o.k!=='bush'&&o.k!=='herb'&&Math.abs(o.x+8-x)<9&&Math.abs(o.y+12-y)<8)?1:0}}
+ if(!raidBase){raidBase=new Uint8Array(n);for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const x=(GX+i)*T+8,y=(GY+j)*T+8;raidBase[j*GW+i]=staticSolid(x,y)||finSolid(x,y)||near(x-8,y-12,12).some(o=>!o.back&&o.k!=='bush'&&o.k!=='herb'&&Math.abs(o.x+8-x)<9&&Math.abs(o.y+12-y)<8)?1:0}}
  for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const q=j*GW+i,x=(GX+i)*T+8,y=(GY+j)*T+8,b=builtAt(GX+i,GY+j);c[q]=raidBase[q]||fires.some(o=>dist(o.x,o.y,x,y)<RAID_KEEP+4)?1e9:holds(b)?6+b.hp*6:blocks(b,true)?1e9:1}
- const Q=[];for(const b of crops()){const i=b.x/T-GX,j=b.y/T-GY,q=j*GW+i;if(i>=0&&j>=0&&i<GW&&j<GH&&c[q]<1e9){d[q]=0;Q.push(q)}}
+ const Q=[];for(const b of raidGoals()){const i=b.x/T-GX,j=b.y/T-GY,q=j*GW+i;if(i>=0&&j>=0&&i<GW&&j<GH&&c[q]<1e9){d[q]=0;Q.push(q)}}
  for(let h=0;h<Q.length;h++){const q=Q[h],i=q%GW,j=q/GW|0,s=d[q]+c[q];for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const x=i+a,y=j+b,p=y*GW+x;if(x<0||y<0||x>=GW||y>=GH||c[p]>=1e9||d[p]<=s)continue;d[p]=s;Q.push(p)}}
  return{d,c,ver:buildVer,t:clock}}
-const raidFires=()=>[...(S.fuel>0?[fire]:[]),...builtFires()];
+/* в останню ніч мета одна, і вогонь звірів не спиняє */
+const raidGoals=()=>lastLive()?[{x:S.fin.x*T,y:S.fin.y*T}]:crops();
+const raidFires=()=>lastLive()?[]:[...(S.fuel>0?[fire]:[]),...builtFires()];
 /* наступна клітинка на шляху до городу */
 function raidNext(F,q){let best=-1,bd=1e9;const i=q%GW,j=q/GW|0;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const x=i+a,y=j+b,p=y*GW+x;if(x<0||y<0||x>=GW||y>=GH)continue;if(F.d[p]<F.d[q]&&F.d[p]+F.c[p]<bd){bd=F.d[p]+F.c[p];best=p}}return best}
 /* звідки приходить зграя: поза двором, спільний бік */
@@ -114,6 +117,8 @@ const raiders=()=>foes.filter(f=>f.raid);
 const raidNews=lost=>{S.marta.raidDay=S.day;S.marta.raidLost=lost?1:0};
 function endRaid(){const r=raid;raid=null;if(!r||!r.live)return;raidNews(r.lost);if(r.lost)say('Набіг скінчився. Витоптано грядок: '+r.lost+'. Насіння вціліло',5);else{say('Набіг відбито! Город цілий',5);addXp(20);jingle([523,659,784])}save()}
 function raidTick(dt,m){
+ if(lastLive())return lastTick(dt,m);
+ if(lastDue()){if(S.raidDay<=S.day)S.raidDay=S.day+1;if(!raid&&night()&&(indoors()||dist(m.x,m.y,finX(),finY())<260))return lastStart()}
  if(!raid&&S.raidDay<=S.day&&warnedDay!==S.day&&S.t>DAY-30&&S.t<raidAt()){warnedDay=S.day;if(!crops().length)S.raidDay=S.day+1;else{say('Удалині виють вовки: цієї ночі можливий набіг на город. Паркан затримає, вогнище відлякає',8);tone(280,1.2,'sine',.05,560);tone(240,1.3,'sine',.04,480,.7)}}
  if(!raid&&night()&&S.raidDay<=S.day&&S.t>=raidAt()){if(!crops().length){S.raidDay=S.day+1;return}planRaid();const n=raidSize();if(dist(m.x,m.y,GARDEN.x,GARDEN.y)>300&&!indoors())quietRaid(n);else{raid={n,wait:25};if(indoors()){say('Вовки біля городу! Вийди, щоб захистити його',5);tone(280,1.2,'sine',.06,560)}}}
  if(!raid)return;
@@ -133,9 +138,10 @@ function raidStep(f,dt,m){const r=f.raid;if(f.st!=='chase'||!raid)return false;
  for(const q of raidFires()){const l=dist(f.x,f.y,q.x,q.y)||1;if(l<RAID_KEEP)foeStep(f,(f.x-q.x)/l*110*dt,(f.y-q.y)/l*110*dt)}
  if(!raidF||raidF.ver!==buildVer||clock-raidF.t>.6)raidF=raidField();const F=raidF,fy=f.y+6,i=(f.x/T|0)-GX,j=(fy/T|0)-GY,q=j*GW+i;
  const leave=()=>{r.flee=true;r.t=0};
- if(!crops().length){leave();return true}
+ if(!raidGoals().length){leave();return true}
  if(i<0||j<0||i>=GW||j>=GH||F.d[q]>=1e9){/* шляху немає: вогонь не пускає. Тупцює й тікає */r.wait+=dt;f.dx=Math.sin(clock*1.5+f.side);foeStep(f,f.dx*26*dt,Math.cos(clock*1.1)*12*dt,true);if(r.wait>7){leave();if(!raid.scared++)say('Вогонь відлякує вовків',2.5)}return true}
  if(F.d[q]===0){/* на грядці */r.chew+=dt;f.hitT=Math.sin(r.chew*16)>0?.05:0;if(Math.random()<dt*14)parts.push({x:f.x+(Math.random()-.5)*12,y:f.y+8,vx:(Math.random()-.5)*50,vy:-30,g:120,t:.4,c:'#8a6844',s:2});
+  if(r.chew>1.6&&lastLive()){r.chew=0;biteSprout(f);return true}
   if(r.chew>1.6){const b=crops().find(b=>b.x/T===GX+i&&b.y/T===GY+j);if(b){const k=trample(b);raid.lost++;float(b.x+8,b.y,'витоптано','#ff9a90',icon[k]);burst(b.x+8,b.y+8,['#8a6844','#74c455'],20,80);sfx('rustle');sfx('plant');leave()}else{r.chew=0;raidF=null}}return true}
  r.chew=0;const p=raidNext(F,q);if(p<0){r.wait+=dt;if(r.wait>7)leave();return true}
  const px=(GX+p%GW)*T+8,py=(GY+(p/GW|0))*T+8,b=builtAt(GX+p%GW,GY+(p/GW|0)),l=dist(f.x,fy,px,py)||1;f.dx=px-f.x;

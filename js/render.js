@@ -59,13 +59,13 @@ function drawRoom(cw,ch,jx,jy){drawSurround(cw,ch);const ox=Math.round((cw-ROOM_
  drawFx();g.setTransform(1,0,0,1,0,0)}
 function drawFx(){for(const f of fx){const L=FX[f.k],im=L[Math.min(L.length-1,f.t/f.T*L.length|0)];g.save();g.translate(Math.round(f.x),Math.round(f.y));if(f.flip)g.scale(-1,1);g.drawImage(im,f.k==='kick'?-44:-im.width/2,f.k==='puff'?-12:-23);g.restore()}for(const p of parts){const s=p.puff?Math.ceil(p.s*Math.min(1,p.t*4)):p.s;R(p.c,p.x-(p.puff?s/2:0),p.y-(p.puff?s/2:0),s,s)}g.font='bold 9px ui-monospace,Menlo,monospace';g.textAlign='center';
  for(const t of texts){g.globalAlpha=Math.min(1,t.t*2);const w=g.measureText(t.s).width;if(t.img)g.drawImage(t.img,Math.round(t.x-w/2-14),Math.round(t.y-11));g.fillStyle='#171320';g.fillText(t.s,t.x+1,t.y+1);g.fillStyle=t.c;g.fillText(t.s,t.x,t.y)}g.globalAlpha=1}
-function drawWorld(cw,ch,jx,jy){const cx=Math.round(clamp(S.p.x+9-cw/2,0,W*T-cw)),cy=Math.round(clamp(S.p.y+11-ch/2-(titled?ch*.2|0:0),-80,H*T-ch+90));cam.x=cx;cam.y=cy;R('#31543a',0,0,cw,ch);g.translate(-cx+jx,-cy+jy);drawGround(cx,cy,cw,ch);
+function drawWorld(cw,ch,jx,jy){const C_=cine?cineCam():S.p,cx=Math.round(clamp(C_.x+9-cw/2,0,W*T-cw)),cy=Math.round(clamp(C_.y+11-ch/2-(titled?ch*.2|0:0),-80,H*T-ch+90));cam.x=cx;cam.y=cy;R('#31543a',0,0,cw,ch);g.translate(-cx+jx,-cy+jy);drawGround(cx,cy,cw,ch);
   if(cy<0)for(let row=0;row<4;row++)for(let x=(cx/24|0)*24-24+(row%2)*12;x<cx+cw+24;x+=24){const y=-78+row*17+hash(x,row)*7;img(TREES[3][(x/24+row)%3|0].crown,x-12,y-12)}
   for(const p of prints){g.globalAlpha=Math.min(.55,p.t/5);R('#9fb0c9',p.x-1,p.y-1,3,2)}g.globalAlpha=1;
   drawWater(cx,cy,cw,ch);
-  beds().forEach((q,i)=>drawPlot(q,i));
+  drawBloom(cx,cy,cw,ch);beds().forEach((q,i)=>drawPlot(q,i));
   const vis=(x,y)=>x>cx-60&&x<cx+cw+60&&y>cy-70&&y<cy+ch+70,list=[],{nodes,deco}=inArea(cx-60,cy-70,cx+cw+60,cy+ch+70);
-  drawFelled(list);drawReeds(list,vis);
+  drawFelled(list);drawReeds(list,vis);drawFinal(list,vis);
   for(const d of deco)if(vis(d.x,d.y))list.push([d.y+d.img.height-6,()=>img(d.img,d.x+Math.sin(clock*1.6+d.p)*.8,d.y)]);
   for(const n of nodes)if(vis(n.x,n.y))list.push([n.y+14,()=>drawNode(n)]);
   for(const b of ruins)if(b.x<cx+cw&&b.x+b.w>cx&&b.y-30<cy+ch&&b.y+b.h>cy)list.push([b.y+b.h,()=>ghost(hides(b.x,b.y-14,b.w,b.h+14,b.y+b.h),.45,()=>img(b.img,b.x-2,b.y-22))]);
@@ -87,11 +87,11 @@ function drawWorld(cw,ch,jx,jy){const cx=Math.round(clamp(S.p.x+9-cw/2,0,W*T-cw)
   const dusk=clamp((S.t-DAY+35)/35,0,1),dawn=clamp((S.t)/12,0,1);
   if(dusk>0&&dusk<1)R('rgba(255,120,50,'+(.22*Math.sin(dusk*Math.PI))+')',0,0,cw,ch);
   if(dawn<1&&S.day>1)R('rgba(255,170,190,'+(.25*(1-dawn))+')',0,0,cw,ch);
-  if(snowy||storm>0)snowfall(cw,ch,cx,cy);
-  if(dusk){const fl=Math.sin(clock*11)*1.6+Math.sin(clock*7.3)*1.2,L=[[S.p.x+9-cx,S.p.y+12-cy,S.lamp?98:46,S.lamp?.9:.5]],W_=[];if(S.fuel>0)L.push([fire.x-cx,fire.y-cy-6,96+fl,.9]);if(S.kf)L.push([S.kf.x-cx,S.kf.y-cy-4,74+fl,.88]);for(const q of builtFires())L.push([q.x-cx,q.y-cy-4,84+fl,.88]);for(const p of POIS)if(p.kind==='camp'&&S.found[p.id])L.push([p.x-cx,p.y-cy-4,80+fl,.88]);
+  if(snowy||storm>0)snowfall(cw,ch,cx,cy);drawFalling(cw,ch,cx,cy);drawRays(cw,ch);
+  if(dusk){const fl=Math.sin(clock*11)*1.6+Math.sin(clock*7.3)*1.2,L=[[S.p.x+9-cx,S.p.y+12-cy,S.lamp?98:46,S.lamp?.9:.5]],fl_=finLight(cx,cy);if(fl_)L.push(fl_);const n0=L.length;if(S.fuel>0)L.push([fire.x-cx,fire.y-cy-6,96+fl,.9]);if(S.kf)L.push([S.kf.x-cx,S.kf.y-cy-4,74+fl,.88]);for(const q of builtFires())L.push([q.x-cx,q.y-cy-4,84+fl,.88]);for(const p of POIS)if(p.kind==='camp'&&S.found[p.id])L.push([p.x-cx,p.y-cy-4,80+fl,.88]);
    const fires=L.length;if(S.home>=2)L.push([house.x+27-cx,house.y+74-cy,40,.85],[house.x+81-cx,house.y+74-cy,40,.85]);
    nightVeil(cw,ch,snowy?'26,36,92':reg_==='ruins'?'30,14,58':'16,18,66',(snowy?.6:.7)*dusk,L);g.globalCompositeOperation='lighter';
-   for(let i=1;i<fires;i++)glow(L[i][0],L[i][1],L[i][2]*.8,'rgba(255,96,36,'+(.3*dusk)+')');
+   if(fl_)glow(fl_[0],fl_[1],fl_[2]*.8,'rgba(255,214,120,'+(.26*dusk)+')');for(let i=n0;i<fires;i++)glow(L[i][0],L[i][1],L[i][2]*.8,'rgba(255,96,36,'+(.3*dusk)+')');
    if(S.home>=2){glow(house.x+27-cx,house.y+70-cy,28,'rgba(255,190,90,'+(.55*dusk)+')');glow(house.x+81-cx,house.y+70-cy,28,'rgba(255,190,90,'+(.55*dusk)+')')}
    glow(S.p.x+9-cx,S.p.y+12-cy,S.lamp?88:40,S.lamp?'rgba(110,200,210,'+(.26*dusk)+')':'rgba(90,100,160,'+(.16*dusk)+')');
    if(!snowy&&reg_!=='ruins')for(let i=0;i<(lowFx?6:14);i++){const x=hash(i,5)*cw+Math.sin(clock*.7+i)*16,y=hash(5,i)*ch+Math.cos(clock*.9+i*2)*12;if(Math.sin(clock*2+i*4)>.2){glow(x,y,6,'rgba(255,210,90,'+(.5*dusk)+')');R('rgba(255,236,160,'+dusk+')',x,y,1,1)}}

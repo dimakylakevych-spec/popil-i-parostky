@@ -113,7 +113,7 @@ function chaseStep(f,d,ux,uy,m,step){const k=like(f),on=onScreen(f,m),clear=clea
  else if(d<Math.min(80,cv.height/2-25))step(-ux,-uy,34);else if(d>125||!seen)step(ux,uy,34);else step(-uy*side,ux*side,22)}
 function foeAI(f,dt,m){if(f.raid&&raidStep(f,dt,m))return;const d=dist(f.x,f.y,m.x,m.y)||1,ux=(m.x-f.x)/d,uy=(m.y-f.y)/d,to=(st,t)=>{f.st=st;f.tm=t},step=(x,y,v)=>foeStep(f,x*v*dt,y*v*dt,true),M=MOVES[f.mode];
  f.cd-=dt;f.tm-=dt;f.flash-=dt;f.beam-=dt;f.hitT-=dt;f.stag-=dt;foeStep(f,f.kx*dt,f.ky*dt);f.kx*=1-8*dt;f.ky*=1-8*dt;
- if(!f.big)for(const q of litFires()){const r=dist(f.x,f.y,q.x,q.y)||1;if(r<(f.raid?RAID_KEEP:FIRE_KEEP)){foeStep(f,(f.x-q.x)/r*110*dt,(f.y-q.y)/r*110*dt);if(f.st==='windup'||f.st==='lunge'){f.ring=0;to('recover',.8)}}}
+ if(!f.big&&!lastLive())for(const q of litFires()){const r=dist(f.x,f.y,q.x,q.y)||1;if(r<(f.raid?RAID_KEEP:FIRE_KEEP)){foeStep(f,(f.x-q.x)/r*110*dt,(f.y-q.y)/r*110*dt);if(f.st==='windup'||f.st==='lunge'){f.ring=0;to('recover',.8)}}}
  /* вороги не злипаються в одну купу */
  for(const o of foes)if(o!==f&&f.st==='chase'){const q=dist(f.x,f.y,o.x,o.y);if(q<18)foeStep(f,(f.x-o.x||f.side)/(q||1)*30*dt,(f.y-o.y)/(q||1)*30*dt)}
  if(f.st==='spawn'){if(f.tm<=0)to('chase',0)}
