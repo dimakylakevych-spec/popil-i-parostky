@@ -55,7 +55,7 @@ const loadSpeed=()=>{const l=load_();return l>1?.6:l>.7?1-(l-.7)*.5:1};
 const walkSpeed=()=>(S.food<=0?45:74)*worn('boots').speed*(worn('armor').speed||1)*loadSpeed();
 const bonus=()=>(S.attr.str>=5?1:0)+(Math.random()<S.attr.luck*.04?1:0),seedK=()=>S.attr.luck>=5?2:1;
 const pct=v=>Math.round(v*100)+'%',signed=v=>(v>0?'+':'−')+pct(Math.abs(v));
-function gearText(g){const o=[];if(g.dmg)o.push('шкода '+g.dmg,'пауза '+g.cd+' с','сили '+g.st,'дальність '+g.reach);if(g.def&&g.def<1)o.push(signed(g.def-1)+' шкоди по тобі');if(g.speed&&g.speed!==1)o.push('крок '+signed(g.speed-1));if(g.regen)o.push('відновлення сил '+signed(g.regen-1));if(g.cap)o.push('вантаж '+g.cap);if(g.note)o.push(g.note);const t=o.join(' · ')||'без переваг';return t[0].toUpperCase()+t.slice(1)}
+function gearText(g){const o=[];if(g.dmg)o.push('шкода '+g.dmg,'пауза '+String(g.cd).replace('.',',')+' с','сили '+g.st,'дальність '+g.reach);if(g.def&&g.def<1)o.push(signed(g.def-1)+' шкоди по тобі');if(g.speed&&g.speed!==1)o.push('крок '+signed(g.speed-1));if(g.regen)o.push('відновлення сил '+signed(g.regen-1));if(g.cap)o.push('вантаж '+g.cap);if(g.note)o.push(g.note);const t=o.join(' · ')||'без переваг';return t[0].toUpperCase()+t.slice(1)}
 const gearIcon=g=>ui[g.ic]||icon[g.ic];
 function bench(){const made=(n,apply,c)=>()=>{pay(c);apply();jingle();burst(S.p.x+9,S.p.y+10,['#ffc24d','#fbeccb'],20,90);say(n+': готово!');save();bench()};
  const b=open('Майстерня','Матеріали беруться з торби та скрині.',[]);
@@ -75,7 +75,7 @@ const loadText=()=>'Вантаж '+Math.ceil(weight())+'/'+capacity();
 let resetArm=false;
 function section(body,title,cells){const s=el('section'),d=el('div','grid');s.append(el('h3','',title),d);
  for(const c of cells){const b=el('button',(c.sel?'sel ':'')+(c.f?'':'info ')+(c.zero?'zero':''));if(c.img)b.append(pic(c.img));b.append(el('span','',c.t));if(c.q!==undefined)b.append(el('em','',c.q));b.disabled=!c.f;b.setAttribute('aria-label',c.n+' '+(c.q??c.t));b.title=c.n;b.onclick=safeTap(()=>c.f());d.append(b)}body.append(s)}
-function resetRuntime(){fogKey='';fogDirty=true;shots=[];slowT=0;objCache.clear();foes=[];parts=[];texts=[];fishing=null;stam=100;roll=0;swing=0;if(solid(S.p.x,S.p.y))S.p=indoors()?{x:79,y:128}:{x:door.x-9,y:door.y+2}}
+function resetRuntime(){fogKey='';fogDirty=true;shots=[];slowT=0;objCache.clear();foes=[];parts=[];texts=[];fishing=null;stam=100;roll=0;rollCd=0;atkCd=0;eatCd=0;hurt=0;swing=0;if(solid(S.p.x,S.p.y))S.p=indoors()?{x:79,y:128}:{x:door.x-9,y:door.y+2}}
 function replaceState(next){store.set(SAFETY,pack(S));S=next;saveLocked=false;resetRuntime();save()}
 let armed='';
 const confirmTap=(id,fn,again)=>()=>{if(armed!==id){armed=id;return again()}armed='';fn()};
@@ -96,7 +96,7 @@ function heroMenu(){const b=open('Герой','Рівень '+S.lvl+' · дос�
   top.append(el('b','',a.n+' '+v),pips);mid.append(top,el('small','','За очко: '+a.d),el('small',v>=5?'got':'','5: '+a.m5),el('small',v>=10?'got':'','10: '+a.m10));
   add.disabled=!S.pts||v>=ATTR_MAX;add.setAttribute('aria-label','Підвищити: '+a.n);add.onclick=safeTap(()=>{if(!S.pts||S.attr[k]>=ATTR_MAX)return;const was=maxHp();S.pts--;S.attr[k]++;S.hp+=maxHp()-was;tone(660,.08,'square',.04,990);save();heroMenu()});
   row.append(pic(ui[a.ic]),mid,add);b.append(row)}
- const s=el('section'),d=el('div','rows');for(const[n,v]of[['Життя',Math.ceil(S.hp)+'/'+maxHp()],['Шкода',Math.round(baseDmg())+(S.whet?' (нагострено: '+S.whet+')':'')],['Ударів за секунду',(1/Math.max(.26,hitCd())).toFixed(1)],['Критичний удар',pct(critK())],['Захист',pct(1-defence())],['Крок',pct(walkSpeed()/74)],['Вантаж',Math.ceil(weight())+'/'+capacity()]]){const r=el('div','',n);r.append(el('b','',v));d.append(r)}
+ const s=el('section'),d=el('div','rows');for(const[n,v]of[['Життя',Math.ceil(S.hp)+'/'+maxHp()],['Шкода',Math.round(baseDmg())+(S.whet?' (нагострено: '+S.whet+')':'')],['Ударів за секунду',(1/Math.max(.26,hitCd())).toFixed(1).replace('.',',')],['Критичний удар',pct(critK())],['Захист',pct(1-defence())],['Крок',pct(walkSpeed()/74)],['Вантаж',Math.ceil(weight())+'/'+capacity()]]){const r=el('div','',n);r.append(el('b','',v));d.append(r)}
  for(const p of POIS)if(S.relics[p.id]){const r=el('div','',p.n);r.append(el('b','',p.d));d.append(r)}
  s.append(el('h3','','Показники'),d);b.append(s);
  if(Object.values(S.attr).some(v=>v))b.append(itemButton({n:armed==='respec'?'Натисни ще раз: повернути всі очки':'Перерозподілити очки',cost:RESPEC,off:!can(RESPEC),f:confirmTap('respec',()=>{pay(RESPEC);for(const k in S.attr){S.pts+=S.attr[k];S.attr[k]=0}S.hp=Math.min(S.hp,maxHp());save();heroMenu()},()=>heroMenu())}))}
