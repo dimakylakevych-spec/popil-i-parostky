@@ -29,7 +29,7 @@ function keepsWay(tx,ty,self){const X0=68,Y0=60,X1=92,Y1=86,w=X1-X0,seen=new Uin
 function canPlace(k,tx,ty,self){const b=BUILD[k],X=tx*T,Y=ty*T,cx=X+8,cy=Y+8,m=center(),home=yard(tx,ty),solid_=k!=='bed',at=builtAt(tx,ty);
  if(Math.hypot(cx-m.x,cy-m.y)>6.5*T)return'Підійди ближче';
  if(at&&at!==self)return'Тут уже щось стоїть';
- if(b.where==='yard'&&!home)return'Лише у дворі біля хати';
+ if(b.where==='yard'&&!home)return'Лише у дворі, всередині пунктиру';
  if(b.where==='camp'&&!home&&!POIS.some(p=>p.kind==='camp'&&S.found[p.id]&&dist(p.x,p.y,cx,cy)<110))return'Лише у дворі або біля табору';
  for(const[a,c]of[[8,8],[1,1],[15,1],[1,15],[15,15]])if(staticSolid(X+a,Y+c)||onIce(X+a,Y+c))return'Тут не стане';
  if(plots.some(q=>q.x===X&&q.y===Y))return'Тут уже грядка';
@@ -42,10 +42,13 @@ function canPlace(k,tx,ty,self){const b=BUILD[k],X=tx*T,Y=ty*T,cx=X+8,cy=Y+8,m=c
 
 /* ---------- режим будівництва. placing = {k, mv} або {edit} ---------- */
 const frontTile=()=>({x:Math.floor((S.p.x+9+face.x*T)/T),y:Math.floor((S.p.y+18+face.y*T)/T)});
-function startPlacing(k,mv){placing={k,mv,aim:null,why:'',tm:0,last:null};if(!$('menu').hidden)close();if(!mv&&k==='fence')say('Торкнися землі, щоб вибрати місце, або просто йди. Паркан продовжується сам',4)}
-function editBuilt(){placing={edit:true,aim:null,tm:0,why:''};if(!$('menu').hidden)close();say('Підійди до речі або торкнися її',3)}
+/* з хати герой сам виходить надвір */
+function goYard(){if(indoors()){goScene('world',{x:door.x-9,y:door.y+2},{x:0,y:1});sfx('door')}}
+function startPlacing(k,mv){goYard();placing={k,mv,aim:null,why:'',tm:0,last:null};if(!$('menu').hidden)close();if(!mv&&k==='fence')say('Торкнися землі, щоб вибрати місце, або просто йди. Паркан продовжується сам',4)}
+function editBuilt(){goYard();placing={edit:true,aim:null,tm:0,why:''};if(!$('menu').hidden)close();say('Підійди до речі або торкнися її',3)}
 function stopPlacing(){if(placing&&placing.mv&&!placing.done)say('Лишилося на старому місці',1.5);placing=null;tone(260,.06)}
-const aimTile=()=>placing.aim||frontTile();
+/* герой на краю двору: річ стає на край, а не за межу */
+const aimTile=()=>{if(placing.aim)return placing.aim;const a=frontTile(),z=TERRITORIES.home;if(placing.k&&BUILD[placing.k].where==='yard'&&yard((S.p.x+9)/T|0,(S.p.y+18)/T|0)){a.x=clamp(a.x,z.x0,z.x1-1);a.y=clamp(a.y,z.y0,z.y1-1);if(a.x===((S.p.x+9)/T|0)&&a.y===((S.p.y+18)/T|0)){if(face.y)a.x+=a.x<z.x1-1?1:-1;else a.y+=a.y<z.y1-1?1:-1}}return a};
 /* у режимі розбирання беремо річ під прицілом або найближчу */
 function editPick(){const a=aimTile(),b=builtAt(a.x,a.y);if(b||placing.aim)return b;const m=center();return S.built.map(b=>[dist(b.x*T+8,b.y*T+8,m.x,m.y),b]).filter(q=>q[0]<26).sort((p,q)=>p[0]-q[0]).map(q=>q[1])[0]}
 const newBuilt=(k,x,y)=>({k,x,y,...(BUILD[k].hp?{hp:BUILD[k].hp}:{}),...(k==='fire'?{fuel:100}:{}),...(k==='bed'?{c:null}:{})});
@@ -73,8 +76,8 @@ const costText=c=>Object.entries(c).map(([k,v])=>NAMES[k]+' '+v).join(', ');
 function buildMenu(){const out=indoors(),b=open('Будівництво',nearStore()?'Матеріали беруться з торби та скрині.':'Матеріали беруться з торби.',[],{tab:'build'});
  const lv=BUILDINGS.house.levels[S.home],here=indoors()||safe();if(lv)group(b,'Хата: етап '+(S.home+1)+' з '+BUILDINGS.house.levels.length,[{...lv,d:here?lv.d:lv.d+'. Будувати можна лише вдома',img:ui.hut,off:!here||!can(lv.cost),f:()=>{raiseHouse();buildMenu()}}]);
  const hw=hurtWalls(),fc=fixCost(hw);
- group(b,'Поставити',Object.entries(BUILD).map(([k,q])=>({n:q.n+' '+countOf(k)+'/'+q.max,d:out?'Спершу вийди надвір':q.d,cost:q.cost,img:ui[q.ic],off:out||countOf(k)>=q.max||!can(q.cost),f:()=>startPlacing(k)})));
- if(S.built.length)group(b,'Поставлене',[...(hw.length?[{n:'Полагодити весь паркан',d:'Пошкоджених секцій: '+hw.length,cost:fc,img:ui.fence,off:out||!safe()||!can(fc),f:()=>{fixWalls(hw);buildMenu()}}]:[]),{n:'Переставити або розібрати',d:'Переставити безкоштовно. Цілі речі повертають усі матеріали',img:ui.hammer,off:out,f:editBuilt}])}
+ group(b,'Поставити',Object.entries(BUILD).map(([k,q])=>({n:q.n+' '+countOf(k)+'/'+q.max,d:q.d,cost:q.cost,img:ui[q.ic],off:countOf(k)>=q.max||!can(q.cost),f:()=>startPlacing(k)})));
+ if(S.built.length)group(b,'Поставлене',[...(hw.length?[{n:'Полагодити весь паркан',d:'Пошкоджених секцій: '+hw.length,cost:fc,img:ui.fence,off:out||!safe()||!can(fc),f:()=>{fixWalls(hw);buildMenu()}}]:[]),{n:'Переставити або розібрати',d:'Переставити безкоштовно. Цілі речі повертають усі матеріали',img:ui.hammer,f:editBuilt}])}
 function raiseHouse(){const lv=BUILDINGS.house.levels[S.home];if(!lv||!can(lv.cost))return;pay(lv.cost);S.home++;jingle();addXp(15);burst(house.x+54,house.y+70,['#e3aa6c','#ffc24d','#fbeccb'],40,110);say(lv.n+': готово! '+lv.d,4);save()}
 
 /* ---------- нічні набіги ---------- */
@@ -174,6 +177,9 @@ function drawBuilt(b,x=b.x*T,y=b.y*T){const near_=o=>{const m=center();return di
  if(b.k==='chest'){shadow(x+8,y+14,9,3);return img(homeChest,x-1,y-1)}
  if(b.k==='fire'){const fx_=x+8,fy=y+9;drawFire(fx_,fy-2,b.fuel>90?1:0,b.fuel>0)}}
 function drawBuildings(list,vis){for(const b of S.built)if(b.k!=='bed'&&vis(b.x*T,b.y*T))list.push([b.y*T+(isWall(b)?13:14),()=>ghost(placing&&placing.mv===b,.35,()=>drawBuilt(b))]);
- if(!placing)return;const cell=(x,y,c)=>{R(c+'55',x,y,16,16);g.strokeStyle=c;g.lineWidth=1;g.strokeRect(x+.5,y+.5,15,15)};
+ if(!placing)return;
+ /* межа двору: пунктир, поки обираєш місце */
+ if(!placing.edit)list.push([0,()=>{const z=TERRITORIES.home,x0=z.x0*T,y0=z.y0*T,x1=z.x1*T,y1=z.y1*T,o=clock*8%12;for(const[c,d]of[['#2a1a2e88',1],[placing.why.startsWith('Лише у дворі')&&Math.sin(clock*6)>0?'#ffffff':'#ffd36b',0]]){for(let x=x0+o-12;x<x1;x+=12){const a=Math.max(x,x0),w=Math.min(x+7,x1)-a;if(w>0){R(c,a,y0+d,w,2);R(c,a,y1-2+d,w,2)}}for(let y=y0+o-12;y<y1;y+=12){const a=Math.max(y,y0),h=Math.min(y+7,y1)-a;if(h>0){R(c,x0+d,a,2,h);R(c,x1-2+d,a,2,h)}}}}]);
+ const cell=(x,y,c)=>{R(c+'55',x,y,16,16);g.strokeStyle=c;g.lineWidth=1;g.strokeRect(x+.5,y+.5,15,15)};
  if(placing.edit){const b=editPick(),a=aimTile();list.push([1e8,()=>cell((b||a).x*T,(b||a).y*T,b?'#ffc24d':'#cfd6e2')]);return}
  const a=aimTile(),bad=!!placing.why,x=a.x*T,y=a.y*T;list.push([y+13.5,()=>{cell(x,y,bad?'#ff5a4e':'#8ee06a');ghost(true,bad?.45:.75,()=>placing.k==='bed'?drawPlot({x,y},0,null):drawBuilt({...newBuilt(placing.k,a.x,a.y),...(placing.mv?{hp:placing.mv.hp,fuel:placing.mv.fuel}:{})}))}])}
