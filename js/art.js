@@ -60,22 +60,46 @@ const LOOKS={shirt:{shirt:'#d1603d',light:'#f08a55'},coat:{shirt:'#4a7a5c',light
  BOOTS={wboots:{boot:'#a8693f',bl:'#d9ad76'},boots:{boot:'#4a2c1c',bl:'#a3704c'},mboots:{boot:'#6a7686',bl:'#dfe7f2'}},PACKS={pack1:{pc:'#8a7a5a',pl:'#c9b98a',big:1},pack2:{pc:'#6b3f24',pl:'#b9804f',big:1},pack3:{pc:'#4a5a6a',pl:'#94a2b4',big:2}},heroCache={};
 function heroSet(){const e=S.eq,k=[e.armor||(S.coat?'coat':'shirt'),e.boots,e.pack];if(heroCache[k])return heroCache[k];
  const c={hair:'#6b3b2a',shine:'#a8653f',...LOOKS[k[0]],...BOOTS[k[1]],...PACKS[k[2]]},set=look(c);
- set.crouch=set.map(d=>crouch(d[0]));set.roll=[0,1,2].map(d=>[0,1,2,3,4,5,6,7].map(i=>tumble(d,i/8*TAU,c)));return heroCache[k]=set}
-/* присідання перед стрибком і після приземлення: коліна зігнуті, стопи на місці */
-const crouch=src=>make(18,24,(r,e,x)=>{x.drawImage(src,0,20,18,4,0,20,18,4);x.drawImage(src,0,0,18,17,0,3,18,17)});
-/* кадр сальто: згруповане тіло, кожна частина стоїть на своєму місці обертання. Збоку видно коло, спереду й ззаду перекид через голову */
-function tumble(dir,phi,c){return make(24,24,(r,e)=>{const pants='#4b4878',pd='#35335a',boot=c.boot||'#6b4030',bl=c.bl||'#9a6546',pc=c.pc||'#7a5030',pl=c.pl||'#a8734a',dk=c.dk||'#8f3d34',big=c.big||0,A=[];
- /* [радіус, кут у профіль, бік, колір, rx, ry] */
- const add=(rad,a,side,col,rx,ry=rx)=>A.push([rad*Math.cos(a+phi),rad*Math.sin(a+phi),side,col,rx,ry,A.length]);
- add(4.6,3.0,0,pc,2.6+big*.6,3+big*.6);add(5.4,3.1,0,pl,1.4,1.6);
- add(0,0,0,c.shirt,5,5);add(2.2,2.6,0,dk,3,3);
- for(const s of[-1,1]){add(4.4,.75,s*2.6,s<0?pd:pants,2.7,2.5);add(6.4,1.35,s*2.8,boot,2,1.9);add(6.8,1.2,s*2.8,bl,1,.9)}
- add(3.4,-1.2,0,'#f0b032',3,2.2);
- add(5,-.75,0,'#f4c29a',3.4,3.2);add(6,-1.45,0,c.hair,4,3.6);add(5.2,-2,0,c.hair,3.4,3);add(7.6,-1.6,0,c.shine,1.5,1.2);
- for(const s of[-1,1])add(7.2,-.45,s*1.8,'#2a1a2e',.8,.8);
- add(3,.25,3.6,c.light,1.8,1.7);add(4.8,.45,3.4,'#f4c29a',1.2,1.1);
- if(dir!==2)A.sort((a,b)=>(dir===0?a[0]-b[0]:b[0]-a[0])||a[6]-b[6]);
- for(const[x,y,s,col,rx,ry]of A)e(col,12+(dir===2?x:s*(dir?-1.35:1.35)),12+y,dir===2||rx<1?rx:rx*1.35,ry)},true)}
+ set.crouch=set.map(d=>[crouch(d[0],2),crouch(d[0],4)]);set.roll=[0,1,2].map(d=>Array.from({length:ROLL_N},(_,i)=>tumble(d,i,c)));set.ghost=set.roll.map(l=>l.map(silhouette));return heroCache[k]=set}
+/* присідання перед стрибком і після приземлення: коліна зігнуті на n пікселів, стопи на місці */
+const crouch=(src,n)=>make(18,24,(r,e,x)=>{x.drawImage(src,0,20,18,4,0,20,18,4);x.drawImage(src,0,0,18,20-n,0,n,18,20-n)});
+const silhouette=src=>make(src.width,src.height,(r,e,x)=>{x.drawImage(src,0,0);x.globalCompositeOperation='source-in';x.fillStyle='#dfeaff';x.fillRect(0,0,src.width,src.height)});
+/* Кадр сальто. Тіло має скелет (вперед, вгору, вбік): на початку розігнуте, у польоті групується, перед землею розкривається.
+   Суглоби обертаються, а світло завжди падає згори ліворуч. Збоку видно коло, спереду й ззаду перекид через голову */
+const ROLL_N=12;
+function tumble(dir,i,c){const phi=(i+.35)/ROLL_N*TAU,t=Math.min(1,Math.sin((i+.5)/ROLL_N*Math.PI)*1.7),cs=Math.cos(phi),sn=Math.sin(phi),mix=(a,b)=>a.map((v,k)=>v+(b[k]-v)*t);
+ const pants='#4b4878',pl='#6a679c',pd='#35335a',boot=c.boot||'#6b4030',bl=c.bl||'#9a6546',pc=c.pc||'#7a5030',pk=c.pl||'#a8734a',dk=c.dk||'#8f3d34',skin='#f4c29a',sk2='#d89a74',big=c.big||0,D=[];
+ const dot=(p,rad,col,hi,bias=0)=>D.push({f:p[0]*cs-p[1]*sn,y:p[0]*sn+p[1]*cs,s:p[2]||0,rad,col,hi,z:bias});
+ const limb=(a,b,rad,col,hi,bias)=>{for(let k=0;k<=4;k++)dot(a.map((v,n)=>v+(b[n]-v)*k/4),rad,col,k%2?hi:null,bias)};
+ const hip=mix([-1,3.5,0],[-2.5,3,0]),chest=mix([0,-2,0],[-.5,-2.5,0]),head=mix([1,-8,0],[3.6,-6,0]);
+ for(const s of[-1,1]){const far=s<0,knee=mix([1.5+s*1.6,7.2,s*2.2],[5.2+s*.4,1.4,s*2.6]),foot=mix([-1.5+s*2.6,11.3,s*2.4],[2.2+s*.5,6.2,s*2.6]);
+  limb([hip[0],hip[1],s*2],knee,2.1,far?pd:pants,far?null:pl,far?-3:1);limb(knee,foot,1.7,far?pd:pants,null,far?-3:1);dot(foot,2.3,boot,bl,far?-3:1.2);dot([foot[0]+1.4,foot[1]+.6,foot[2]],1.6,boot,null,far?-3:1.2)}
+ const pack=mix([-4.6,-1.5,0],[-5,-1,0]);dot(pack,2.8+big*.6,pc,pk,-1);dot([pack[0]-.3,pack[1]+2.2,0],2.3+big*.5,pc,null,-1);dot([pack[0]-2,pack[1],0],.8,'#ffd36b',null,-.9);
+ limb(hip,chest,3.6,c.shirt,null,0);dot(chest,3.9,c.shirt,c.light,0);dot([hip[0]-1.2,hip[1]-1,0],2.2,dk,null,.1);limb([hip[0]-1.6,hip[1]-.3,0],[hip[0]+2.4,hip[1]-.6,0],.9,'#5a3826',null,.2);
+ dot(mix([.6,-4.4,0],[1.4,-4.2,0]),2.7,'#f0b032','#ffd36b',.4);
+ dot([head[0]-.4,head[1],0],4.7,c.hair,c.shine,.6);dot([head[0]+1.9,head[1]+1,0],3.3,skin,null,.9);dot([head[0]-1,head[1]-2.2,0],3.7,c.hair,c.shine,1);dot([head[0]+2.4,head[1]-2.6,0],1.9,c.hair,null,1.1);dot([head[0]-3.6,head[1]+2,0],1.6,c.hair,null,.7);
+ for(const s of[-1,1]){dot([head[0]+4.4,head[1]+.8,s*1.9],.95,'#2a1a2e',null,1.6);dot([head[0]+3.6,head[1]+2.4,s*2.8],.8,'#ec8f80',null,1.5)}
+ const sh=[chest[0]+.4,chest[1]-.4,3.4],el=mix([4,-4.5,3.8],[4.4,-.4,4]),ha=mix([6.4,-8,3.4],[4.6,4,3]);limb(sh,el,1.7,c.shirt,c.light,2.4);limb(el,ha,1.35,skin,null,2.5);dot(ha,1.6,skin,null,2.6);
+ if(dir!==2){const e2=[el[0],el[1],-el[2]],h2=[ha[0],ha[1],-ha[2]];limb([sh[0],sh[1],-3.4],e2,1.7,dk,null,.3);limb(e2,h2,1.35,sk2,null,.4)}
+ return make(36,36,(r,e)=>{const X=p=>18+(dir===2?p.f:p.s*(dir?-1:1)*1.25),W=p=>dir===2||p.rad<1?1:p.rad>3?1.22:1.08;
+  if(dir===2)D.sort((a,b)=>a.z-b.z);else D.sort((a,b)=>(dir===0?a.f+a.rad*.6-b.f-b.rad*.6:b.f-b.rad*.6-a.f+a.rad*.6));
+  for(const p of D){e(p.col,X(p),18+p.y,p.rad*W(p),p.rad);if(p.hi&&p.rad>1.2)e(p.hi,X(p)-p.rad*.35,18+p.y-p.rad*.4,p.rad*.5*W(p),p.rad*.42)}
+  /* кінці шарфа тягнуться за обертанням */
+  const nx=dir===2?chest[0]*cs-(chest[1]-2.4)*sn:0,ny=chest[0]*sn+(chest[1]-2.4)*cs;for(let k=0;k<6;k++){const a=phi-1.35-k*.17,rr=5+k*1.15;r(k%2?'#ffd36b':'#f0b032',Math.round(18+(dir===2?nx*.4+Math.cos(a-.8)*rr:2+Math.sin(k)*1.2)),Math.round(18+ny*.4+Math.sin(a-.8)*rr),2,2)}},true)}
+/* ---------- мальовані ефекти перекиду: дим із кадрів, сліди обертання ---------- */
+const CLOUD=['#aeb9d6','#d9e2f4','#ffffff'];
+const cloud=(e,list)=>{list=list.filter(p=>p[2]>.6);for(const[k,ox,oy,m]of[[0,0,1,1.12],[1,0,0,1],[2,-.25,-.32,.62]])for(const[x,y,q]of list)e(CLOUD[k],x+ox*q,y+(k?oy*q:.9),Math.max(.7,q*m),Math.max(.7,q*m*.92))};
+const outQ=u=>1-(1-u)**2.4,FX={
+ /* поштовх: клуби летять назад */
+ kick:Array.from({length:9},(_,f)=>make(52,28,(r,e)=>{const u=f/8;cloud(e,[0,1,2,3,4,5,6].map(i=>{const v=hash(i,41);return[44-outQ(u)*(6+i*5.4),22-outQ(u)*(2+v*9)*(i%3?1:.35),(5.6-i*.5)*Math.min(1,.45+u*2.4)*(1-Math.max(0,u-.25+i*.03)/.8)]}));
+  if(f>1&&f<7)for(let i=0;i<3;i++)r('#ffffff',Math.round(40-outQ(u)*(20+i*6)),12+i*4,Math.round(7*(1-u))+1,1)})),
+ /* приземлення: кільце пилу розходиться в обидва боки */
+ land:Array.from({length:10},(_,f)=>make(72,30,(r,e)=>{const u=f/9,L=[];for(const s of[-1,1])for(let i=0;i<5;i++){const v=hash(i,s+57);L.push([36+s*(4+outQ(u)*(9+i*4.8)),23-outQ(u)*(i===0?11:v*7),(5.2-i*.55)*Math.min(1,.5+u*3)*(1-Math.max(0,u-.2)/.82)])}
+  if(f<5){const rx=9+outQ(u)*22,ry=3+outQ(u)*5;for(let a=0;a<TAU;a+=.05)if(f<3||Math.floor(a*5)%2)r(f<2?'#ffffff':'#d9e2f4',Math.round(36+Math.cos(a)*rx),Math.round(22+Math.sin(a)*ry),2,1)}cloud(e,L)})),
+ /* клубок сліду вздовж польоту */
+ puff:Array.from({length:8},(_,f)=>make(20,20,(r,e)=>{const u=f/7;cloud(e,[[10-u*3,12-u*4,3.8],[13+u*2,13-u*2,3],[7-u*2,14,2.6],[11,9-u*4,2.4]].map(([x,y,q])=>[x,y,q*Math.min(1,.55+u*2)*(1-Math.max(0,u-.2)/.85)]))}))};
+/* біла дуга обертання: тонша на кінці, з розривами */
+const WHIRL=[0,1,2].map(d=>Array.from({length:ROLL_N},(_,i)=>make(44,44,r=>{const p=(i+.35)/ROLL_N*TAU,k=Math.sin((i+.5)/ROLL_N*Math.PI);if(k<.3)return;for(const[rad,len,w,off]of[[19,2,3,0],[16,1.3,1,.5],[20,1.6,2,Math.PI]])for(let a=0;a<len*k;a+=.04){const b=p-1.9-a-off,q=1-a/(len*k),sz=Math.max(1,Math.round(w*q));if(q<.45&&Math.floor(a*9)%2)continue;r(q>.6?'#ffffff':'#cfdcf5',Math.round(22+Math.cos(b)*rad*(d===2?1:.42)),Math.round(22+Math.sin(b)*rad),sz,sz)}})));
 const
  marta=look({shirt:'#6673c9',light:'#8f9cea',hair:'#d8692f',shine:'#ffa45a'});
 const fishS=make(16,12,(r,e)=>{e('#6fc3df',7,6,5,3.5);r('#4d93c0',12,3,2,6);r('#c9f0fa',4,7,6,1);r('#1d1a2e',4,4,2,2)},true);

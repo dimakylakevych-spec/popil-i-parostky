@@ -45,14 +45,14 @@ function layout(force){const w=innerWidth,h=innerHeight,upright=matchMedia('(poi
  const probe=document.createElement('i');probe.style.cssText='position:absolute;visibility:hidden;height:var(--st)';app.append(probe);if(under&&probe.offsetHeight<=50)app.style.setProperty('--st','78px');app.classList.toggle('bar',!side&&probe.offsetHeight>50);probe.remove();release()}
 /* точка дотику в координатах гри */
 const local=e=>app.classList.contains('side')?[e.clientY,innerWidth-e.clientX]:[e.clientX,e.clientY];
-function place(x,y){pad.style.left=x+'px';pad.style.top=y+'px'}
-function rest(){pad.style.left=pad.style.top=''}
+/* джойстик закріплений: центр не рухається, палець може відходити далі за край */
+const padAt=()=>{const b=pad.getBoundingClientRect();return local({clientX:b.left+b.width/2,clientY:b.top+b.height/2})};
 function stick(e){const[px,py]=local(e);let x=px-ox,y=py-oy;const l=Math.hypot(x,y),M=46;
- if(l>M){ox+=x/l*(l-M);oy+=y/l*(l-M);x=x/l*M;y=y/l*M;place(ox,oy)}
+ if(l>M){x=x/l*M;y=y/l*M}
  knob.style.transform='translate('+x+'px,'+y+'px)';
  if(l<7){dir={x:0,y:0};return}const k=Math.min(1,l/30)/Math.hypot(x,y);dir={x:x*k,y:y*k}}
-function release(){holdAct=false;pid=null;dir={x:0,y:0};knob.style.transform='';pad.classList.add('idle');rest()}
-zone.addEventListener('pointerdown',e=>{if(pid!==null)return;e.preventDefault();pid=e.pointerId;try{zone.setPointerCapture(pid)}catch(_){}[ox,oy]=local(e);pad.classList.remove('idle');place(ox,oy);stick(e)});
+function release(){holdAct=false;pid=null;dir={x:0,y:0};knob.style.transform='';pad.classList.add('idle')}
+zone.addEventListener('pointerdown',e=>{if(pid!==null)return;e.preventDefault();[ox,oy]=padAt();const[tx,ty]=local(e);if(Math.hypot(tx-ox,ty-oy)>105)return;pid=e.pointerId;try{zone.setPointerCapture(pid)}catch(_){}pad.classList.remove('idle');stick(e)});
 zone.addEventListener('pointermove',e=>{if(e.pointerId===pid)stick(e)});
 for(const n of['pointerup','pointercancel','lostpointercapture'])zone.addEventListener(n,e=>{if(e.pointerId===pid)release()});
 addEventListener('resize',()=>layout());addEventListener('blur',()=>{for(const k in keys)delete keys[k];release()});

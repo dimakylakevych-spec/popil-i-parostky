@@ -5,9 +5,15 @@ const img=(i,x,y)=>g.drawImage(i,Math.round(x),Math.round(y));
 const shadow=(x,y,rx,ry)=>{g.fillStyle='#1a122833';g.beginPath();g.ellipse(x,y,rx,ry,0,0,TAU);g.fill()};
 function drawActor(set,x,y,dx,dy,frame){const d=dy>0?0:dy<0?1:2;shadow(x+9,y+20,6,2.5);y-=2;
  if(d===2&&dx<0){g.save();g.translate(Math.round(x)+18,Math.round(y));g.scale(-1,1);g.drawImage(set[d][frame],0,0);g.restore()}else img(set[d][frame],x,y)}
-/* перекид: присів, вісім кадрів сальто по дузі, приземлився */
-function drawRoll(set,x,y){const k=roll>0?rollK():1,d=face.y>0?0:face.y<0?1:2,air=k>=.12&&k<.82,q=clamp((k-.12)/.7,0,1),z=air?Math.round(Math.sin(q*Math.PI)*11):0,sp=air?set.roll[d][Math.min(7,q*8|0)]:set.crouch[d],w=sp.width;
- shadow(x+9,y+20,6-z*.2,2.5-z*.08);g.save();g.translate(Math.round(x+9),Math.round(y));if(d===2&&face.x<0)g.scale(-1,1);g.drawImage(sp,-w/2,air?-z:-2);g.restore()}
+/* перекид: замах тілом, сальто по дузі, приземлення й випрямлення. За героєм лишаються напівпрозорі сліди й біла дуга */
+const RD=()=>face.y>0?0:face.y<0?1:2;
+function rollAt(q){return{i:clamp(q*ROLL_N|0,0,ROLL_N-1),z:Math.sin(q*Math.PI)*15}}
+function drawRoll(set,x,y){const k=roll>0?rollK():1,d=RD(),air=k>=.12&&k<.84,q=clamp((k-.12)/.72,0,1),{i,z}=rollAt(q),flip=d===2&&face.x<0;
+ const at=(im,px,py)=>{g.save();g.translate(Math.round(px),Math.round(py));if(flip)g.scale(-1,1);g.drawImage(im,-im.width/2,-im.height/2);g.restore()};
+ shadow(x+9,y+20,6-z*.18,2.5-z*.07);
+ if(!air)return at(set.crouch[d][k<.06||roll<=0&&land<.07?0:1],x+9,y+10);
+ for(const b of[3,2,1]){const p=q-b*.1;if(p<0)continue;const o=rollAt(p);g.globalAlpha=.34-b*.08;at(set.ghost[d][o.i],x+9-rollV.x*b*6.5,y+11-o.z-rollV.y*b*6.5)}
+ g.globalAlpha=.85;at(WHIRL[d][i],x+9,y+11-z);g.globalAlpha=1;at(set.roll[d][i],x+9,y+11-z)}
 function drawHero(){const set=heroSet(),x=S.p.x,y=S.p.y,fr=moving?Math.floor(walk)%4:0,idle=!moving&&Math.sin(clock*3)>.6?1:0;
  const tool=()=>{if(swing<=0||!tk)return;const k=1-swing/.26,ease=1-(1-k)**3,base=Math.atan2(face.y,face.x),a=base-1.7+ease*3;g.save();g.translate(Math.round(x+9),Math.round(y+13));
   g.lineWidth=4;g.strokeStyle='rgba(255,246,216,'+(.55*(1-k))+')';g.beginPath();g.arc(0,0,16,Math.max(base-1.7,a-1.6),a);g.stroke();g.rotate(a+Math.PI/4);g.drawImage(ui[tk],2,-14);g.restore()};
@@ -50,7 +56,7 @@ function drawRoom(cw,ch,jx,jy){R('#171320',0,0,cw,ch);const ox=Math.round((cw-RO
   g.globalCompositeOperation='lighter';glow(147,60,70+fl*2,'rgba(255,120,40,'+(.34*dk)+')');glow(85,34,30+fl,'rgba(255,190,80,'+(.3*dk)+')');g.fillStyle='rgba(90,130,255,'+(.09*dk)+')';g.beginPath();g.moveTo(75,49);g.lineTo(101,49);g.lineTo(92,104);g.lineTo(54,104);g.fill();g.globalCompositeOperation='source-over'}
  R('#2e1d26',0,154,72,6);R('#2e1d26',104,154,72,6);R('#75483a',6,154,66,2);R('#75483a',104,154,66,2);
  drawFx();g.setTransform(1,0,0,1,0,0)}
-function drawFx(){for(const p of parts){const s=p.puff?Math.ceil(p.s*Math.min(1,p.t*4)):p.s;R(p.c,p.x-(p.puff?s/2:0),p.y-(p.puff?s/2:0),s,s)}g.font='bold 9px ui-monospace,Menlo,monospace';g.textAlign='center';
+function drawFx(){for(const f of fx){const L=FX[f.k],im=L[Math.min(L.length-1,f.t/f.T*L.length|0)];g.save();g.translate(Math.round(f.x),Math.round(f.y));if(f.flip)g.scale(-1,1);g.drawImage(im,f.k==='kick'?-44:-im.width/2,f.k==='puff'?-12:-23);g.restore()}for(const p of parts){const s=p.puff?Math.ceil(p.s*Math.min(1,p.t*4)):p.s;R(p.c,p.x-(p.puff?s/2:0),p.y-(p.puff?s/2:0),s,s)}g.font='bold 9px ui-monospace,Menlo,monospace';g.textAlign='center';
  for(const t of texts){g.globalAlpha=Math.min(1,t.t*2);const w=g.measureText(t.s).width;if(t.img)g.drawImage(t.img,Math.round(t.x-w/2-14),Math.round(t.y-11));g.fillStyle='#171320';g.fillText(t.s,t.x+1,t.y+1);g.fillStyle=t.c;g.fillText(t.s,t.x,t.y)}g.globalAlpha=1}
 function drawWorld(cw,ch,jx,jy){const cx=Math.round(clamp(S.p.x+9-cw/2,0,W*T-cw)),cy=Math.round(clamp(S.p.y+11-ch/2,-80,H*T-ch+90));R('#31543a',0,0,cw,ch);g.translate(-cx+jx,-cy+jy);drawGround(cx,cy,cw,ch);
   if(cy<0)for(let row=0;row<4;row++)for(let x=(cx/24|0)*24-24+(row%2)*12;x<cx+cw+24;x+=24){const y=-78+row*17+hash(x,row)*7;img(trees[3].crown,x-6,y-8)}

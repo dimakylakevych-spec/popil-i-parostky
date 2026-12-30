@@ -56,9 +56,9 @@ button:focus-visible{outline:2px solid var(--gold)}
 #app.bar #quest,#app.bar #inv{margin-left:-34px}
 /* керування під великі пальці */
 #zone{position:absolute;left:0;bottom:0;width:46%;height:72%;touch-action:none}
-#pad{position:absolute;box-sizing:border-box;width:112px;height:112px;margin:-56px;border-radius:50%;background:#1d172644;border:2px solid #fbeccb55;pointer-events:none}
+#pad{position:absolute;left:calc(var(--pl) + 56px);top:calc(100% - var(--pb) - 56px);box-sizing:border-box;width:112px;height:112px;margin:-56px;border-radius:50%;background:#1d172644;border:2px solid #fbeccb55;pointer-events:none}
 #knob{position:absolute;left:31px;top:31px;width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#e5c997);box-shadow:0 3px 0 var(--edge)}
-#pad.idle{opacity:.45;left:calc(var(--pl) + 56px);top:calc(100% - var(--pb) - 56px)}
+#pad.idle{opacity:.7}
 #acts{position:absolute;right:var(--pr);bottom:var(--pb);width:166px;height:164px;pointer-events:none}
 #acts button{position:absolute;pointer-events:auto;border-radius:50%;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10px;line-height:1.1;text-shadow:0 1px 0 var(--edge)}
 #acts img{width:28px;height:28px}
