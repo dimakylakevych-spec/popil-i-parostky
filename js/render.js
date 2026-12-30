@@ -47,7 +47,7 @@ function drawRoom(cw,ch,jx,jy){drawSurround(cw,ch);const ox=Math.round((cw-ROOM_
  const list=PROPS.map((p,i)=>[p.base,()=>{shadow(p.x+p.img.width/2+2,p.base,p.img.width/2,4);img(p.img,p.x,p.y);
   if(i===2){const k=Math.floor(clock*9)%3;R('#3a1a20',139,47,16,15);g.save();g.beginPath();g.rect(139,46,16,16);g.clip();img(FIRE[0][(clock*11|0)%8],134,31);g.restore()}
   if(i===1){R('#ffdd70',84,34-(Math.floor(clock*8)%2),2,3)}}]);
- if(S.home>=GUEST)list.push([78,()=>drawActor(marta,104,56,0,1,0)]);
+ if(S.home>=GUEST)list.push([78,()=>{drawActor(marta,104,56,0,1,0);drawBubble(104,56)}]);
  list.push([S.p.y+20,drawHero]);list.sort((a,b)=>a[0]-b[0]).forEach(o=>o[1]());
  g.globalCompositeOperation='lighter';
  if(dk<1){g.fillStyle='rgba(255,226,150,'+(.13*(1-dk))+')';g.beginPath();g.moveTo(75,49);g.lineTo(101,49);g.lineTo(128,118);g.lineTo(84,118);g.fill();for(let i=0;i<12;i++){const y=50+(clock*4+i*13)%66;R('rgba(255,240,200,'+(.5*(1-dk))+')',80+(y-50)*.35+Math.sin(clock+i)*9+hash(i,2)*14,y,1,1)}}
@@ -59,7 +59,7 @@ function drawRoom(cw,ch,jx,jy){drawSurround(cw,ch);const ox=Math.round((cw-ROOM_
  drawFx();g.setTransform(1,0,0,1,0,0)}
 function drawFx(){for(const f of fx){const L=FX[f.k],im=L[Math.min(L.length-1,f.t/f.T*L.length|0)];g.save();g.translate(Math.round(f.x),Math.round(f.y));if(f.flip)g.scale(-1,1);g.drawImage(im,f.k==='kick'?-44:-im.width/2,f.k==='puff'?-12:-23);g.restore()}for(const p of parts){const s=p.puff?Math.ceil(p.s*Math.min(1,p.t*4)):p.s;R(p.c,p.x-(p.puff?s/2:0),p.y-(p.puff?s/2:0),s,s)}g.font='bold 9px ui-monospace,Menlo,monospace';g.textAlign='center';
  for(const t of texts){g.globalAlpha=Math.min(1,t.t*2);const w=g.measureText(t.s).width;if(t.img)g.drawImage(t.img,Math.round(t.x-w/2-14),Math.round(t.y-11));g.fillStyle='#171320';g.fillText(t.s,t.x+1,t.y+1);g.fillStyle=t.c;g.fillText(t.s,t.x,t.y)}g.globalAlpha=1}
-function drawWorld(cw,ch,jx,jy){const cx=Math.round(clamp(S.p.x+9-cw/2,0,W*T-cw)),cy=Math.round(clamp(S.p.y+11-ch/2,-80,H*T-ch+90));cam.x=cx;cam.y=cy;R('#31543a',0,0,cw,ch);g.translate(-cx+jx,-cy+jy);drawGround(cx,cy,cw,ch);
+function drawWorld(cw,ch,jx,jy){const cx=Math.round(clamp(S.p.x+9-cw/2,0,W*T-cw)),cy=Math.round(clamp(S.p.y+11-ch/2-(titled?ch*.2|0:0),-80,H*T-ch+90));cam.x=cx;cam.y=cy;R('#31543a',0,0,cw,ch);g.translate(-cx+jx,-cy+jy);drawGround(cx,cy,cw,ch);
   if(cy<0)for(let row=0;row<4;row++)for(let x=(cx/24|0)*24-24+(row%2)*12;x<cx+cw+24;x+=24){const y=-78+row*17+hash(x,row)*7;img(TREES[3][(x/24+row)%3|0].crown,x-12,y-12)}
   for(const p of prints){g.globalAlpha=Math.min(.55,p.t/5);R('#9fb0c9',p.x-1,p.y-1,3,2)}g.globalAlpha=1;
   drawWater(cx,cy,cw,ch);
@@ -75,7 +75,7 @@ function drawWorld(cw,ch,jx,jy){const cx=Math.round(clamp(S.p.x+9-cw/2,0,W*T-cw)
   list.push([house.y+94,()=>{shadow(house.x+54,house.y+95,56,7);ghost(hides(house.x+4,house.y+8,100,80,house.y+94),.45,()=>img(houses[S.home],house.x,house.y));if(S.home>=3)for(let i=0;i<4;i++){const k=(clock*.22+i/4)%1,f=FX.puff[Math.min(6,1+k*6|0)];g.globalAlpha=.5*(1-k);img(f,house.x+68+Math.sin(k*5+i)*3+k*14,house.y-12-k*36)}g.globalAlpha=1}]);
   list.push([fire.y+6,()=>{drawFire(fire.x,fire.y,S.fuel>110?2:S.fuel>40?1:0,S.fuel>0)}]);
   if(S.kf){const q=S.kf;list.push([q.y+4,()=>{drawFire(q.x,q.y,q.t>15?1:0)}])}
-  if(S.home>=GUEST){const M=martaPos;list.push([M.y+20,()=>drawActor(marta,M.x,M.y,M.w?M.d:0,M.w?0:1,M.w?Math.floor(clock*6)%4:0)])}
+  if(S.home>=GUEST){const M=martaPos;list.push([M.y+20,()=>{drawActor(marta,M.x,M.y,M.w?M.d:0,M.w?0:1,M.w?Math.floor(clock*6)%4:0);drawBubble(M.x,M.y)}])}
   for(const f of foes)list.push([f.y+8,()=>drawFoe(f)]);
   for(const b of S.bags)list.push([b.y+6,()=>{shadow(b.x,b.y+5,8,3);img(ui.bag,b.x-7,b.y-8+Math.round(Math.sin(clock*4)));if(Math.sin(clock*5)>.5){R('#fff',b.x+5,b.y-11,1,5);R('#fff',b.x+3,b.y-9,5,1)}}]);
   list.push([S.p.y+20,drawHero]);
@@ -110,4 +110,4 @@ function draw(cw,ch){g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=false;
  const jx=shake>0?Math.round((Math.random()-.5)*4):0,jy=shake>0?Math.round((Math.random()-.5)*4):0;
  SCENES[S.scene].draw(cw,ch,jx,jy);
  drawFrost(cw,ch);
- if(hurt>0)R('rgba(230,40,60,'+hurt+')',0,0,cw,ch);if(fade>0)R('rgba(12,8,18,'+fade+')',0,0,cw,ch)}
+ if(hurt>0)R('rgba(230,40,60,'+hurt+')',0,0,cw,ch);drawGuide(cw,ch);if(fade>0)R('rgba(12,8,18,'+fade+')',0,0,cw,ch)}

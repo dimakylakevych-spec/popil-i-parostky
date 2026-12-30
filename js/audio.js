@@ -56,6 +56,7 @@ const SFX={
  door(){SFX.creak();hiss(220,.1,.32,'lowpass',.8,110,.26)},
  splash(){hiss(1500,.3,.24,'bandpass',.7,500);tone(520,.12,'sine',.05,210,.04)},
  build(){for(const d of[0,.12]){hiss(1000,.05,.3,'bandpass',1.1,380,d);tone(vary(210),.07,'triangle',.17,110,d)}},
+ talk(){[0,.09,.17].forEach((d,i)=>tone(vary(430+i*70,.08),.08,'triangle',.07,520+i*60,d))},
  tap(){tone(520,.04,'sine',.04,640)},no(){tone(190,.12,'triangle',.09,130)},
  dead(){hiss(700,.32,.24,'bandpass',.6,160);tone(210,.34,'triangle',.12,55)},
  grass(){hiss(vary(2300,.2),.055,.045,'bandpass',.7)},snow(){hiss(vary(1200,.15),.1,.1,'bandpass',.9,700);hiss(3600,.05,.022,'highpass')},stone(){hiss(vary(1700,.15),.03,.075,'bandpass',1.6);tone(vary(180),.03,'sine',.04,110)},

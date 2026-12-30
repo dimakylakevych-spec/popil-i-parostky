@@ -70,7 +70,7 @@ button:focus-visible{outline:2px solid var(--gold)}
 #stop{right:16px;bottom:104px;width:60px;height:60px;background:#7a3a3add}#scrap{right:106px;bottom:16px;width:60px;height:60px;background:#2c2336cc}
 #acts #stop,#acts #scrap{font-size:9px}
 #acts [hidden]{display:none!important}
-#app.menu #acts,#app.menu #pad,#app.menu #zone,#app.menu #hud{display:none}
+#app.menu #hint,#app.titled #hint,#app.titled #acts,#app.titled #pad,#app.titled #zone,#app.titled #hud,#app.menu #acts,#app.menu #pad,#app.menu #zone,#app.menu #hud{display:none}
 /* меню: заголовок угорі, вкладки ліворуч, вміст прокручується */
 #menu{position:absolute;inset:var(--pt) var(--pr) max(8px,var(--sb)) var(--pl);max-width:980px;margin:0 auto;display:grid;grid-template:auto minmax(0,1fr)/auto minmax(0,1fr);z-index:2;overflow:hidden;container-type:inline-size}
 #menu .head{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:5px 6px 5px 14px;border-bottom:2px solid var(--edge);min-height:44px}
@@ -117,6 +117,20 @@ button:focus-visible{outline:2px solid var(--gold)}
 #menu .aside{overflow:auto;touch-action:pan-y;display:grid;gap:7px;align-content:start;font-size:12px}
 .aside span{display:flex;align-items:center;gap:7px}.aside s{width:10px;height:10px;border:2px solid var(--edge)}
 #menu textarea{grid-column:1/-1;width:100%;box-sizing:border-box;padding:8px;font:16px ui-monospace,Menlo,monospace;background:#0d0a12;color:var(--paper);border:2px solid var(--trim);border-radius:8px;-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;touch-action:pan-y}
+/* завдання: лічильник, смужка, уточнення */
+#quest b{font-weight:700}#quest em{font-style:normal;color:var(--paper)}#quest i{display:block;height:4px;margin:3px 0 2px;background:#0d0a12;border-radius:2px;overflow:hidden}#quest s{display:block;height:100%;background:var(--gold);transition:width .4s}#quest small{display:block;color:var(--paper);font-weight:400;font-size:11px;line-height:1.3}
+#quest.new{animation:quest .9s ease-out}@keyframes quest{0%{box-shadow:0 0 0 3px var(--gold);background:#8a4430}100%{box-shadow:0 0 0 2px transparent}}
+/* підказка навчання: між джойстиком і кнопками */
+#hint{position:absolute;left:calc(var(--pl) + 124px);right:calc(var(--pr) + 178px);bottom:var(--pb);display:flex;align-items:center;justify-content:center;gap:6px;pointer-events:none}
+#hint[hidden]{display:none}#hint p{margin:0;padding:8px 12px;background:#1d1726e6;border-radius:12px;box-shadow:inset 0 0 0 1px var(--gold);font-size:12px;line-height:1.35;text-align:center}
+#hint button{pointer-events:auto;min-width:44px;min-height:44px;padding:4px 8px;font-size:11px;flex:none;background:#2c2336cc}
+.pulse{animation:pulse 1.1s ease-in-out infinite}@keyframes pulse{50%{box-shadow:0 0 0 5px #ffd36b88}}
+#menu .talk{align-content:center}.says{display:flex;align-items:center;gap:14px;padding:10px 14px;background:#0d0a1266;border-radius:12px}.says canvas{width:72px;height:64px;flex:none}.says p{margin:0;font-size:15px;line-height:1.45;font-weight:400}
+/* стартовий екран */
+#title{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:8px;padding:max(14px,var(--st)) max(16px,var(--sr)) max(20px,calc(var(--sb) + 8px)) max(16px,var(--sl));background:linear-gradient(#120c1acc,#120c1a22 42%,#120c1a00 60%,#120c1ab0)}
+#title[hidden]{display:none}#title canvas{width:min(78%,500px);max-height:52%;object-fit:contain}
+#title .go{display:flex;gap:12px;align-items:stretch;justify-content:center;flex-wrap:wrap}#title button{min-width:150px;min-height:54px;font-size:15px}#title .big{min-width:220px;background:linear-gradient(#e0875a,#8a4430);font-size:17px}#title small{display:block;font-weight:400;font-size:11px;margin-top:2px}
+@media(prefers-reduced-motion:reduce){.pulse,#quest.new{animation:none}.pulse{box-shadow:0 0 0 4px #ffd36b88}}
 /* вертикальний телефон */
 #turn{position:fixed;inset:0;z-index:5;background:var(--ink);display:grid;place-content:center;justify-items:center;gap:16px;padding:24px;text-align:center;font-size:15px;line-height:1.45}
 #turn h2{margin:0;color:var(--gold);font-size:22px}#turn p{margin:0;max-width:290px;font-weight:400}
@@ -139,7 +153,9 @@ button:focus-visible{outline:2px solid var(--gold)}
 <div id="zone"></div>
 <div id="pad" class="idle"><div id="knob"></div></div>
 <div id="acts"><button id="eat" hidden><img alt=""><span></span></button><button id="stop" hidden><img alt=""><span>Готово</span></button><button id="scrap" hidden><img alt=""><span>Розібрати</span></button><button id="roll"><img alt=""><span>Перекид</span><i></i></button><button id="act"><img alt=""><span>Дія</span></button></div>
+<div id="hint" role="status" hidden><p></p><button id="hintOff">Без навчання</button><button id="hintX" aria-label="Сховати підказку">✕</button></div>
 <div id="menu" class="box" hidden></div>
+<div id="title" hidden></div>
 </div>
 <div id="turn" hidden><i></i><h2>Поверни телефон</h2><p>Гра працює в горизонтальному положенні.</p><button id="sideOn">Екран не повертається? Грати боком</button></div>
 <script src="js/data.js"></script>
@@ -153,6 +169,7 @@ button:focus-visible{outline:2px solid var(--gold)}
 <script src="js/explore.js"></script>
 <script src="js/build.js"></script>
 <script src="js/render.js"></script>
+<script src="js/story.js"></script>
 <script src="js/ui.js"></script>
 
 </body></html>

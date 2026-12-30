@@ -19,13 +19,11 @@ function hud(){const bars=$('stats').querySelectorAll('.bar b'),icons=$('needs')
  const mats=MATS.filter(k=>clock-invAt[k]<5),k=mats.map(k=>k+S.items[k]).join();
  const heavy=load_()>.7?loadText():'',ik=k+heavy;if(ik!==invKey){invKey=ik;$('inv').innerHTML=(heavy?'<span class="'+(load_()>1?'over':'')+'">⚖ '+heavy+'</span>':'')+mats.map(k=>'<span><img alt="'+NAMES[k]+'" src="'+iconURL[k]+'">'+S.items[k]+'</span>').join('')}
  const badge=$('bag').lastElementChild;badge.hidden=!S.pts;badge.textContent=S.pts;
- const arrow=(m,b)=>['→','↘','↓','↙','←','↖','↑','↗'][(Math.round(Math.atan2(b.y-m.y,b.x-m.x)/(Math.PI/4))+8)%8];let lostHint='';if(S.quest===10&&!indoors())lostHint=' '+arrow(center(),foes.find(f=>f.big)||LAIR);if(S.bags.length&&!indoors()){const m=center(),b=S.bags[S.bags.length-1];lostHint+=' · речі '+arrow(m,b)}if(raid&&raid.live){const w=raiders()[0];if(w)lostHint+=' · вовки '+arrow(center(),w)}
- if(S.compass&&!indoors()){const m=center(),p=POIS.filter(p=>p.kind!=='mark'&&p.kind!=='camp'&&!S.opened[p.id]).sort((a,b)=>dist(m.x,m.y,a.x,a.y)-dist(m.x,m.y,b.x,b.y))[0];if(p)lostHint+=' · ✦'+arrow(m,p)}
  const bg=indoors()?'#171320':skyTint(REGIONS[regionAt(S.p.x+9,S.p.y+16)].g[1]);if(bg!==pageBg){pageBg=bg;document.documentElement.style.background=document.body.style.background=bg;document.querySelector('meta[name=theme-color]').content=bg}
- $('quest').textContent=placing?placeHint():'★ '+(QUESTS[S.quest]?QUESTS[S.quest][0]:'Усі завдання виконано!')+lostHint;
+ storyTick();
  $('msg').textContent=msg;$('msg').hidden=msgT<=0;
  const t=target(),a=$('act');let ic='hand',lb='Дія';
- if(t){lb=t.label;ic=t.type==='foe'?'sword':t.type==='enter'||t.type==='door'?'door':t.type==='fire'||t.type==='stove'?'flame':t.type==='cast'||t.type==='fish'?'rod':t.type==='bench'?'hammer':t.type==='chest'?'bag':t.type==='bed'?'bed':t.type==='poi'?(t.o.kind==='camp'?'flame':'bag'):t.type==='plot'?'sprout':t.type==='fix'?'hammer':t.type==='node'?(t.o.k==='tree'?'axe':t.o.k==='rock'||ORE[t.o.k]?'pick':'hand'):'hand';
+ if(t){lb=t.label;ic=t.type==='foe'?'sword':t.type==='enter'||t.type==='door'?'door':t.type==='fire'||t.type==='stove'?'flame':t.type==='cast'||t.type==='fish'?'rod':t.type==='bench'?'hammer':t.type==='chest'?'bag':t.type==='bed'?'bed':t.type==='marta'?'heart':t.type==='poi'?(t.o.kind==='camp'?'flame':'bag'):t.type==='plot'?'sprout':t.type==='fix'?'hammer':t.type==='node'?(t.o.k==='tree'?'axe':t.o.k==='rock'||ORE[t.o.k]?'pick':'hand'):'hand';
   lb=lb.replace('Садити: ','Садити ').replace('Добути ','').replace(' у вогонь',' в огонь').replace('Увійти в хату','У хату').replace('Закинути вудку','Вудка').replace('Потрібна вудка','Без вудки')}
  if(placing){ic='hammer';lb=placing.edit?'Переставити':placing.why?'Не можна':'Поставити'}
  $('stop').hidden=!placing;$('scrap').hidden=!(placing&&placing.edit);$('roll').hidden=!!(placing&&placing.edit);if(placing)$('stop').lastElementChild.textContent=placing.edit?'Готово':'Скасувати';
@@ -35,7 +33,7 @@ function hud(){const bars=$('stats').querySelectorAll('.bar b'),icons=$('needs')
 let last=0;
 function frame(ms){watchSpeed(ms-last);const dt=Math.min(.05,(ms-last)/1000);last=ms;
  const aw=$('app').clientWidth,ah=$('app').clientHeight,dp=devicePixelRatio||1,k=Math.max(2,Math.round(Math.max(1.5,Math.min(aw/260,ah/195))*dp)),cw=Math.ceil(aw*dp/k),ch=Math.ceil(ah*dp/k);
- if(cw&&ch){if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch;cv.style.width=cw*k/dp+'px';cv.style.height=ch*k/dp+'px'}if($('turn').hidden){if(holdAct&&!paused&&swing<=0){const t=target();if(t&&t.type==='node')act()}update(dt)}audioTick(dt);draw(cw,ch);if((hudT-=dt)<=0){hud();hudT=.1}}
+ if(cw&&ch){if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch;cv.style.width=cw*k/dp+'px';cv.style.height=ch*k/dp+'px'}if($('turn').hidden){if(holdAct&&!paused&&swing<=0){const t=target();if(t&&t.type==='node')act()}update(dt)}audioTick(dt);if(titled)drawTitle(cw,ch);else draw(cw,ch);if(!titled&&(hudT-=dt)<=0){hud();hudT=.1}}
  requestAnimationFrame(frame)}
 const pad=$('pad'),knob=$('knob'),zone=$('zone'),app=$('app');let pid=null,ox=0,oy=0,holdAct=false;
 /* орієнтація: вертикальний телефон або просить повернути, або грає «боком» (полотно повернуте на 90°) */
@@ -75,7 +73,7 @@ const keys={};
 const MOVE={KeyW:[0,-1],ArrowUp:[0,-1],KeyS:[0,1],ArrowDown:[0,1],KeyA:[-1,0],ArrowLeft:[-1,0],KeyD:[1,0],ArrowRight:[1,0]};
 function kd(){if(paused||pid!==null)return;let x=0,y=0;for(const k in keys){x+=MOVE[k][0];y+=MOVE[k][1]}x=Math.sign(x);y=Math.sign(y);const l=Math.hypot(x,y)||1;dir={x:x/l,y:y/l}}
 const toggle=(fn)=>{if(!paused)fn();else close()};
-addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA'){if(e.code==='Escape')close();return}if(e.ctrlKey||e.metaKey||e.altKey)return;const c=e.code;
+addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA'){if(e.code==='Escape')close();return}if(e.ctrlKey||e.metaKey||e.altKey)return;const c=e.code;if(titled){if(c==='Enter'&&e.target.tagName!=='BUTTON')startGame(false);return}
  if(MOVE[c]){if(!paused)e.preventDefault();keys[c]=1;kd()}
  else if(c==='Space'){if(!paused){e.preventDefault();act()}}
  else if(e.repeat)return;
@@ -91,7 +89,9 @@ addEventListener('keyup',e=>{if(keys[e.code]){delete keys[e.code];kd()}});
 setInterval(save,4000);addEventListener('pagehide',save);document.addEventListener('visibilitychange',save);
 if(solid(S.p.x,S.p.y))S.p=indoors()?{x:79,y:128}:{x:door.x-9,y:door.y+2};
 layout();backup();save();
-say(saveNotice||(matchMedia('(pointer:fine)').matches?'WASD: рух · Пробіл: дія · Shift: перекид · E: їсти · I: торба · M: мапа':'Ласкаво просимо додому. Дивись завдання під ★'),8);
+$('hintX').onclick=()=>{if(hintNow)S.tut[hintNow.id]=1;showHint()};$('hintOff').onclick=()=>{setHints(false);showHint();say('Навчання вимкнено. Повернути можна в меню',3)};
+/* адреса з #play одразу відкриває гру */
+if(location.hash==='#play')hello(!hasGame());else showTitle();
 $('map').addEventListener('click',()=>{if(!paused)openMap()});
 requestAnimationFrame(frame);
 /* окрема адреса (GitHub Pages): гра з початкового екрана працює й без інтернету */
