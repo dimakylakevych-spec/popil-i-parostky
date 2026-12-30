@@ -4,28 +4,17 @@ const say=(m,s=3.5)=>{msg=m;msgT=s};
 const night=()=>S.t>DAY,maxHp=()=>100+S.attr.vit*10+(S.relics.heart?25:0);
 const center=()=>({x:S.p.x+9,y:S.p.y+16});
 
-/* ---------- звук і ефекти ---------- */
-/* ---------- звук. iOS вмикає його лише під час дотику й призупиняє після дзвінка чи згортання, тому перевіряємо стан на кожен дотик ---------- */
-let ac=null,master=null,acStuck=0,sound=store.get('popil-sound')!=='0';
-const session=t=>{try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}};
-function openAudio(){ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=1.7;const c=ac.createDynamicsCompressor();master.connect(c);c.connect(ac.destination);session('playback')}
-function wakeAudio(){if(!sound||document.hidden)return;try{if(!ac)openAudio();
- if(ac.state==='running'){acStuck=0;return}
- const now=performance.now();if(acStuck&&now-acStuck>1200){/* не оживає: відкриваємо звук заново */const old=ac;openAudio();acStuck=0;old.close().catch(()=>{})}else acStuck=acStuck||now;
- ac.resume().catch(()=>{})}catch(e){}}
-for(const n of['pointerdown','pointerup','touchend','click','keydown'])addEventListener(n,wakeAudio,{capture:true,passive:true});
-document.addEventListener('visibilitychange',wakeAudio);
-function tone(f,d=.08,type='square',v=.04,to,delay=0){if(!sound||!ac||ac.state!=='running')return;try{const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime+delay;o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(a);a.connect(master);o.start(t);o.stop(t+d)}catch(e){}}
-const jingle=(a=[523,659,784,1047])=>a.forEach((f,i)=>tone(f,.14,'square',.035,null,i*.08));
+/* ---------- ефекти ---------- */
 /* мальований ефект із кадрів FX: k назва, T тривалість */
 const addFx=(k,x,y,T,flip=false)=>fx.push({k,x,y,t:0,T,flip});
 /* білий піксельний дим */
 function smoke(x,y,n,v){for(let i=0;i<n;i++){const a=Math.random()*TAU;parts.push({x:x+Math.cos(a)*3,y:y+Math.sin(a)*2,vx:Math.cos(a)*v,vy:Math.sin(a)*v*.45-6,g:-14,t:.25+Math.random()*.35,c:['#ffffff','#eef3ff','#d8dce8'][i%3],s:2+i%3,puff:1})}}
-function burst(x,y,cols,n=10,up=60){for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*70,vy:-Math.random()*up,g:160,t:.4+Math.random()*.4,c:cols[i%cols.length],s:Math.random()<.3?3:2})}
+/* dx, dy: куди летять уламки */
+function burst(x,y,cols,n=10,up=60,dx=0,dy=0){if(lowFx)n=Math.ceil(n/2);for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*70+dx*(30+Math.random()*70),vy:-Math.random()*up+dy*30,g:160,t:.4+Math.random()*.4,c:cols[i%cols.length],s:Math.random()<.3?3:2})}
 const float=(x,y,s,c='#fbeccb',img)=>texts.push({x,y,s,c,img,t:1.1});
 const safe=()=>indoors()||S.village.territory.some(id=>{const z=TERRITORIES[id],m=center();return z&&m.x>=z.x0*T&&m.x<z.x1*T&&m.y>=z.y0*T&&m.y<z.y1*T});
 const addProf=(id,n)=>{if(id)S.prof[id]=(S.prof[id]||0)+n};
-function gain(k,n,x,y){S.items[k]+=n;if(!safe())S.exp[k]=(S.exp[k]||0)+n;addProf(PROF_BY_ITEM[k],n);S.stats[k]=(S.stats[k]||0)+n;float(x,y-texts.filter(t=>t.t>.9).length*11,'+'+n,'#fbeccb',icon[k]);tone(660,.07,'square',.03,990,.05)}
+function gain(k,n,x,y){S.items[k]+=n;if(!safe())S.exp[k]=(S.exp[k]||0)+n;addProf(PROF_BY_ITEM[k],n);S.stats[k]=(S.stats[k]||0)+n;float(x,y-texts.filter(t=>t.t>.9).length*11,'+'+n,'#fbeccb',icon[k]);if(!popDrops(k,n,x,y))sfx('pick')}
 function addXp(n){S.xp+=n;const need=()=>30+S.lvl*25;let up=false;while(S.xp>=need()){S.xp-=need();S.lvl++;up=true;if(S.lvl<=ATTR_MAX*5+1)S.pts++}if(up){S.hp=maxHp();jingle();burst(S.p.x+9,S.p.y+8,['#ffc24d','#fff1a8','#9bd45a'],40,110);say('Рівень '+S.lvl+'! Нове очко розвитку чекає в торбі',5)}}
 
 /* ---------- завдання ---------- */
@@ -41,8 +30,8 @@ const pic=i=>make(14,14,(r,e,x)=>x.drawImage(i,0,0));
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
 function itemButton(it){const b=el('button','item');if(it.img)b.append(pic(it.img));const s=el('span','',it.n);if(it.d)s.append(el('small','',it.d));
  if(it.cost){const c=el('span','cost');for(const[k,v]of Object.entries(it.cost)){const i=el('i',have(k)>=v?'':'no'),im=el('img');im.src=iconURL[k];im.alt='';i.append(im,NAMES[k]+' '+have(k)+'/'+v);c.append(i)}s.append(c)}
- b.append(s);if(it.sel)b.classList.add('sel');b.disabled=!!it.off;b.onclick=safeTap(it.f);return b}
-const TABS=[['bag','Речі','bag'],['hero','Герой','heart'],['gear','Амуніція','sword'],['build','Будова','hammer'],['map','Мапа','map'],['set','Меню','gear']];
+ b.append(s);if(it.sel)b.classList.add('sel');b.disabled=!!it.off;b.onclick=safeTap(()=>{sfx('tap');it.f()});return b}
+const TABS=[['bag','Речі','bag'],['hero','Герой','heart'],['gear','Амуніція','sword'],['build','Будова','hut'],['map','Мапа','map'],['set','Меню','gear']];
 function openTab(t){armed='';resetArm=false;({bag,hero:heroMenu,gear:gearMenu,build:buildMenu,map:openMap,set:settings})[t]()}
 /* o: tab = активна вкладка, cls = розкладка вмісту. Повертає вміст меню */
 function open(title,text,items,o={}){const m=$('menu'),old=m.querySelector('.body'),top=!m.hidden&&old&&m.dataset.t===title?old.scrollTop:0;if(m.hidden)openedAt=performance.now();$('app').classList.add('menu');paused=true;m.hidden=false;m.dataset.t=title;if(typeof release==='function')release();m.innerHTML='';dir={x:0,y:0};
@@ -55,7 +44,7 @@ const nearStore=()=>safe()||S.built.some(b=>b.k==='chest'&&dist(b.x*T+8,b.y*T+8,
 const have=k=>S.items[k]+(nearStore()?S.chest[k]||0:0);
 const can=c=>Object.entries(c).every(([k,v])=>have(k)>=v),pay=c=>{for(const[k,v]of Object.entries(c)){const a=Math.min(v,S.items[k]);S.items[k]-=a;if(v>a)S.chest[k]-=v-a}};
 /* група пунктів під спільним заголовком */
-function group(body,title,items){if(items.length)body.append(el('h3','wide',title),...items.map(itemButton))}
+function group(body,title,items){items=[...items.filter(i=>!i.off),...items.filter(i=>i.off)];if(items.length)body.append(el('h3','wide',title),...items.map(itemButton))}
 
 /* ---------- характеристики героя ---------- */
 const worn=slot=>GEAR[S.eq[slot]]||BARE[slot];
@@ -70,7 +59,7 @@ const coldRate=()=>(inSnow()?COLD.base*(night()?COLD.night:1)*(storming()?COLD.s
 const chill=()=>S.warm<15?{walk:.75,stam:.5}:S.warm<35?{walk:.9,stam:.75}:{walk:1,stam:1};
 function freeze(n){S.warm=Math.max(0,S.warm-n);float(S.p.x+9,S.p.y-8,'❄ -'+n,'#aef0ff')}
 /* похідне вогнище: лише гріє, ворогів не відлякує */
-function placeFire(){if(indoors())return say('Надворі від нього більше користі');if(!can(COLD.fireCost))return say('Треба 4 дерева й 1 вугілля');const m=center();let x=m.x+face.x*20,y=m.y+face.y*16+4;if(worldSolid(x,y)||onIce(x,y)){x=m.x;y=m.y+6}pay(COLD.fireCost);S.kf={x,y,t:COLD.fireTime};burst(x,y,['#ff8a2e','#ffd36b'],18,80);tone(120,.3,'sawtooth',.05,260);save()}
+function placeFire(){if(indoors())return say('Надворі від нього більше користі');if(!can(COLD.fireCost))return say('Треба 4 дерева й 1 вугілля');const m=center();let x=m.x+face.x*20,y=m.y+face.y*16+4;if(worldSolid(x,y)||onIce(x,y)){x=m.x;y=m.y+6}pay(COLD.fireCost);S.kf={x,y,t:COLD.fireTime};burst(x,y,['#ff8a2e','#ffd36b'],18,80);sfx('fire');save()}
 const maxStam=()=>100+S.attr.end*5,stamRegen=()=>(1+S.attr.end*.03)*(worn('armor').regen||1)*(S.relics.rune?1.25:1)*chill().stam;
 const capacity=()=>worn('pack').cap+S.attr.str*4,weight=()=>ITEMS.reduce((a,k)=>a+S.items[k]*(WEIGHT[k]??1),0),load_=()=>weight()/capacity();
 /* до 70% вантаж не заважає, далі крок повільніший, понад 100% дуже повільно і без перекиду */
@@ -82,7 +71,7 @@ function gearText(g){const o=[];if(g.dmg)o.push('шкода '+g.dmg,'пауза 
 const gearIcon=g=>ui[g.ic]||icon[g.ic];
 function bench(){const made=(n,apply,c)=>()=>{pay(c);apply();jingle();burst(S.p.x+9,S.p.y+10,['#ffc24d','#fbeccb'],20,90);say(n+': готово!');save();bench()};
  const b=open('Майстерня',nearStore()?'Матеріали беруться з торби та скрині.':'Матеріали беруться з торби: скрині поруч немає.',[]);
- const lv=BUILDINGS.house.levels[S.home];if(lv&&safe())group(b,'Хата: етап '+(S.home+1)+' з '+BUILDINGS.house.levels.length,[{...lv,img:ui.hammer,off:!can(lv.cost),f:()=>{raiseHouse();bench()}}]);
+ const lv=BUILDINGS.house.levels[S.home];if(lv&&safe())group(b,'Хата: етап '+(S.home+1)+' з '+BUILDINGS.house.levels.length,[{...lv,img:ui.hut,off:!can(lv.cost),f:()=>{raiseHouse();bench()}}]);
  group(b,'Витратне',SUPPLIES.map(s=>({n:s.n,d:s.d,cost:s.cost,img:icon[s.k],off:!can(s.cost),f:made(s.n,()=>gain(s.k,1,S.p.x+9,S.p.y),s.cost)})));
  group(b,'Інструменти',Object.entries(TOOLS).filter(([k])=>S[k]<TOOL_MAX).map(([k,t])=>{const c=t.cost(S[k]);return{n:t.n+' '+(S[k]+1),d:t.d[0].toUpperCase()+t.d.slice(1),cost:c,img:ui[k],off:!can(c),f:made(t.n,()=>S[k]++,c)}}));
  for(const[slot,title]of[...Object.entries(SLOTS),[undefined,'Похідне']])group(b,title,Object.entries(GEAR).filter(([k,g])=>g.slot===slot&&!S[k]).map(([k,g])=>{const wait=g.needs&&!S[g.needs];return{n:g.n,d:wait?'Спершу зроби: '+GEAR[g.needs].n.toLowerCase():gearText(g),cost:g.cost,img:gearIcon(g),off:wait||!can(g.cost),f:made(g.n,()=>{S[k]=1;if(slot)S.eq[slot]=k},g.cost)}}))}
@@ -91,14 +80,14 @@ function gearMenu(){const b=open('Амуніція','Натисни, щоб од
  section(b,'Інструменти й похідне',[{n:'Сокира',img:ui.axe,t:'сокира',q:S.axe},{n:'Кайло',img:ui.pick,t:'кайло',q:S.pick},...Object.entries(GEAR).filter(([k,g])=>!g.slot&&S[k]).map(([,g])=>({n:g.n,img:gearIcon(g),t:g.n.split(' ').pop().toLowerCase()}))]);b.lastChild.className='wide'}
 function stove(){const R_=[['Звичайна юшка',{fish:1,potato:1},1],['Городній горщик',{carrot:1,pumpkin:1},2],['Печена картопля',{potato:3,wood:1},2],['Цілющий відвар',{herb:3},1,'tonic'],['Трав’яний чай',{herb:2,berry:1},1,'tea']];
  open('Піч','Юшка відновлює ситість, життя й тепло. Відвар лікує.',R_.map(([n,c,q,out='meal'])=>({n,d:(q>1?q+' порції: кожна ':'')+({meal:'+50 ситості, +25 життя',tonic:'+45 життя',tea:'+50 тепла, хвилину мерзнеш удвічі повільніше'})[out],cost:c,img:icon[out],off:!can(c),f:()=>{pay(c);gain(out,q,S.p.x+9,S.p.y);if(out==='meal')S.stats.cook=stat('cook')+1;addXp(8);stove()}})))}
-function chest(){const move_=(from,to,k,n)=>{const q=Math.min(n,from[k]||0);from[k]-=q;to[k]=(to[k]||0)+q;tone(300,.06);chest()},cell=(src,to,k)=>({n:NAMES[k],img:icon[k],t:NAMES[k],q:src[k],f:()=>move_(src,to,k,10)});
- const b=open('Скриня','Натисни, щоб перекласти 10. '+loadText()+'.',[{n:'Скласти матеріали',d:'Їжа лишиться в торбі',img:ui.bag,f:()=>{for(const k of MATS){S.chest[k]=(S.chest[k]||0)+S.items[k];S.items[k]=0}tone(300,.1);chest()}}],{cls:'two chest'});
+function chest(){const move_=(from,to,k,n)=>{const q=Math.min(n,from[k]||0);from[k]-=q;to[k]=(to[k]||0)+q;sfx('tap');chest()},cell=(src,to,k)=>({n:NAMES[k],img:icon[k],t:NAMES[k],q:src[k],f:()=>move_(src,to,k,10)});
+ const b=open('Скриня','Натисни, щоб перекласти 10. '+loadText()+'.',[{n:'Скласти матеріали',d:'Їжа лишиться в торбі',img:ui.bag,f:()=>{for(const k of MATS){S.chest[k]=(S.chest[k]||0)+S.items[k];S.items[k]=0}sfx('build');chest()}}],{cls:'two chest'});
  section(b,'У торбі',ITEMS.filter(k=>S.items[k]).map(k=>cell(S.items,S.chest,k)));section(b,'У скрині',ITEMS.filter(k=>S.chest[k]).map(k=>cell(S.chest,S.items,k)))}
 const loadText=()=>'Вантаж '+Math.ceil(weight())+'/'+capacity();
 let resetArm=false;
 function section(body,title,cells){const s=el('section'),d=el('div','grid');s.append(el('h3','',title),d);
  for(const c of cells){const b=el('button',(c.sel?'sel ':'')+(c.f?'':'info ')+(c.zero?'zero':''));if(c.img)b.append(pic(c.img));b.append(el('span','',c.t));if(c.q!==undefined)b.append(el('em','',c.q));b.disabled=!c.f;b.setAttribute('aria-label',c.n+' '+(c.q??c.t));b.title=c.n;b.onclick=safeTap(()=>c.f());d.append(b)}body.append(s)}
-function resetRuntime(){placing=null;raid=null;raidNote='';warnedDay=0;raidF=null;raidBase=null;rebuilt();fogKey='';fogDirty=true;shots=[];falls=[];deads=[];fx=[];prints=[];storm=0;stormIn=50;iceV={x:0,y:0};coldSaid=0;slowT=0;land=0;counter=0;stopT=0;actBuf=false;objCache.clear();foes=[];parts=[];texts=[];fishing=null;stam=100;roll=0;rollCd=0;atkCd=0;eatCd=0;hurt=0;swing=0;if(solid(S.p.x,S.p.y))S.p=indoors()?{x:79,y:128}:{x:door.x-9,y:door.y+2}}
+function resetRuntime(){placing=null;raid=null;raidNote='';warnedDay=0;raidF=null;raidBase=null;rebuilt();fogKey='';fogDirty=true;shots=[];falls=[];deads=[];fx=[];prints=[];storm=0;stormIn=50;iceV={x:0,y:0};coldSaid=0;slowT=0;land=0;counter=0;stopT=0;actBuf=false;objCache.clear();felled=[];drops=[];foes=[];parts=[];texts=[];fishing=null;stam=100;roll=0;rollCd=0;atkCd=0;eatCd=0;hurt=0;swing=0;if(solid(S.p.x,S.p.y))S.p=indoors()?{x:79,y:128}:{x:door.x-9,y:door.y+2}}
 function replaceState(next){store.set(SAFETY,pack(S));S=next;saveLocked=false;resetRuntime();save()}
 let armed='';
 const confirmTap=(id,fn,again)=>()=>{if(armed!==id){armed=id;return again()}armed='';fn()};
@@ -123,9 +112,11 @@ function heroMenu(){const b=open('Герой','Рівень '+S.lvl+' · дос�
  for(const p of POIS)if(S.relics[p.id]){const r=el('div','',p.n);r.append(el('b','',p.d));d.append(r)}
  s.append(el('h3','','Показники'),d);b.append(s);
  if(Object.values(S.attr).some(v=>v))b.append(itemButton({n:armed==='respec'?'Натисни ще раз: повернути всі очки':'Перерозподілити очки',cost:RESPEC,off:!can(RESPEC),f:confirmTap('respec',()=>{pay(RESPEC);for(const k in S.attr){S.pts+=S.attr[k];S.attr[k]=0}S.hp=Math.min(S.hp,maxHp());save();heroMenu()},()=>heroMenu())}))}
-function settings(){const b=open('Меню','Гра зберігається сама.',[{n:'Збереження',d:'Резервні копії, експорт та імпорт',f:()=>{armed='';saveMenu()}},{n:'Звук: '+(sound?'увімкнено':'вимкнено'),f:()=>{sound=!sound;store.set('popil-sound',sound?'1':'0');if(sound){wakeAudio();setTimeout(jingle,200)}else if(ac){session('auto');ac.close().catch(()=>{});ac=null}settings()}},
+function settings(){const b=open('Меню','Гра зберігається сама.',[{n:'Збереження',d:'Резервні копії, експорт та імпорт',f:()=>{armed='';saveMenu()}},{n:'Звук: '+(sound?'увімкнено':'вимкнено'),f:()=>{setSound(!sound);settings()}},
  ...(sideways()?[{n:'Режим «боком»: увімкнено',d:'Натисни, щоб знову повертати екран разом із телефоном',f:()=>{setSide(false);close()}}]:[]),
- {n:resetArm?'Натисни ще раз: прогрес зникне':'Почати спочатку',f:()=>{if(!resetArm){resetArm=true;return settings()}replaceState(fresh());resetArm=false;close()}}],{tab:'set'});b.append(el('claude-share'))}
+ {n:resetArm?'Натисни ще раз: прогрес зникне':'Почати спочатку',f:()=>{if(!resetArm){resetArm=true;return settings()}replaceState(fresh());resetArm=false;close()}}],{tab:'set'});b.prepend(volRow('Музика','music',volMu),volRow('Звуки гри','fx',volFx));b.append(el('claude-share'))}
+/* гучність: 0 вимикає */
+function volRow(name,kind,v){const row=el('div','vol'),bar=el('span','pips');for(let i=1;i<=10;i++)bar.append(el('i',i<=v?'on':''));const btn=(t,d,l)=>{const q=el('button','',t);q.setAttribute('aria-label',name+': '+l);q.disabled=!sound||v+d<0||v+d>10;q.onclick=safeTap(()=>{setVol(kind,v+d);sfx(kind==='fx'?'chop':'tap');settings()});return q};const off=el('button','mute',v?'Вимкнути':'Увімкнути');off.setAttribute('aria-label',(v?'Вимкнути: ':'Увімкнути: ')+name);off.disabled=!sound;off.onclick=safeTap(()=>{muteBus(kind);settings()});row.append(el('b','',name),btn('−',-1,'тихіше'),bar,btn('+',1,'гучніше'),el('em','',v*10+'%'),off);return row}
 
 /* ---------- дії ---------- */
 const indoors=()=>S.scene==='house';
@@ -159,7 +150,7 @@ function spend(n){if(stam<n){say('Видихся! Відступи й перев
 /* невразливість триває від відштовхування до початку приземлення */
 const invuln=()=>roll>0&&ROLL-roll<(S.attr.agi>=10?ROLL:.34);
 function hurtHero(n,m){if(invuln()){/* вчасний перекид: контратака */if(!dodged){dodged=true;counter=1.6;stam=Math.min(maxStam(),stam+12);float(m.x,m.y-20,'УХИЛ!','#aef6f0');tone(900,.1,'sine',.06,1400)}return false}
- if(hurt>.25)return false;n=Math.round(n*defence());S.hp-=n;hurt=.55;calm=0;shake=.3;fishing=null;tone(110,.15,'sawtooth',.08,60);float(m.x,m.y-18,'-'+n,'#ef5d60');return true}
+ if(hurt>.25)return false;n=Math.round(n*defence());S.hp-=n;hurt=.55;calm=0;shake=.3;fishing=null;sfx('hurt');float(m.x,m.y-18,'-'+n,'#ef5d60');return true}
 /* рух ворога: ковзає вздовж перешкод; detour = обходить їх, коли йде сам */
 function foeStep(f,dx,dy,detour){const free=(a,b)=>!worldSolid(f.x+a,f.y+b+6,true),go=(a,b)=>{f.x+=a;f.y+=b;return true};
  const turn=a=>{const c=Math.cos(a),n=Math.sin(a),x=dx*c-dy*n,y=dx*n+dy*c;return free(x,y)&&go(x,y)};
@@ -179,28 +170,28 @@ function act(){if(placing)return placeAct();if(paused||swing>0)return;if(roll>0)
  if(t.type==='fish'){if(fishing.bite>0){gain('fish',1,m.x,m.y-20);S.fishN++;addXp(S.fishN<=5?10:1);if(S.fishN===5)say('Клює дедалі рідше. Завтра риби побільшає');burst(fishing.x,fishing.y,['#c9f0fa','#6fc3df'],16)}else say('Зарано, риба втекла');fishing=null;return}
  swing=.26;
  tk=t.type==='foe'?worn('weapon').ic:t.type==='node'?(t.o.k==='tree'?'axe':t.o.k==='rock'||ORE[t.o.k]?'pick':'hand'):t.type==='plot'?'hand':null;
- if(t.type==='foe'){if(atkCd>0){swing=0;return}if(!spend(hitCost())){swing=0;return}atkCd=hitCd();tone(180,.08,'sawtooth',.05,80);const wp=worn('weapon'),reach=wp.reach;
+ if(t.type==='foe'){if(atkCd>0){swing=0;return}if(!spend(hitCost())){swing=0;return}atkCd=hitCd();const wp=worn('weapon');sfx(wp.heavy?'heavy':'swing');const reach=wp.reach;
   const near=foes.reduce((a,f)=>!a||dist(m.x,m.y,f.x,f.y)<dist(m.x,m.y,a.x,a.y)?f:a,null);if(near){const x=near.x-m.x,y=near.y-m.y;face=Math.abs(x)>Math.abs(y)?{x:Math.sign(x),y:0}:{x:0,y:Math.sign(y)}}
   /* кожна зброя має свій розмах: спис б'є вузько, молот навколо */
   const ax=near.x-m.x,ay=near.y-m.y,al=Math.hypot(ax,ay)||1,inArc=f=>{const x=f.x-m.x,y=f.y-m.y;return f===near||(x*ax+y*ay)/al/(Math.hypot(x,y)||1)>=(wp.arc??-.2)},ripo=counter>0;counter=0;
-  for(const f of[...foes])if(f.st!=='spawn'&&dist(m.x,m.y,f.x,f.y)<reach+(f.big?10:0)&&inArc(f)){const open_=f.st==='recover'||ripo,crit=Math.random()<critK(),raw=baseDmg()*(open_?1.4:1)*(crit?1.75:1),hit=Math.round(like(f)==='golem'&&!open_&&!wp.heavy?raw*(f.st==='guard'?.2:.5):raw);if(S.whet>0)S.whet--;f.hp-=hit;f.flash=.15;if(!f.big&&!KINDS[f.kind].poise&&f.st==='windup'&&(wp.heavy||S.attr.str>=10)){f.st='recover';f.tm=.6;f.combo=0}foeHurt(f,wp.heavy);stopT=wp.heavy||crit?.08:.045;const d=dist(m.x,m.y,f.x,f.y)||1,k=(f.big?15:70)*(wp.heavy?1.8:1);f.kx=(f.x-m.x)/d*k;f.ky=(f.y-m.y)/d*k;shake=.12;float(f.x,f.y-14,(crit?'КРИТ ':ripo?'КОНТР ':open_?'★-':'-')+hit,crit?'#fff1a8':open_?'#ffc24d':'#ff8a80');burst(f.x,f.y,['#ef5d60','#8c2f45'],8);
+  for(const f of[...foes])if(f.st!=='spawn'&&dist(m.x,m.y,f.x,f.y)<reach+(f.big?10:0)&&inArc(f)){const open_=f.st==='recover'||ripo,crit=Math.random()<critK(),raw=baseDmg()*(open_?1.4:1)*(crit?1.75:1),hit=Math.round(like(f)==='golem'&&!open_&&!wp.heavy?raw*(f.st==='guard'?.2:.5):raw);if(S.whet>0)S.whet--;f.hp-=hit;f.flash=.15;if(!f.big&&!KINDS[f.kind].poise&&f.st==='windup'&&(wp.heavy||S.attr.str>=10)){f.st='recover';f.tm=.6;f.combo=0}foeHurt(f,wp.heavy);stopT=wp.heavy||crit?.08:.045;const d=dist(m.x,m.y,f.x,f.y)||1,k=(f.big?15:70)*(wp.heavy?1.8:1);f.kx=(f.x-m.x)/d*k;f.ky=(f.y-m.y)/d*k;shake=.12;float(f.x,f.y-14,(crit?'КРИТ ':ripo?'КОНТР ':open_?'★-':'-')+hit,crit?'#fff1a8':open_?'#ffc24d':'#ff8a80');sfx(crit||open_?'crit':'hit');burst(f.x,f.y,like(f)==='golem'?['#d9d8e4','#8c8aa3']:f.kind==='sentinel'?['#ffd36b','#aab6c2']:['#ef5d60','#8c2f45'],lowFx?5:11,60,(f.x-m.x)/d,(f.y-m.y)/d);
    if(f.hp<=0){foes.splice(foes.indexOf(f),1);S.stats.kill=stat('kill')+1;addProf('warrior',f.big?10:1);killFx(f);if(f.big){S.stats.brute=stat('brute')+1;gain('scrap',15,f.x,f.y);gain('crystal',3,f.x,f.y-8);addXp(80)}else{let i=0;for(const[k,c]of Object.entries(KINDS[f.kind].drop))gain(k,c,f.x,f.y-10*i++);addXp(KINDS[f.kind].xp);if(f.kind==='bear'){S.bearDay=S.day+3;S.stats.bear=stat('bear')+1;say('Білого ведмедя здолано! Хутра вистачить на куртку',5);jingle([392,523,659,784,1047])}}}}}
  else if(t.type==='node'){const n=t.o;if(ORE[n.k]&&S.pick<ORE[n.k].pick){n.hit=.2;tone(200,.1,'square',.05,120);return say('Тут потрібне кайло рівня '+ORE[n.k].pick+' (верстак)')}n.hit=.25;const tool=n.k==='tree'?S.axe:n.k==='rock'||ORE[n.k]?S.pick:1;n.hp-=n.k==='bush'||n.k==='crate'?3:tool>=3?3:tool>=2?1.5:1;
-  const cols={tree:['#c99a66','#74c455','#54ab4f'],rock:['#b9b7cc','#6d6a84'],bush:['#74c455','#d93d62'],herb:['#9ddc62','#fff1a8'],resin:['#ffb02e','#478a5e'],wreck:['#94a2b4','#d98a4e'],scrap:['#d98a4e','#aab6c2','#ffd36b'],crate:['#c98b4e','#ffc24d']}[n.k]||[...ORE[n.k].c,'#8c8aa3'];burst(n.x+8,n.y+6,cols,9);shake=.08;tone(n.k==='rock'||n.k==='scrap'||ORE[n.k]?330:140,.07,'square',.05,70);
+  const cols={tree:['#c99a66','#74c455','#54ab4f'],rock:['#b9b7cc','#6d6a84'],bush:['#74c455','#d93d62'],herb:['#9ddc62','#fff1a8'],resin:['#ffb02e','#478a5e'],wreck:['#94a2b4','#d98a4e'],scrap:['#d98a4e','#aab6c2','#ffd36b'],crate:['#c98b4e','#ffc24d']}[n.k]||[...ORE[n.k].c,'#8c8aa3'];{const l=dist(m.x,m.y,n.x+8,n.y+8)||1;burst(n.x+8,n.y+5,cols,9,60,(n.x+8-m.x)/l,(n.y+8-m.y)/l)}shake=.08;sfx({tree:'chop',resin:'chop',rock:'mine',scrap:'metal',wreck:'metal',crate:'chop',bush:'rustle',herb:'rustle'}[n.k]||'mine');
   if(n.hp<=0){n.hp=ORE[n.k]?ORE[n.k].hp:3;n.back=n.k==='crate'?240:n.k==='bush'?60:ORE[n.k]?170:110;const x=n.x+8,y=n.y,b=bonus();burst(x,y,cols,22,100);addXp(n.k==='crate'?20:4);
    if(n.k==='herb')gain('herb',1+b,x,y);if(n.k==='resin'){gain('resin',2+b,x,y);gain('wood',2,x,y)}if(n.k==='wreck'){gain('parts',1+b,x,y);gain('scrap',2,x,y)}
-   if(n.k==='tree'){gain('wood',3+S.axe+b,x,y);if(Math.random()<.2*seedK()){S.seeds.pumpkin++;float(x,y-24,'+1 насіння гарбуза')}}
+   if(n.k==='tree'||n.k==='resin'){fell(n);sfx('creak')}if(n.k==='tree'){gain('wood',3+S.axe+b,x,y);if(Math.random()<.2*seedK()){S.seeds.pumpkin++;float(x,y-24,'+1 насіння гарбуза')}}
    if(n.k==='rock')gain('stone',2+S.pick+b,x,y);if(n.k==='bush'){gain('berry',2+b,x,y);if(Math.random()<.35*seedK()){S.seeds.carrot++;float(x,y-12,'+1 насіння моркви')}}
    if(n.k==='scrap')gain('scrap',2+b,x,y);if(ORE[n.k]){gain(n.k,2+b+(S.relics.charm?1:0),x,y);gain('stone',1,x,y);addXp(6)}
    if(n.k==='crate'){S.stats.crate=stat('crate')+1;S.stats.ruinCrate=stat('ruinCrate')+1;gain('scrap',(4+b)*(S.attr.luck>=10?2:1),x,y);S.seeds.carrot+=2;S.seeds.pumpkin+=1;gain('meal',1,x,y);say('У ящику знайшлися припаси й насіння!');jingle()}}}
  else if(t.type==='plot'){const q=t.o,c=q.o[q.i];
-  if(!c){const k=S.seedType;if(S.seeds[k]>0){S.seeds[k]--;q.o[q.i]={k,g:.01};S.stats.plant=stat('plant')+1;addXp(3);burst(q.x+8,q.y+8,['#8a6844','#a5805a'],8,40);tone(220,.08,'triangle',.08,160)}else say('Немає цього насіння. Вибери інше в торбі')}
-  else if(c.g>=1){q.o[q.i]=null;S.seeds[c.k]+=Math.random()<.3?2:1;gain(c.k,CROPS[c.k].give+bonus(),q.x+8,q.y);addXp(10);burst(q.x+8,q.y+4,['#ffc24d','#9bd45a','#fff'],18,90)}}
+  if(!c){const k=S.seedType;if(S.seeds[k]>0){S.seeds[k]--;q.o[q.i]={k,g:.01};S.stats.plant=stat('plant')+1;addXp(3);burst(q.x+8,q.y+8,['#8a6844','#a5805a'],8,40);sfx('plant')}else say('Немає цього насіння. Вибери інше в торбі')}
+  else if(c.g>=1){q.o[q.i]=null;S.seeds[c.k]+=Math.random()<.3?2:1;gain(c.k,CROPS[c.k].give+bonus(),q.x+8,q.y);addXp(10);burst(q.x+8,q.y+4,['#ffc24d','#9bd45a','#fff'],18,90);sfx('crop')}}
  else if(t.type==='fix')fixWalls([t.o]);
- else if(t.type==='fire'){const F=t.o||S,fire_=t.o?{x:t.o.x*T+8,y:t.o.y*T+9}:fire;if(S.items.coal>=1&&S.items.wood<2){S.items.coal--;F.fuel=180;burst(fire_.x,fire_.y-6,['#ff8a2e','#ffd36b'],18,90)}else if(S.items.wood>=2){S.items.wood-=2;F.fuel=Math.min(180,F.fuel+50);burst(fire_.x,fire_.y-6,['#ff8a2e','#ffd36b'],18,90);tone(120,.3,'sawtooth',.04,260)}else say('Треба 2 дерева')}
- else if(t.type==='cast'){swing=0;if(!S.rod)return say('Зроби вудку на верстаку в хаті');fishing={t:(1.5+Math.random()*3)*(S.fishN>=5?3:1),bite:0,x:m.x+face.x*28,y:m.y+face.y*28};tone(500,.2,'sine',.05,200)}
- else if(t.type==='enter'){goScene('house',{x:79,y:128},{x:0,y:-1});S.stats.enter=stat('enter')+1;foes=foes.filter(f=>f.raid||dist(f.x,f.y,door.x,door.y)>80);tone(200,.12,'triangle',.08,300)}
- else if(t.type==='door'){goScene('world',{x:door.x-9,y:door.y+2},{x:0,y:1});tone(300,.12,'triangle',.08,200)}
+ else if(t.type==='fire'){const F=t.o||S,fire_=t.o?{x:t.o.x*T+8,y:t.o.y*T+9}:fire;if(S.items.coal>=1&&S.items.wood<2){S.items.coal--;F.fuel=180;burst(fire_.x,fire_.y-6,['#ff8a2e','#ffd36b'],18,90)}else if(S.items.wood>=2){S.items.wood-=2;F.fuel=Math.min(180,F.fuel+50);burst(fire_.x,fire_.y-6,['#ff8a2e','#ffd36b'],18,90);sfx('fire')}else say('Треба 2 дерева')}
+ else if(t.type==='cast'){swing=0;if(!S.rod)return say('Зроби вудку на верстаку в хаті');fishing={t:(1.5+Math.random()*3)*(S.fishN>=5?3:1),bite:0,x:m.x+face.x*28,y:m.y+face.y*28};sfx('swing');setTimeout(()=>sfx('splash'),160)}
+ else if(t.type==='enter'){goScene('house',{x:79,y:128},{x:0,y:-1});S.stats.enter=stat('enter')+1;foes=foes.filter(f=>f.raid||dist(f.x,f.y,door.x,door.y)>80);sfx('door')}
+ else if(t.type==='door'){goScene('world',{x:door.x-9,y:door.y+2},{x:0,y:1});sfx('door')}
  else if(t.type==='bed'){if(!night())say('Ще не час спати');else{S.food=Math.max(0,S.food-22);S.hp=Math.min(maxHp(),S.hp+HOUSE[S.home].heal);S.warm=HOUSE[S.home].wake;fade=1;raidSleep();newDay()}}
  else if(t.type==='loot')recover(t.o);
  else if(t.type==='poi')usePoi(t.o);
@@ -211,12 +202,12 @@ const lowHp=()=>S.hp<maxHp()*.6;
 const tooCold=()=>S.warm<40&&(S.items.tea>0||S.items.meal>0);
 function autoFood(){if(tooCold()&&!lowHp())return S.items.tea>0?'tea':'meal';const rest=FOOD.filter(k=>!['tonic','meal','bandage','tea'].includes(k));return(lowHp()?S.food<60?['meal','tonic','bandage',...rest]:['tonic','bandage','meal',...rest]:['meal',...rest,'tonic']).find(k=>S.items[k]>0)}
 function eat(pick){if(paused)return;if(eatCd>0)return say('Ще жуєш…',1);const val={meal:[50,25],tonic:[4,45],bandage:[0,40],tea:[2,5],fish:[16,2],pumpkin:[28,6],carrot:[18,4],potato:[16,2],berry:[9,1]};
- const k=pick||autoFood();if(S.food>92&&S.hp>=maxHp()&&!(S.warm<90&&['tea','meal'].includes(k)))return say('Ти ситий');if(!k||!S.items[k])return say('Їсти нічого');S.items[k]--;if(S.exp[k]>0)S.exp[k]--;eatCd=foes.some(f=>dist(f.x,f.y,S.p.x+9,S.p.y+16)<150)?3:.3;S.food=Math.min(100,S.food+val[k][0]);S.hp=Math.min(maxHp(),S.hp+val[k][1]*(1+S.attr.vit*.03));if(k==='meal'){S.warm=100}else if(k==='tea'){S.warm=Math.min(100,S.warm+50);S.tea=COLD.teaTime}else if(k==='potato')S.stats.ate=1;float(S.p.x+9,S.p.y,'+'+(val[k][0]||val[k][1]),'#9bd45a',icon[k]);tone(240,.06);tone(300,.06,'square',.04,null,.09)}
+ const k=pick||autoFood();if(S.food>92&&S.hp>=maxHp()&&!(S.warm<90&&['tea','meal'].includes(k)))return say('Ти ситий');if(!k||!S.items[k])return say('Їсти нічого');S.items[k]--;if(S.exp[k]>0)S.exp[k]--;eatCd=foes.some(f=>dist(f.x,f.y,S.p.x+9,S.p.y+16)<150)?3:.3;S.food=Math.min(100,S.food+val[k][0]);S.hp=Math.min(maxHp(),S.hp+val[k][1]*(1+S.attr.vit*.03));if(k==='meal'){S.warm=100}else if(k==='tea'){S.warm=Math.min(100,S.warm+50);S.tea=COLD.teaTime}else if(k==='potato')S.stats.ate=1;float(S.p.x+9,S.p.y,'+'+(val[k][0]||val[k][1]),'#9bd45a',icon[k]);sfx(k==='tonic'||k==='tea'?'drink':k==='bandage'?'rustle':'eat')}
 const ROLL=.46,cdMax=()=>S.attr.agi>=5?.75:1;
 const rollK=()=>1-Math.max(0,roll)/ROLL;
 function dash(){if(paused)return;if(rollCd>0){if(rollCd<.18)rollBuf=.2;return}if(load_()>1)return say('Заважка торба: перекид неможливий',1.5);if(!spend(S.attr.end>=10?20:28))return;
  const l=Math.hypot(dir.x,dir.y);rollV=l?{x:dir.x/l,y:dir.y/l}:{...face};face=Math.abs(rollV.x)>Math.abs(rollV.y)?{x:Math.sign(rollV.x),y:0}:{x:0,y:Math.sign(rollV.y)};
- roll=ROLL;rollCd=cdMax();rollBuf=0;swing=0;fishing=null;dodged=false;land=0;actBuf=false;puffT=0;const fx_=S.p.x+9,fy_=S.p.y+21;addFx(Math.abs(rollV.x)>.4?'kick':'land',fx_-rollV.x*3,fy_,.42,rollV.x<0);if(!indoors())burst(fx_,fy_,['#74c455','#54ab4f','#a5805a'],7,55);tone(420,.12,'triangle',.06,160)}
+ roll=ROLL;rollCd=cdMax();rollBuf=0;swing=0;fishing=null;dodged=false;land=0;actBuf=false;puffT=0;const fx_=S.p.x+9,fy_=S.p.y+21;addFx(Math.abs(rollV.x)>.4?'kick':'land',fx_-rollV.x*3,fy_,.42,rollV.x<0);if(!indoors())burst(fx_,fy_,['#74c455','#54ab4f','#a5805a'],7,55);sfx('roll')}
 function move(dx,dy){const n=Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/2)||1;dx/=n;dy/=n;
  for(let i=0;i<n;i++){let a=false,b=false;if(dx&&!solid(S.p.x+dx,S.p.y)){S.p.x+=dx;a=true}if(dy&&!solid(S.p.x,S.p.y+dy)){S.p.y+=dy;b=true}
   if(!a&&!b){/* зісковзування з кута */const h=Math.abs(dx)>Math.abs(dy),st=Math.abs(h?dx:dy);
@@ -224,6 +215,8 @@ function move(dx,dy){const n=Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/2)||1
 function newDay(){S.fishN=0;S.day++;S.t=0;foes=foes.filter(f=>f.big);S.fuel=Math.max(0,S.fuel-30);for(const b of S.built)if(b.k==='fire')b.fuel=Math.max(0,b.fuel-30);for(const q of crops()){const c=q.o[q.i];c.g=Math.min(1,c.g+25/CROPS[c.k].t)}
  const news=raidNote?' '+raidNote:'';raidNote='';if(S.home>=GUEST){S.chest.wood=(S.chest.wood||0)+8;say('День '+S.day+'. Марта поклала у скриню 8 дерева.'+news,news?7:3.5)}else say('День '+S.day+'. Ніч позаду.'+news,news?7:3.5);addXp(15);jingle([392,523,659]);backup();save()}
 /* хуртовина, сліди на снігу, чай, похідне вогнище, попередження */
+/* крок звучить так, як земля під ногами */
+function step_(){if(indoors())return sfx('wood');const x=S.p.x+9,y=S.p.y+20;if(onIce(x,y))return sfx('ice');const reg=regionAt(x,y);sfx(reg==='snow'?'snow':pathDist(x,y)<11?'dirt':reg==='mountain'||reg==='ruins'?'stone':'grass')}
 function winter(dt){S.tea=Math.max(0,S.tea-dt);if(S.kf&&(S.kf.t-=dt)<=0)S.kf=null;for(const p of prints)p.t-=dt;prints=prints.filter(p=>p.t>0);
  if(!inSnow()){storm=Math.max(0,storm-dt*8)}
  else{if(storm>0){storm-=dt;if(storm<=0){stormIn=60+Math.random()*50;say('Хуртовина вщухла')}else if(Math.random()<dt*1.2)tone(260+Math.random()*120,1.1,'sine',.02,150)}
@@ -245,11 +238,11 @@ function update(dt){if(stopT>0&&!paused){stopT-=dt;dt*=.2}clock+=dt;land-=dt;if(
  S.played+=dt;atkCd-=dt;eatCd-=dt;calm+=dt;stamWait-=dt;if(stamWait<=0)stam=Math.min(maxStam(),stam+dt*(S.food<=0?16:34)*stamRegen());
  let{x,y}=dir;moving=!!(x||y);
  if(rollBuf>0){rollBuf-=dt;if(rollCd<=0)dash()}
- if(roll>0){/* присідання → політ → приземлення */const k=rollK(),v=(k<.12?70:k<.84?200:95)*Math.min(dt,roll+dt);move(rollV.x*v,rollV.y*v);moving=true;if((puffT-=dt)<=0&&k>.1&&k<.84){puffT=.05;addFx('puff',S.p.x+9-rollV.x*7,S.p.y+19-rollV.y*5,.4,Math.random()<.5)}if(roll-dt<=0){land=.15;addFx('land',S.p.x+9,S.p.y+21,.45);smoke(S.p.x+9,S.p.y+20,5,70);if(!indoors())burst(S.p.x+9,S.p.y+21,['#74c455','#a5805a'],6,45);tone(150,.09,'triangle',.07,80)}}
+ if(roll>0){/* присідання → політ → приземлення */const k=rollK(),v=(k<.12?70:k<.84?200:95)*Math.min(dt,roll+dt);move(rollV.x*v,rollV.y*v);moving=true;if((puffT-=dt)<=0&&k>.1&&k<.84){puffT=.05;addFx('puff',S.p.x+9-rollV.x*7,S.p.y+19-rollV.y*5,.4,Math.random()<.5)}if(roll-dt<=0){land=.15;addFx('land',S.p.x+9,S.p.y+21,.45);smoke(S.p.x+9,S.p.y+20,5,70);if(!indoors())burst(S.p.x+9,S.p.y+21,['#74c455','#a5805a'],6,45);sfx('land')}}
  else if(!indoors()&&onIce(S.p.x+9,S.p.y+18)){/* лід: розганяєшся й гальмуєш поволі */const v=walkSpeed(),k=Math.min(1,dt*2.4);iceV.x+=(x*v*1.15-iceV.x)*k;iceV.y+=(y*v*1.15-iceV.y)*k;if(moving){face=Math.abs(x)>Math.abs(y)?{x:Math.sign(x),y:0}:{x:0,y:Math.sign(y)};walk+=dt*7}move(iceV.x*dt,iceV.y*dt)}
  else if(moving){face=Math.abs(x)>Math.abs(y)?{x:Math.sign(x),y:0}:{x:0,y:Math.sign(y)};fishing=null;
-  const s=walkSpeed()*(slowT>0?.5:1)*dt;move(x*s,y*s);walk+=dt*9;
-  if(!indoors()&&Math.random()<dt*6)parts.push({x:S.p.x+9,y:S.p.y+20,vx:-x*12,vy:-8,g:20,t:.3,c:'#e9d9b0',s:2})}
+  const s=walkSpeed()*(slowT>0?.5:1)*dt;move(x*s,y*s);const w0=Math.floor(walk/2);walk+=dt*9;if(Math.floor(walk/2)!==w0)step_();
+  if(!indoors()&&Math.random()<dt*6)parts.push({x:S.p.x+9,y:S.p.y+20,vx:-x*12,vy:-8,g:20,t:.3,c:inSnow()?'#ffffff':'#e9d9b0',s:2})}
  S.t+=dt;S.fuel=Math.max(0,S.fuel-dt*.55);S.food=Math.max(0,S.food-dt*.4*(1-S.attr.end*.03));
  if(!onIce(S.p.x+9,S.p.y+18)||roll>0)iceV={x:rollV.x*(roll>0?90:0)||dir.x*60,y:rollV.y*(roll>0?90:0)||dir.y*60};
  winter(dt);
@@ -266,7 +259,7 @@ function update(dt){if(stopT>0&&!paused){stopT-=dt;dt*=.2}clock+=dt;land-=dt;if(
   if(dist(m.x,m.y,LAIR.x,LAIR.y)<250&&stat('brute')<1&&S.quest>=10&&!foes.some(f=>f.big)){foes.push(spawnFoe(LAIR.x,LAIR.y,true));say('Земля тремтить… Велетень!');shake=.6;tone(60,.8,'sawtooth',.1,40)}
   if(S.day>=S.bearDay&&dist(m.x,m.y,DEN.x,DEN.y)<190&&!foes.some(f=>f.kind==='bear')){foes.push(spawnFoe(DEN.x,DEN.y,false,'bear'));say('З печери виходить білий ведмідь!',3);tone(90,.9,'sawtooth',.09,50)}
   for(const f of[...foes])foeAI(f,dt,m)}
- buildTick(dt,m);
+ buildTick(dt,m);sceneTick(dt);
  if(S.home>=GUEST){const M=martaPos,gx=(29+OX)*T+Math.sin(clock*.23)*50,gy=(17+OY)*T+Math.sin(clock*.31)*14,d=dist(M.x,M.y,gx,gy);M.w=d>2&&(!builtSolid(M.x+9+(gx-M.x)/d*6,M.y+18+(gy-M.y)/d*6)||builtSolid(M.x+9,M.y+18));if(M.w){M.x+=(gx-M.x)/d*20*dt;M.y+=(gy-M.y)/d*20*dt;M.d=gx<M.x?-1:1}}
  if(S.t>DAY&&S.t-dt<=DAY){say(S.fuel>45?'Темніє. Тримайся вогню або йди в хату!':'Темніє, а вогонь гасне! Підкинь дров або йди в хату!',6);tone(330,.5,'triangle',.07,165)}
  if(S.t>DAY+NIGHT)newDay();

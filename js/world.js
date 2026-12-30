@@ -9,8 +9,8 @@ const inWater=(x,y)=>{for(const l of LAKES)if(!l.ice&&Math.abs(x-l.x)<l.rx*1.2&&
 /* замерзле озеро: по ньому ходять і ковзають */
 const ICE=LAKES.find(l=>l.ice),onIce=(x,y)=>Math.abs(x-ICE.x)<ICE.rx*1.2&&Math.abs(y-ICE.y)<ICE.ry*1.2&&lakeAt(ICE,x,y);
 const noise=(x,y,s)=>{const i=Math.floor(x/s),j=Math.floor(y/s),u=x/s-i,v=y/s-j,a=hash(i,j),b=hash(i+1,j),c=hash(i,j+1),d=hash(i+1,j+1),p=u*u*(3-2*u),q=v*v*(3-2*v);return a+(b-a)*p+(c-a)*q+(a-b-c+d)*p*q};
-const REGIONS={meadow:{n:'Луки',map:'#6fba50',g:['#63ae4a','#6fba50','#7fc655'],dot:['#4f9a42','#98d964']},forest:{n:'Темний ліс',map:'#2f6b45',g:['#2c6342','#347248','#3d804f'],dot:['#24523a','#5a9a58']},
- mountain:{n:'Гори',map:'#9d9584',g:['#8b8373','#989080','#a69e8d'],dot:['#6f685c','#bbb3a0']},snow:{n:'Зимовий край',map:'#e4ebf4',g:['#cbd6e5','#dbe4ef','#eaf0f7'],dot:['#b6c4d9','#ffffff']},ruins:{n:'Руїни',map:'#857d70',g:['#7a7266','#857d71','#928a7d'],dot:['#625b52','#a8a091']}};
+const REGIONS={meadow:{n:'Луки',map:'#6bb555',g:['#57a04f','#64ad51','#74ba56','#8ac760'],dot:['#4c9550','#a6d76c']},forest:{n:'Темний ліс',map:'#2f6b4c',g:['#24554a','#2b614c','#356f50','#437f57'],dot:['#1f4a45','#5d965a']},
+ mountain:{n:'Гори',map:'#958b8a',g:['#7a7076','#867b7e','#938887','#a39892'],dot:['#6a6069','#b7aca2']},snow:{n:'Зимовий край',map:'#e4ebf4',g:['#bccbe3','#cfdbec','#e0e9f5','#f2f6fc'],dot:['#a9bbd8','#ffffff']},ruins:{n:'Руїни',map:'#7a6d74',g:['#63575f','#6f6269','#7c6f72','#8b7e7b'],dot:['#54495a','#a09287']}};
 function regionAt(x,y){const w=(noise(x,y,90)-.5)*110;if(y+w<26*T)return'snow';if(y+w<44*T)return'mountain';if(x+w<50*T)return'forest';if(x+w>110*T)return'ruins';return'meadow'}
 const TRAILS=[[[80,70],[80,75],[79,79],[80,84],[82,92],[86,98],[96,94]],[[80,75],[70,75],[60,72],[50,74],[38,70],[26,74],[14,68]],[[80,75],[86,73],[88,66],[84,56],[80,46],[82,34],[74,24],[78,12]],
  [[80,75],[92,76],[102,72],[114,74],[126,68],[140,70],[150,64]],[[75,75],[72,77],[71,80]],[[38,70],[34,56],[30,46],[40,34],[56,28],[66,30],[74,24]],[[126,68],[128,50],[116,34],[96,30],[82,34]],[[26,74],[28,80]],[[126,68],[124,80]]];
@@ -41,39 +41,49 @@ const solids=[...ruins,...walls];
 const inZone=(x,y)=>x>=(18+OX)*T&&x<(35+OX)*T&&y>=(8+OY)*T&&y<(27+OY)*T;
 /* ---------- земля: малюємо блоками через ImageData ---------- */
 const CHUNK=256,CHUNK_MAX=20,chunks=new Map(),NX=Math.ceil(W*T/CHUNK),NY=Math.ceil(H*T/CHUNK);
+const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>v/16-.47);
 const rgb=h=>{const n=parseInt(h.slice(1),16);return(255<<24|(n&255)<<16|(n&0xff00)|n>>16)>>>0};
 const PAL=Object.fromEntries(Object.entries(REGIONS).map(([k,v])=>[k,{g:v.g.map(rgb),dot:v.dot.map(rgb)}]));
-const C=Object.fromEntries(Object.entries({path:'#dcb377',pe:'#b98d5a',pl:'#f2d59c',pd:'#c49a66',snow:'#d5dce6',snow2:'#e8edf3',sp:'#c3ccd9',spe:'#a9b6c9',spl:'#d6dde7',ice:'#a9d6ea',ice2:'#c4e6f3',ice3:'#e6f6fb',iceE:'#8fb9d3',water:'#4ba4c8',deep:'#3786b4',bank:'#8a6844',sand:'#e6cf8f'}).map(([k,v])=>[k,rgb(v)]));
+const C=Object.fromEntries(Object.entries({path:'#d3a873',pe:'#b2855a',pl:'#e4c08a',pd:'#bf9262',pg:'#8f8a55',slab:'#8f8389',slab2:'#9d9190',slab3:'#80747d',grout:'#584c58',moss:'#66794f',moss2:'#7d8d56',litter:'#7a6a42',litter2:'#94773f',snow:'#d5dce6',snow2:'#e8edf3',sp:'#c3ccd9',spe:'#a9b6c9',spl:'#d6dde7',ice:'#a9d6ea',ice2:'#c4e6f3',ice3:'#e6f6fb',iceE:'#8fb9d3',water:'#4a9fc0',deep:'#357fae',deep2:'#2a6a9b',shal:'#74c0cc',bank:'#86624a',bank2:'#69493f',sand:'#dcc391',sand2:'#c9ab78'}).map(([k,v])=>[k,rgb(v)]));
 /* генератор: блок малюється частинами по кілька мілісекунд */
+/* повернутий шум: плями без прямих країв */
+const rn=(x,y,s)=>noise(x*.8+y*.6+(x>>3&1),y*.8-x*.6,s)*.8+noise(y*.7-x*.7,x*.7+y*.7,s*.4)*.2;
+const waterTone=(ls,x,y,b)=>{let v=9;for(const l of ls)v=Math.min(v,((x-l.x)/l.rx)**2+((y-l.y)/l.ry)**2);v+=b*.12;return v<.3?C.deep2:v<.62?C.deep:C.water};
 function*paintChunk(x0,y0,w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h),d=new Uint32Array(im.data.buffer);
  const segs=SEG.filter(([ax,ay,bx,by])=>Math.min(ax,bx)<x0+w+24&&Math.max(ax,bx)>x0-24&&Math.min(ay,by)<y0+h+24&&Math.max(ay,by)>y0-24),lakes=LAKES.filter(l=>l.x-l.rx*1.3<x0+w&&l.x+l.rx*1.3>x0&&l.y-l.ry*1.3<y0+h&&l.y+l.ry*1.3>y0);
  const wet=(a,b)=>lakes.some(l=>!l.ice&&lakeAt(l,a,b));
- for(let py=0;py<h;py+=2){if(py&&py%32===0)yield;for(let px=0;px<w;px+=2){const wx=x0+px,wy=y0+py,reg=regionAt(wx,wy),P=PAL[reg],n=noise(wx,wy,46)*.7+noise(wx+99,wy,13)*.3,hs=hash(wx,wy);
-  let col=P.g[n>.62?2:n>.4?1:0];if(hs>.93)col=P.dot[0];else if(hs<.04)col=P.dot[1];
-  if(reg==='mountain'&&wy+noise(wx,wy,34)*130<33*T)col=hs>.5?C.snow:C.snow2;
-  if(segs.length){const pd=pathDist(wx,wy,segs)+(noise(wx,wy,9)-.5)*9;if(pd<11)col=reg==='snow'?(pd>8.5?C.spe:hs>.9?C.spl:C.sp):pd>8.5?C.pe:hs>.95?C.pl:hs<.06?C.pd:C.path}
+ /* блок цілком в одному регіоні: межу рахувати не треба */
+ let one=regionAt(x0,y0);for(let a=-32;a<=h+32&&one;a+=16)for(let b=-32;b<=w+32;b+=16)if(regionAt(x0+b,y0+a)!==one){one='';break}
+ for(let py=0;py<h;py+=2){if(py&&py%8===0)yield;for(let px=0;px<w;px+=2){const wx=x0+px,wy=y0+py,jt=one?0:(noise(wx,wy,14)-.5)*30+(BAYER[(px>>1&3)+(py>>1&3)*4])*10,reg=one||regionAt(wx+jt,wy+jt),P=PAL[reg],n=noise(wx,wy,46)*.7+noise(wx+99,wy,13)*.3,hs=hash(wx,wy);
+  /* межі регіонів і плями тонів змішуються дитерингом, а не рвуться сходинками */
+  const by=BAYER[(px>>1&3)+(py>>1&3)*4];
+  let col=P.g[clamp((n-.27)*7.4+by*.9,0,3)|0];if(hs>.985)col=P.dot[0];else if(hs<.012)col=P.dot[1];
+  if(reg==='mountain'){if(wy+rn(wx,wy,34)*130+by*30<33*T)col=by>0?C.snow:C.snow2;else{const q=rn(wx+200,wy,38);if(q+by*.08>.69)col=q>.74&&hs<.7?C.moss2:C.moss}}
+  else if(reg==='forest'){const q=rn(wx+500,wy,44);if(q+by*.1>.68&&hs>.5)col=hs>.86?C.litter2:C.litter}
+  else if(reg==='ruins'){/* рештки бруківки */const q=rn(wx+300,wy,64);if(q+by*.05>.52){const row=Math.floor(wy/12),sx=wx+(row%2?10:0),cl=Math.floor(sx/20),k=hash(cl+3,row);if(k>.2){const a=((sx%20)+20)%20,b=((wy%12)+12)%12;col=a<2||b<2?C.grout:a<4||b<4?C.slab2:k>.72?C.slab2:k<.38?C.slab3:C.slab;if(k>.86&&Math.abs(a-b-4)<2)col=C.grout}else if(k<.1)col=hs>.75?C.moss2:C.moss}else if(rn(wx,wy+700,30)+by*.08>.7)col=hs>.75?C.moss2:C.moss}
+  if(segs.length){const pd=pathDist(wx,wy,segs)+(noise(wx,wy,9)-.5)*8+(noise(wx,wy,31)-.5)*5+by*1.6;if(pd<11.5)col=reg==='snow'?(pd>9?C.spe:pd<5?C.spl:C.sp):pd>10?(reg==='ruins'||reg==='mountain'?C.pe:C.pg):pd>8.4?C.pe:pd<4.6?(hs>.97?C.pd:C.pl):hs<.03?C.pd:C.path}
   if(lakes.some(l=>l.ice)&&lakeAt(ICE,wx,wy)){/* лід: край, прожилки, відблиски */const e=!lakeAt(ICE,wx-4,wy)||!lakeAt(ICE,wx+4,wy)||!lakeAt(ICE,wx,wy-4)||!lakeAt(ICE,wx,wy+4),q=noise(wx,wy,26),cr=Math.abs(noise(wx+40,wy,38)-.5)<.012;col=e?C.iceE:cr?C.ice3:(wx+wy)%46<5&&q>.5?C.ice3:q>.55?C.ice2:C.ice}
-  else if(lakes.length&&!lakes.every(l=>l.ice)){if(wet(wx,wy))col=wet(wx,wy-7)?(wet(wx-9,wy)&&wet(wx+9,wy)&&wet(wx,wy+9)&&wet(wx,wy-16)?C.deep:C.water):C.bank;else if(wet(wx+3,wy)||wet(wx-3,wy)||wet(wx,wy+3)||wet(wx,wy-3))col=C.sand}
+  else if(lakes.length&&!lakes.every(l=>l.ice)){if(wet(wx,wy))col=wet(wx,wy-7)?(wet(wx-9,wy)&&wet(wx+9,wy)&&wet(wx,wy+9)&&wet(wx,wy-16)?waterTone(lakes,wx,wy,BAYER[(px>>1&3)+(py>>1&3)*4]):C.shal):wet(wx,wy-4)?C.bank2:C.bank;else if(wet(wx+3,wy)||wet(wx-3,wy)||wet(wx,wy+3)||wet(wx,wy-3))col=C.sand;else if(wet(wx+7,wy)||wet(wx-7,wy)||wet(wx,wy+7))col=(px+py)%4?C.sand2:C.sand}
   const i=py*w+px;d[i]=col;if(px+1<w)d[i+1]=col;if(py+1<h){d[i+w]=col;if(px+1<w)d[i+w+1]=col}}}
  yield;
  x.putImageData(im,0,0);x.translate(-x0,-y0);
  const r=(col,a,b,cw=1,ch=1)=>{x.fillStyle=col;x.fillRect(a,b,cw,ch)};
- for(let gy=y0;gy<y0+h;gy+=16)for(let gx=x0;gx<x0+w;gx+=16){const k=hash(gx+7,gy+3),a=gx+(hash(gx,gy+1)*10|0),b=gy+(hash(gx+1,gy)*10|0),reg=regionAt(a,b);if(k>.55||pathDist(a,b,segs)<14||inWater(a,b)||inWater(a,b+6)||onIce(a,b)||onIce(a,b+6))continue;
-  if(reg==='meadow'){if(k<.3){r('#3f8f42',a,b,1,3);r('#3f8f42',a+2,b-1,1,4);r('#a8e66c',a+2,b-1)}else if(k<.4){r('#3d8a44',a,b+1,5,2);r('#86d060',a,b,2,2);r('#86d060',a+3,b,2,2)}else{r('#fff8e8',a,b+1,3,1);r('#fff8e8',a+1,b,1,3);r('#ffb02e',a+1,b+1)}}
-  else if(reg==='forest'){if(k<.4){const l=['#8a9a3c','#b9873a','#5f7a38'][k*30%3|0];r(l,a,b,2,1);r(l,a+1,b+1,2,1)}else if(k<.47){r('#cfd8c8',a+1,b+2,2,3);r('#5fc9b0',a-1,b,6,2);r('#aef0dc',a+1,b-1,2,1)}else{r('#24523a',a,b,1,4);r('#24523a',a+3,b+1,1,3)}}
-  else if(reg==='snow'){if(k<.25){r('#ffffff',a,b,8,2);r('#b4c3d9',a+1,b+2,9,1);r('#f6f9fd',a+2,b-1,4,1)}else if(k<.33){r('#8a9a8c',a,b,1,4);r('#8a9a8c',a+2,b-1,1,5);r('#ffffff',a+2,b-1)}else{r('#c3cfe0',a,b,3,1);r('#ffffff',a+1,b-1,2,1)}}
-  else if(reg==='mountain'){if(k<.3){r('#6d665e',a,b,6,1);r('#6d665e',a+5,b+1,1,4)}else{r('#bdb6a6',a,b,3,2);r('#6f685c',a,b+2,3,1)}}
-  else{if(k<.25){r('#5f5850',a,b,9,7);r('#9a9285',a,b,9,6);r('#aaa294',a+1,b+1,6,1)}else if(k<.4){r('#5a7a46',a,b,1,3);r('#5a7a46',a+2,b+1,1,2)}else{r('#5f5850',a,b,5,1);r('#5f5850',a+4,b+1,1,3)}}}
- r('#8a6844',plots[0].x-4,plots[0].y-4,72,56);return c}
+ for(let gy=y0;gy<y0+h;gy+=16){if((gy-y0)%64===48)yield;for(let gx=x0;gx<x0+w;gx+=16){const k=hash(gx+7,gy+3),a=gx+(hash(gx,gy+1)*10|0),b=gy+(hash(gx+1,gy)*10|0),reg=regionAt(a,b);if(k>.55||pathDist(a,b,segs)<14||inWater(a,b)||inWater(a,b+6)||onIce(a,b)||onIce(a,b+6))continue;
+  if(reg==='meadow'){const fl=noise(a+90,b,70)>.6;if(k<.15||!fl&&k<.24){/* пучок трави */r('#3f8a4c',a,b,1,4);r('#4c9a4e',a+2,b-2,1,6);r('#3f8a4c',a+4,b-1,1,5);r('#a6d76c',a+2,b-2,1,2);r('#8ac760',a+4,b-1,1,1);r('#3b7f4b',a-1,b+4,7,1)}else if(k<.34||!fl){r('#4c9550',a,b+1,5,2);r('#8ac760',a,b,2,2);r('#8ac760',a+3,b,2,2)}else{const c=['#fff3e0','#ffd36b','#f79ab4','#b9b4f0'][noise(a,b+300,60)*3.99|0];for(const[u,v]of[[0,0],[6,3],[3,7]]){r('#3f8a4c',a+u+1,b+v+2,1,2);r(c,a+u,b+v,3,1);r(c,a+u+1,b+v-1,1,3);r('#e08a2e',a+u+1,b+v)}}}
+  else if(reg==='forest'){if(k<.28){const l=['#94773f','#a5583a','#6a7d40'];for(let i=0;i<4;i++)r(l[(i+(k*90|0))%3],a+(hash(i,a)*12|0),b+(hash(b,i)*8|0),2,1)}else if(k<.38){for(const[u,v,s]of[[0,0,1],[5,3,0]]){r('#d8d0bc',a+u+1,b+v+2,2,3);r(s?'#b0483e':'#c98a4a',a+u-1,b+v,6,2);r(s?'#d96c55':'#e0a868',a+u,b+v-1,4,1);r('#fff3e0',a+u,b+v)}}else if(k<.47){r('#1f4a45',a,b,1,5);r('#5d965a',a+2,b-1,1,6);r('#1f4a45',a+4,b+1,1,4)}else{r('#4a3a38',a,b,11,2);r('#7d5c48',a,b,9,1);r('#5d965a',a+2,b-1,3,1);r('#1f4a45',a+1,b+2,10,1)}}
+  else if(reg==='snow'){if(k<.25){r('#ffffff',a,b,9,2);r('#a9bbd8',a+1,b+2,10,1);r('#ffffff',a+2,b-1,5,1)}else if(k<.33){r('#8398a8',a,b,1,4);r('#8398a8',a+2,b-1,1,5);r('#ffffff',a+2,b-1)}else{r('#bccbe3',a,b,3,1);r('#ffffff',a+1,b-1,2,1)}}
+  else if(reg==='mountain'){if(k<.18){/* тріщина */r('#5d5260',a,b,5,1);r('#5d5260',a+4,b+1,1,3);r('#5d5260',a+5,b+4,4,1);r('#b7aca2',a,b+1,4,1);r('#b7aca2',a+5,b+5,4,1)}else if(k<.34){r('#655a66',a,b+2,5,2);r('#a89c9a',a,b,4,3);r('#c9beb4',a,b,3,1)}else if(k<.42){r('#66794f',a,b,1,4);r('#7d8d56',a+2,b-1,1,5);r('#66794f',a+4,b+1,1,3)}}
+  else{if(k<.16){r('#54495a',a,b+5,10,1);r('#8f8389',a,b,10,5);r('#a99c9c',a,b,10,1);r('#54495a',a+4,b+1,1,3)}else if(k<.3){r('#66794f',a,b,1,4);r('#8d9a5c',a+2,b-2,1,6);r('#66794f',a+4,b,1,4)}else if(k<.4){r('#54495a',a,b,6,1);r('#54495a',a+5,b+1,1,4);r('#a09287',a,b+1,5,1)}}}}
+ r('#4e3530',plots[0].x-5,plots[0].y-5,74,59);r('#76513c',plots[0].x-5,plots[0].y-5,73,57);r('#5f4034',plots[0].x-3,plots[0].y-3,70,54);for(let i=0;i<40;i++)r(i%2?'#8a6249':'#4e3530',plots[0].x-4+(hash(i,2)*70|0),plots[0].y-4+(hash(2,i)*54|0),2,1);return c}
 const jobs=new Map();
 /* step: зробити лише одну частину; інакше домалювати блок повністю */
 function chunk(i,j,step){const k=i+','+j;let c=chunks.get(k);if(c){chunks.delete(k);chunks.set(k,c);return c}
  let job=jobs.get(k);if(!job)jobs.set(k,job=paintChunk(i*CHUNK,j*CHUNK,Math.min(CHUNK,W*T-i*CHUNK),Math.min(CHUNK,H*T-j*CHUNK)));
- let r=job.next();while(!step&&!r.done)r=job.next();if(!r.done)return null;
+ const t0=performance.now();let r=job.next();while(!r.done&&(!step||performance.now()-t0<.7))r=job.next();if(!r.done)return null;
  jobs.delete(k);chunks.set(k,r.value);if(chunks.size>CHUNK_MAX)chunks.delete(chunks.keys().next().value);return r.value}
 function drawGround(cx,cy,cw,ch){const span=(a,b,n)=>[Math.max(0,Math.floor(a/CHUNK)),Math.min(n-1,Math.floor(b/CHUNK))];
  let[i0,i1]=span(cx,cx+cw,NX),[j0,j1]=span(cy,cy+ch,NY);for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)g.drawImage(chunk(i,j),i*CHUNK,j*CHUNK);
- /* наперед: лише одна частина одного блоку за кадр */[i0,i1]=span(cx-128,cx+cw+128,NX);[j0,j1]=span(cy-128,cy+ch+128,NY);for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(!chunks.has(i+','+j)){chunk(i,j,true);return}}
+ /* наперед: трохи більше мілісекунди за кадр */[i0,i1]=span(cx-128,cx+cw+128,NX);[j0,j1]=span(cy-128,cy+ch+128,NY);for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)if(!chunks.has(i+','+j)){chunk(i,j,true);return}}
 /* ---------- об'єкти: детерміновано по блоках, стан лише в збереженні ---------- */
 const CELL=32,OBJ_MAX=40,objCache=new Map();
 class WorldNode{constructor(id,k,x,y,v){Object.assign(this,{id,k,x,y,v,hp:ORE[k]?ORE[k].hp:3,hit:0})}
@@ -102,11 +112,17 @@ const fern=make(14,10,r=>{for(const[dx,dy]of[[-5,2],[-3,-1],[0,-3],[3,-1],[5,2]]
 const frostTuft=make(12,9,r=>{for(const[x,y,h]of[[2,3,5],[4,1,7],[7,2,6],[9,4,4]]){r('#8fa3a8',x,y,1,h);r('#ffffff',x,y,1,2)}r('#eef4fa',1,7,10,2)});
 const pebble=make(10,7,(r,e)=>{e('#8c8aa3',4,4,3,2);e('#b4b2c6',3,3,1.5,1);e('#76748c',8,5,1.5,1.2)},true);
 const vignette=document.createElement('canvas');
-function ruinArt(b){return make(b.w+4,b.h+24,r=>{const w=b.w,h=b.h+22;r('#8b7d86',2,8,w,h-8);
- for(let y=10;y<h-2;y+=6)for(let x=2+(y%12?0:5);x<w-2;x+=11){r('#a4939b',x,y,9,4);r('#6f626d',x,y+4,10,1)}
- 
- r('#5b4f5c',2,8,w,3);for(let x=8;x<w-12;x+=22){r('#231d2c',x,20,10,13);r('#4a3f55',x+4,20,2,13);r('#c3b3b6',x-1,33,12,2)}
- r('#231d2c',w/2-7|0,h-18,14,18);for(let y=10;y<h*.7;y++){const x=4+Math.round(Math.sin(y/4)*2);r('#3d6b43',x,y);if(y%4===0){r('#5d9455',x+1,y,2,2);r('#5d9455',x-2,y+2,2,1)}}},true)}
+function ruinArt(b){return make(b.w+4,b.h+24,(r,e)=>{const w=b.w,h=b.h+22,sd=b.x*.31+b.y,H=(i,s)=>hash(i+sd,s+3),top=(x,lo,hi,s)=>{const q=noise(x+sd,s*40,17)*.7+noise(x+sd,s*40+9,6)*.3;return Math.round(lo+(hi-lo)*clamp(q*1.5-.25,0,1))};
+ const brick=(x,y,W_,H_,d)=>{for(let j=0;j<H_;j++)for(let i=0;i<W_;i++){const X=x+i,Y=y+j,row=Math.floor(Y/5),o=(X+(row%2)*5)%10,k=H(Math.floor((X+(row%2)*5)/10)+row*17,1);r(o===0||Y%5===4?(d?'#43384a':'#5d5060'):d?(k>.7?'#6d5f6d':'#615463'):k>.8?'#b3a3a4':k<.15?'#877882':'#9c8d93',X,Y)}};
+ /* підлога всередині з уламками */r('#3a3040',4,18,w-4,h-22);for(let i=0;i<w*h/60;i++){const x=6+H(i,5)*(w-12)|0,y=26+H(i,6)*(h-44)|0;r(H(i,7)>.5?'#54495a':'#2e2636',x,y,2+H(i,8)*4|0,2);if(H(i,9)>.8){r('#7d6f78',x,y-1,4,2);r('#9c8d93',x,y-1,3,1)}}
+ /* задня стіна з рваним верхом */for(let x=2;x<w+2;x++){const t=top(x,1,15,1);brick(x,t,1,25-t,1);r('#8f8088',x,t,1,1)}
+ for(let x=12;x<w-14;x+=24)if(H(x,2)>.35){r('#1f1826',x,12,9,9);r('#7d6f78',x-1,21,11,2);r('#ab9ca0',x-1,21,11,1)}
+ /* бічні стіни */for(let y=8;y<h-2;y++){brick(2,y,5,1,0);brick(w-3,y,5,1,1);r('#b8a9aa',2,y,1,1)}
+ /* передня стіна: вхід і проломи */const F=h-24,dr=w/2-8+(H(1,4)-.5)*w*.3|0;for(let x=2;x<w+2;x++){const t=F+top(x,0,17,7);brick(x,t,1,h-t,0);r('#c9bcbb',x,t,1,1);if(x%7===0&&H(x,3)>.5)r('#6d5f6d',x,t+3,1,4)}
+ r('#211a2a',dr,h-19,16,19);r('#4a3a40',dr-2,h-21,20,3);r('#76604f',dr-2,h-21,20,1);r('#4a3a40',dr-2,h-18,2,18);r('#4a3a40',dr+16,h-18,2,18);r('#33293a',dr+3,h-6,10,6);
+ for(const x of[8,w-18])if(Math.abs(x-dr)>18&&H(x,6)>.3){r('#211a2a',x,h-17,9,8);r('#6d5f6d',x-1,h-9,11,2);r('#c9bcbb',x-1,h-9,11,1);r('#54495a',x+4,h-17,1,8)}
+ /* плющ і мох */for(let k=0;k<3;k++){let x=4+H(k,11)*(w-10)|0,y=(k?F+4:4)+(H(k,12)*8|0);for(let i=0;i<26&&y<h-1;i++){r(i%3?'#3f6a48':'#2f5442',x,y,2,2);if(i%2)r('#6f9a55',x+(i%4?1:-1),y,1,1);y+=1;x+=H(i,k+13)>.62?1:H(i,k+13)<.3?-1:0;x=clamp(x,2,w-1)}}
+ for(let i=0;i<9;i++){const x=3+H(i,15)*(w-8)|0;r('#66794f',x,h-1-(H(i,16)*2|0),3,2)}for(const[x,q]of[[4,1],[w-10,0]]){r('#54495a',x,h-3,8,4);r('#9c8d93',x,h-4,6,3);r('#c9bcbb',x+1,h-4,3,1)}},true)}
 ruins.forEach(b=>b.img=ruinArt(b));
 function houseArt(lv){return make(108,100,(r,e)=>{const base=lv>0,walls_=lv>1,top=lv>2,wall=walls_?'#c98d57':'#94735c',dk=walls_?'#a26b42':'#6f574b',roof=lv>3?['#c9473f','#e36150','#94303a']:top?['#a9624a','#c4785a','#7c4238']:['#6a5663','#7d6874','#4d3e4c'];
  r('#8d8a9c',8,88,92,9);for(let x=9;x<98;x+=10){r('#aaa7ba',x,89,8,3);r('#6d6a84',x+4,93,8,3)}if(base){r('#c9c6d8',8,88,92,1);r('#55536a',8,96,92,1)}else{for(const[x,w]of[[14,9],[33,6],[70,11],[90,8]]){r('#6e5a4a',x,88,w,9);r('#54ab4f',x+1,94,3,3)}}

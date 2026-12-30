@@ -76,7 +76,7 @@ const like=f=>KINDS[f.kind].as||f.kind;
 /* який кадр показати */
 function foeFrame(f){const A=foeArt[f.big?'brute':f.kind];if(f.st==='guard')return A.guard||A.wind;if(f.st==='windup'||f.st==='roar')return A.wind;if(f.st==='lunge'||f.hitT>0)return A.atk;if(f.st==='recover'||f.stag>0)return A.hurt;return A.walk[Math.floor(clock*(like(f)==='golem'||f.big||f.kind==='bear'?6:9)+(f.side>0?0:2))%4]}
 let deads=[];
-function killFx(f){const A=foeArt[f.big?'brute':f.kind];deads.push({img:A.hurt,x:f.x,y:f.y,t:.6,flip:f.x>S.p.x+9});burst(f.x,f.y,['#b79cff','#5a4a72','#fff'],22,90);smoke(f.x,f.y+6,10,40);tone(140,.25,'sawtooth',.06,50)}
+function killFx(f){const A=foeArt[f.big?'brute':f.kind];deads.push({img:A.hurt,x:f.x,y:f.y,t:.6,flip:f.x>S.p.x+9});burst(f.x,f.y,['#b79cff','#5a4a72','#fff'],22,90);smoke(f.x,f.y+6,10,40);sfx('dead')}
 
 /* ---------- укриття: дерева, камені, руїни й хата зупиняють постріли ---------- */
 const blocksShot=(x,y)=>worldSolid(x,y)&&!inWater(x,y);

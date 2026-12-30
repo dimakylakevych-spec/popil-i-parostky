@@ -33,9 +33,9 @@ function hud(){const bars=$('stats').querySelectorAll('.bar b'),icons=$('needs')
  const food=autoFood();const e=$('eat');e.hidden=!!placing||!((S.food<60||lowHp()||tooCold())&&food);if(food){const img=e.firstElementChild;if(img.src!==iconURL[food])img.src=iconURL[food];e.lastElementChild.textContent=food==='bandage'||food==='tonic'?'Лікувати':food==='tea'||tooCold()&&!lowHp()?'Грітися':'Їсти'}
  $('roll').lastElementChild.style.height=clamp(rollCd/cdMax()*100,0,100)+'%'}
 let last=0;
-function frame(ms){const dt=Math.min(.05,(ms-last)/1000);last=ms;
+function frame(ms){watchSpeed(ms-last);const dt=Math.min(.05,(ms-last)/1000);last=ms;
  const aw=$('app').clientWidth,ah=$('app').clientHeight,dp=devicePixelRatio||1,k=Math.max(2,Math.round(Math.max(1.5,Math.min(aw/260,ah/195))*dp)),cw=Math.ceil(aw*dp/k),ch=Math.ceil(ah*dp/k);
- if(cw&&ch){if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch;cv.style.width=cw*k/dp+'px';cv.style.height=ch*k/dp+'px'}if($('turn').hidden){if(holdAct&&!paused&&swing<=0){const t=target();if(t&&t.type==='node')act()}update(dt)}draw(cw,ch);if((hudT-=dt)<=0){hud();hudT=.1}}
+ if(cw&&ch){if(cv.width!==cw||cv.height!==ch){cv.width=cw;cv.height=ch;cv.style.width=cw*k/dp+'px';cv.style.height=ch*k/dp+'px'}if($('turn').hidden){if(holdAct&&!paused&&swing<=0){const t=target();if(t&&t.type==='node')act()}update(dt)}audioTick(dt);draw(cw,ch);if((hudT-=dt)<=0){hud();hudT=.1}}
  requestAnimationFrame(frame)}
 const pad=$('pad'),knob=$('knob'),zone=$('zone'),app=$('app');let pid=null,ox=0,oy=0,holdAct=false;
 /* орієнтація: вертикальний телефон або просить повернути, або грає «боком» (полотно повернуте на 90°) */

@@ -51,8 +51,8 @@ function editPick(){const a=aimTile(),b=builtAt(a.x,a.y);if(b||placing.aim)retur
 const newBuilt=(k,x,y)=>({k,x,y,...(BUILD[k].hp?{hp:BUILD[k].hp}:{}),...(k==='fire'?{fuel:100}:{}),...(k==='bed'?{c:null}:{})});
 function placeAct(){if(paused||!placing)return;
  if(placing.edit){const b=editPick();if(!b)return say('Тут немає твоєї будівлі',1.5);placing={k:b.k,mv:b,aim:placing.aim,why:'',tm:0,last:null};tone(420,.08);return}
- const{k,mv}=placing,B=BUILD[k],a=aimTile(),why=canPlace(k,a.x,a.y,mv);if(why){tone(150,.1,'square',.05,90);return say(why,2)}
- const dust=()=>{burst(a.x*T+8,a.y*T+12,['#c98b4e','#e3aa6c','#a5805a'],12,50);tone(180,.09,'square',.06,90);tone(240,.07,'triangle',.06,160,.07)};
+ const{k,mv}=placing,B=BUILD[k],a=aimTile(),why=canPlace(k,a.x,a.y,mv);if(why){sfx('no');return say(why,2)}
+ const dust=()=>{burst(a.x*T+8,a.y*T+12,['#c98b4e','#e3aa6c','#a5805a'],12,50);sfx('build')};
  if(mv){mv.x=a.x;mv.y=a.y;rebuilt();dust();placing={edit:true,aim:null,tm:0,why:''};save();return}
  if(countOf(k)>=B.max){placing=null;return say('Більше не можна: межа '+B.max,2)}
  if(!can(B.cost)){placing=null;return say('Бракує матеріалів',2)}
@@ -62,16 +62,16 @@ function placeAct(){if(paused||!placing)return;
  save()}
 const refund=b=>{const h=BUILD[b.k].hp;return Object.entries(BUILD[b.k].cost).map(([k,n])=>[k,h?Math.floor(n*b.hp/h):n]).filter(q=>q[1])};
 function dismantle(){if(paused||!placing||!placing.edit)return;const b=editPick();if(!b)return say('Тут немає твоєї будівлі',1.5);if(b.c)return say('Спершу збери врожай із цієї грядки',2);
- let i=0;for(const[k,n]of refund(b)){S.items[k]+=n;float(b.x*T+8,b.y*T-i++*11,'+'+n,'#fbeccb',icon[k])}S.built.splice(S.built.indexOf(b),1);placing.aim=null;rebuilt();burst(b.x*T+8,b.y*T+10,['#c98b4e','#a5805a'],14,60);tone(200,.12,'square',.05,120);save()}
+ let i=0;for(const[k,n]of refund(b)){S.items[k]+=n;float(b.x*T+8,b.y*T-i++*11,'+'+n,'#fbeccb',icon[k])}S.built.splice(S.built.indexOf(b),1);placing.aim=null;rebuilt();burst(b.x*T+8,b.y*T+10,['#c98b4e','#a5805a'],14,60);sfx('chop');save()}
 /* торкання землі вибирає клітинку */
 function aimAt(px,py){if(!placing||paused)return false;const r=parseFloat(cv.style.width)||1,s=cv.width/r;placing.aim={x:Math.floor((cam.x+px*s)/T),y:Math.floor((cam.y+py*s)/T)};placing.last=null;placing.tm=0;return true}
 /* ремонт */
 const hurtWalls=()=>S.built.filter(b=>isWall(b)&&b.hp<BUILD[b.k].hp);
 const fixCost=list=>({wood:list.reduce((a,b)=>a+BUILD[b.k].fix,0)});
-function fixWalls(list){const c=fixCost(list);if(!can(c))return say('На ремонт треба дерева: '+c.wood,2);for(const b of list){const f=foes.some(f=>Math.abs(f.x-b.x*T-8)<13&&Math.abs(f.y+6-b.y*T-8)<13);if(!f){pay({wood:BUILD[b.k].fix});b.hp=BUILD[b.k].hp;burst(b.x*T+8,b.y*T+8,['#e3aa6c','#ffc24d'],8,45)}}rebuilt();tone(300,.08,'square',.05,420);tone(300,.08,'square',.05,420,.12);save()}
+function fixWalls(list){const c=fixCost(list);if(!can(c))return say('На ремонт треба дерева: '+c.wood,2);for(const b of list){const f=foes.some(f=>Math.abs(f.x-b.x*T-8)<13&&Math.abs(f.y+6-b.y*T-8)<13);if(!f){pay({wood:BUILD[b.k].fix});b.hp=BUILD[b.k].hp;burst(b.x*T+8,b.y*T+8,['#e3aa6c','#ffc24d'],8,45)}}rebuilt();sfx('build');save()}
 const costText=c=>Object.entries(c).map(([k,v])=>NAMES[k]+' '+v).join(', ');
 function buildMenu(){const out=indoors(),b=open('Будівництво',nearStore()?'Матеріали беруться з торби та скрині.':'Матеріали беруться з торби.',[],{tab:'build'});
- const lv=BUILDINGS.house.levels[S.home],here=indoors()||safe();if(lv)group(b,'Хата: етап '+(S.home+1)+' з '+BUILDINGS.house.levels.length,[{...lv,d:here?lv.d:lv.d+'. Будувати можна лише вдома',img:ui.hammer,off:!here||!can(lv.cost),f:()=>{raiseHouse();buildMenu()}}]);
+ const lv=BUILDINGS.house.levels[S.home],here=indoors()||safe();if(lv)group(b,'Хата: етап '+(S.home+1)+' з '+BUILDINGS.house.levels.length,[{...lv,d:here?lv.d:lv.d+'. Будувати можна лише вдома',img:ui.hut,off:!here||!can(lv.cost),f:()=>{raiseHouse();buildMenu()}}]);
  const hw=hurtWalls(),fc=fixCost(hw);
  group(b,'Поставити',Object.entries(BUILD).map(([k,q])=>({n:q.n+' '+countOf(k)+'/'+q.max,d:out?'Спершу вийди надвір':q.d,cost:q.cost,img:ui[q.ic],off:out||countOf(k)>=q.max||!can(q.cost),f:()=>startPlacing(k)})));
  if(S.built.length)group(b,'Поставлене',[...(hw.length?[{n:'Полагодити весь паркан',d:'Пошкоджених секцій: '+hw.length,cost:fc,img:ui.fence,off:out||!safe()||!can(fc),f:()=>{fixWalls(hw);buildMenu()}}]:[]),{n:'Переставити або розібрати',d:'Переставити безкоштовно. Цілі речі повертають усі матеріали',img:ui.hammer,off:out,f:editBuilt}])}
@@ -131,10 +131,10 @@ function raidStep(f,dt,m){const r=f.raid;if(f.st!=='chase'||!raid)return false;
  if(!crops().length){leave();return true}
  if(i<0||j<0||i>=GW||j>=GH||F.d[q]>=1e9){/* шляху немає: вогонь не пускає. Тупцює й тікає */r.wait+=dt;f.dx=Math.sin(clock*1.5+f.side);foeStep(f,f.dx*26*dt,Math.cos(clock*1.1)*12*dt,true);if(r.wait>7){leave();if(!raid.scared++)say('Вогонь відлякує вовків',2.5)}return true}
  if(F.d[q]===0){/* на грядці */r.chew+=dt;f.hitT=Math.sin(r.chew*16)>0?.05:0;if(Math.random()<dt*14)parts.push({x:f.x+(Math.random()-.5)*12,y:f.y+8,vx:(Math.random()-.5)*50,vy:-30,g:120,t:.4,c:'#8a6844',s:2});
-  if(r.chew>1.6){const b=crops().find(b=>b.x/T===GX+i&&b.y/T===GY+j);if(b){const k=trample(b);raid.lost++;float(b.x+8,b.y,'витоптано','#ff9a90',icon[k]);burst(b.x+8,b.y+8,['#8a6844','#74c455'],20,80);tone(120,.25,'sawtooth',.06,60);leave()}else{r.chew=0;raidF=null}}return true}
+  if(r.chew>1.6){const b=crops().find(b=>b.x/T===GX+i&&b.y/T===GY+j);if(b){const k=trample(b);raid.lost++;float(b.x+8,b.y,'витоптано','#ff9a90',icon[k]);burst(b.x+8,b.y+8,['#8a6844','#74c455'],20,80);sfx('rustle');sfx('plant');leave()}else{r.chew=0;raidF=null}}return true}
  r.chew=0;const p=raidNext(F,q);if(p<0){r.wait+=dt;if(r.wait>7)leave();return true}
  const px=(GX+p%GW)*T+8,py=(GY+(p/GW|0))*T+8,b=builtAt(GX+p%GW,GY+(p/GW|0)),l=dist(f.x,fy,px,py)||1;f.dx=px-f.x;
- if(holds(b)&&l<18){/* гризе паркан один, решта зграї чекає поруч */const o=raiders().find(o=>o!==f&&o.raid.gnaw===b&&o.raid.gnawT>clock);if(o)return true;r.gnaw=b;r.gnawT=clock+.3;r.bite+=dt;f.hitT=r.bite>1.35?.05:0;if(r.bite>1.7){r.bite=0;b.hp--;raid.held++;buildVer++;burst(px,py-2,['#e3aa6c','#8a5a3b'],10,70);tone(b.hp?190:110,.12,'square',.06,80);if(!b.hp)float(px,py-10,'зламано','#ff9a90')}return true}
+ if(holds(b)&&l<18){/* гризе паркан один, решта зграї чекає поруч */const o=raiders().find(o=>o!==f&&o.raid.gnaw===b&&o.raid.gnawT>clock);if(o)return true;r.gnaw=b;r.gnawT=clock+.3;r.bite+=dt;f.hitT=r.bite>1.35?.05:0;if(r.bite>1.7){r.bite=0;b.hp--;raid.held++;buildVer++;burst(px,py-2,['#e3aa6c','#8a5a3b'],10,70);sfx(b.hp?'chop':'fall');if(!b.hp)float(px,py-10,'зламано','#ff9a90')}return true}
  const x=f.x,y=f.y;foeStep(f,(px-f.x)/l*50*dt,(py-fy)/l*50*dt,r.stuck>.6);if(dist(x,y,f.x,f.y)<20*dt)r.stuck+=dt;else r.stuck=Math.max(0,r.stuck-dt*.5);if(r.stuck>9)leave();return true}
 
 /* ---------- щокадру ---------- */
@@ -172,8 +172,7 @@ function drawBuilt(b,x=b.x*T,y=b.y*T){const near_=o=>{const m=center();return di
  if(b.k==='gate'){const w=(a,c)=>isWall(builtAt(b.x+a,b.y+c)),v=!!((w(0,-1)||w(0,1))&&!w(-1,0)&&!w(1,0)),o=near_(20);shadow(x+8,y+14,8,2);return img(art_('g'+v+o+b.hp,()=>gateArt(v,o,b.hp)),x,y-8)}
  if(b.k==='bench'){shadow(x+9,y+15,12,3);return img(benchArt,x-4,y-8)}
  if(b.k==='chest'){shadow(x+8,y+14,9,3);return img(homeChest,x-1,y-1)}
- if(b.k==='fire'){const fx_=x+8,fy=y+9;shadow(fx_,fy+4,11,4);for(let a=0;a<8;a++)R(a%2?'#928fa8':'#b9b7cc',fx_+Math.cos(a*.785)*8-2,fy+Math.sin(a*.785)*3+1,4,3);R(WD[3],fx_-6,fy-1,12,3);
-  if(b.fuel>0){const k=Math.sin(clock*13+b.x)*2,h=8+Math.min(5,b.fuel/30);R('#ef5d30',fx_-4,fy-h-k+1,8,h+k);R('#ff9a2e',fx_-3,fy-h+k+2,6,h-k-2);R('#ffe27a',fx_-1,fy-h/2,3,h/2)}else R('#4a4256',fx_-3,fy-1,6,2)}}
+ if(b.k==='fire'){const fx_=x+8,fy=y+9;drawFire(fx_,fy-2,b.fuel>90?1:0,b.fuel>0)}}
 function drawBuildings(list,vis){for(const b of S.built)if(b.k!=='bed'&&vis(b.x*T,b.y*T))list.push([b.y*T+(isWall(b)?13:14),()=>ghost(placing&&placing.mv===b,.35,()=>drawBuilt(b))]);
  if(!placing)return;const cell=(x,y,c)=>{R(c+'55',x,y,16,16);g.strokeStyle=c;g.lineWidth=1;g.strokeRect(x+.5,y+.5,15,15)};
  if(placing.edit){const b=editPick(),a=aimTile();list.push([1e8,()=>cell((b||a).x*T,(b||a).y*T,b?'#ffc24d':'#cfd6e2')]);return}
