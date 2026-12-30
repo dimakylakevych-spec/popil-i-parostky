@@ -1,0 +1,46 @@
+'use strict';
+/* ---------- збереження: версії, міграції, резервні копії, експорт ---------- */
+const KEY='popil-save',BACKUPS=['popil-bak1','popil-bak2','popil-bak3'],SAFETY='popil-safety';
+const fresh=()=>({p:{x:door.x-9,y:door.y+12},scene:'world',hp:100,food:80,warm:100,t:0,day:1,fuel:80,lvl:1,xp:0,perks:{},pts:0,home:0,axe:1,pick:1,spear:0,coat:0,rod:0,blade:0,armor:0,lamp:0,quest:0,stats:{},seedType:'potato',seeds:{potato:4,carrot:0,pumpkin:0},items:Object.fromEntries(ITEMS.map(k=>[k,k==='berry'?3:0])),chest:{},plots:Array(12).fill(null),
+ exp:{},bags:[],boots:0,temper:0,steel:0,compass:0,played:0,gone:{},seen:'0'.repeat(1200),found:{},opened:{},relics:{},prof:Object.fromEntries(Object.keys(PROFESSIONS).map(k=>[k,0])),village:{territory:['home'],buildings:{}}});
+const MIGRATIONS={
+ 1:o=>{const d={items:{},day:o.day||1,home:o.home||0,spear:o.spear||0,coat:o.coat||0};for(const k of['wood','stone','scrap','potato'])d.items[k]=o[k]||0;return d},
+ 2:o=>{const d={...o},st=o.stats||{};d.scene=o.in?'house':'world';delete d.in;
+  d.prof={warrior:st.kill||0,lumber:st.wood||0,miner:(st.stone||0)+(st.copper||0)+(st.iron||0)+(st.crystal||0),farmer:(st.potato||0)+(st.carrot||0)+(st.pumpkin||0)+(st.berry||0),explorer:(st.fish||0)+(st.scrap||0)};return d},
+ /* Update 5: село переїхало в центр великої карти */
+ 3:o=>{const d={...o},dx=53*16,dy=55*16;if(d.scene!=='house'&&d.p)d.p={x:d.p.x+dx,y:d.p.y+dy};d.bags=(d.bags||[]).map(b=>({...b,x:b.x+dx,y:b.y+dy}));return d}};
+const migrate=(d,v)=>{for(;v<SAVE_VERSION;v++)d=MIGRATIONS[v](d);return d};
+const num=(v,def,min=0,max=1e9)=>Number.isFinite(v)?Math.min(max,Math.max(min,v)):def;
+const counts=(src,base={})=>{const o={...base};for(const k in src||{})o[k]=num(src[k],o[k]||0);return o};
+function sanitize(d){const f=fresh(),o={...f,...d};
+ for(const k in f)if(typeof f[k]==='number')o[k]=num(d[k],f[k]);
+ o.lvl=Math.max(1,o.lvl);o.axe=Math.max(1,o.axe);o.pick=Math.max(1,o.pick);o.home=Math.min(2,o.home);
+ for(const k of['items','seeds','prof'])o[k]=counts(d[k],f[k]);for(const k of['stats','perks','chest','exp','gone','found','opened','relics'])o[k]=counts(d[k]);
+ /* до 6.0 вибір уміння міг загубитися: повертаємо невикористані */if(d.pts===undefined)o.pts=Math.max(0,Math.floor(o.lvl)-1-Object.values(o.perks).reduce((a,b)=>a+b,0));
+ o.plots=f.plots.map((_,i)=>{const c=d.plots&&d.plots[i];return c&&CROPS[c.k]?{k:c.k,g:num(c.g,0,0,1)}:null});
+ o.p=d.p&&Number.isFinite(d.p.x)&&Number.isFinite(d.p.y)?{x:d.p.x,y:d.p.y}:f.p;
+ o.seen=typeof d.seen==='string'&&/^[01]{1200}$/.test(d.seen)?d.seen:f.seen;o.scene=d.scene==='house'?'house':'world';if(!CROPS[o.seedType])o.seedType='potato';
+ o.bags=(Array.isArray(d.bags)?d.bags:[]).filter(b=>b&&Number.isFinite(b.x)&&Number.isFinite(b.y)).map(b=>({x:b.x,y:b.y,items:counts(b.items)}));
+ o.village={...f.village,...d.village};return o}
+const checksum=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return(h>>>0).toString(36)};
+const pack=state=>{const body=JSON.stringify(state);return JSON.stringify({v:SAVE_VERSION,at:Date.now(),sum:checksum(body),body})};
+function unpack(raw){const e=JSON.parse(raw);if(!e||typeof e.body!=='string'||checksum(e.body)!==e.sum)throw Error('пошкоджено');
+ if(e.v>SAVE_VERSION)throw Error('новіша версія');return{state:sanitize(migrate(JSON.parse(e.body),e.v)),at:e.at}}
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}};
+let saveLocked=false,saveNotice='',saveFailed=false;
+function save(){if(saveLocked)return false;const ok=store.set(KEY,pack(S));if(!ok&&!saveFailed){saveFailed=true;say('Не вдається зберегти гру! Зроби експорт у торбі.',8)}return ok}
+function backup(){if(saveLocked)return;const raw=pack(S),ok=k=>{const s=readSlot(k);return s&&!s.error};if(ok(BACKUPS[0])&&JSON.parse(store.get(BACKUPS[0])).body===JSON.parse(raw).body)return;
+ for(let i=BACKUPS.length-1;i>0;i--){if(ok(BACKUPS[i-1]))store.set(BACKUPS[i],store.get(BACKUPS[i-1]))}store.set(BACKUPS[0],raw)}
+const readSlot=k=>{const raw=store.get(k);if(!raw)return null;try{return unpack(raw)}catch(e){return{error:e.message,raw}}};
+function load(){const main=readSlot(KEY);
+ try{const raw=store.get(KEY);if(main&&!main.error&&JSON.parse(raw).v<SAVE_VERSION)store.set('popil-before-update',raw)}catch(e){}
+ if(main&&!main.error)return main.state;
+ if(main){store.set('popil-corrupt',main.raw);if(main.error==='новіша версія'){saveLocked=true;saveNotice='Збереження з новішої версії гри. Воно не змінюється.';return fresh()}}
+ for(const k of[...BACKUPS,SAFETY]){const b=readSlot(k);if(b&&!b.error){saveNotice='Збереження відновлено з резервної копії.';return b.state}}
+ /* старі ключі лишаються недоторканими як точка відкату */
+ for(const[k,v]of[['popil-v2',2],['popil-v1',1]]){try{const o=JSON.parse(store.get(k));if(o){saveNotice='Прогрес перенесено в новий формат.';return sanitize(migrate(o,v))}}catch(e){}}
+ if(main)saveNotice='Збереження пошкоджене. Його копію залишено.';return fresh()}
+const exportCode=()=>'POPIL.'+btoa(Array.from(new TextEncoder().encode(pack(S)),c=>String.fromCharCode(c)).join(''));
+function decodeCode(code){const t=code.replace(/\s+/g,'');if(!t.startsWith('POPIL.'))throw Error('це не код збереження');
+ return unpack(new TextDecoder().decode(Uint8Array.from(atob(t.slice(6)),c=>c.charCodeAt(0)))).state}
+let S=load();
