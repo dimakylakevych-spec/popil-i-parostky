@@ -2,14 +2,16 @@
 /* ---------- світ 160×120: регіони, стежки, озера, блоки ---------- */
 const OX=53,OY=55;
 const house={x:(24+OX)*T,y:(10+OY)*T},door={x:(27+OX)*T,y:(15+OY)*T},fire={x:(30+OX)*T+8,y:(18+OY)*T};
-const LAKES=[[13+OX,25+OY,5.5,3.6],[24,58,7,5],[98,22,5,3.5],[102,104,8,5]].map(([x,y,rx,ry])=>({x:x*T,y:y*T,rx:rx*T,ry:ry*T}));
+const LAKES=[[13+OX,25+OY,5.5,3.6],[24,58,7,5],[98,21,6,4,1],[102,104,8,5]].map(([x,y,rx,ry,ice])=>({x:x*T,y:y*T,rx:rx*T,ry:ry*T,ice}));
 const pond=LAKES[0];
 const lakeAt=(l,x,y)=>((x-l.x)/l.rx)**2+((y-l.y)/l.ry)**2+(hash(x>>3,y>>3)-.5)*.12<1;
-const inWater=(x,y)=>{for(const l of LAKES)if(Math.abs(x-l.x)<l.rx*1.2&&Math.abs(y-l.y)<l.ry*1.2&&lakeAt(l,x,y))return true;return false};
+const inWater=(x,y)=>{for(const l of LAKES)if(!l.ice&&Math.abs(x-l.x)<l.rx*1.2&&Math.abs(y-l.y)<l.ry*1.2&&lakeAt(l,x,y))return true;return false};
+/* замерзле озеро: по ньому ходять і ковзають */
+const ICE=LAKES.find(l=>l.ice),onIce=(x,y)=>Math.abs(x-ICE.x)<ICE.rx*1.2&&Math.abs(y-ICE.y)<ICE.ry*1.2&&lakeAt(ICE,x,y);
 const noise=(x,y,s)=>{const i=Math.floor(x/s),j=Math.floor(y/s),u=x/s-i,v=y/s-j,a=hash(i,j),b=hash(i+1,j),c=hash(i,j+1),d=hash(i+1,j+1),p=u*u*(3-2*u),q=v*v*(3-2*v);return a+(b-a)*p+(c-a)*q+(a-b-c+d)*p*q};
 const REGIONS={meadow:{n:'Луки',map:'#6fba50',g:['#63ae4a','#6fba50','#7fc655'],dot:['#4f9a42','#98d964']},forest:{n:'Темний ліс',map:'#2f6b45',g:['#2c6342','#347248','#3d804f'],dot:['#24523a','#5a9a58']},
- mountain:{n:'Гори',map:'#9d9584',g:['#8b8373','#989080','#a69e8d'],dot:['#6f685c','#bbb3a0']},ruins:{n:'Руїни',map:'#857d70',g:['#7a7266','#857d71','#928a7d'],dot:['#625b52','#a8a091']}};
-function regionAt(x,y){const w=(noise(x,y,90)-.5)*110;if(y+w<44*T)return'mountain';if(x+w<50*T)return'forest';if(x+w>110*T)return'ruins';return'meadow'}
+ mountain:{n:'Гори',map:'#9d9584',g:['#8b8373','#989080','#a69e8d'],dot:['#6f685c','#bbb3a0']},snow:{n:'Зимовий край',map:'#e4ebf4',g:['#cbd6e5','#dbe4ef','#eaf0f7'],dot:['#b6c4d9','#ffffff']},ruins:{n:'Руїни',map:'#857d70',g:['#7a7266','#857d71','#928a7d'],dot:['#625b52','#a8a091']}};
+function regionAt(x,y){const w=(noise(x,y,90)-.5)*110;if(y+w<26*T)return'snow';if(y+w<44*T)return'mountain';if(x+w<50*T)return'forest';if(x+w>110*T)return'ruins';return'meadow'}
 const TRAILS=[[[80,70],[80,75],[79,79],[80,84],[82,92],[86,98],[96,94]],[[80,75],[70,75],[60,72],[50,74],[38,70],[26,74],[14,68]],[[80,75],[86,73],[88,66],[84,56],[80,46],[82,34],[74,24],[78,12]],
  [[80,75],[92,76],[102,72],[114,74],[126,68],[140,70],[150,64]],[[75,75],[72,77],[71,80]],[[38,70],[34,56],[30,46],[40,34],[56,28],[66,30],[74,24]],[[126,68],[128,50],[116,34],[96,30],[82,34]],[[26,74],[28,80]],[[126,68],[124,80]]];
 const SEG=TRAILS.flatMap(t=>t.slice(1).map((b,i)=>[t[i][0]*T,t[i][1]*T+8,b[0]*T,b[1]*T+8]));
@@ -17,7 +19,7 @@ function pathDist(x,y,segs=SEG){let m=1e9;for(const[ax,ay,bx,by]of segs){const d
 const plots=[];for(let j=0;j<3;j++)for(let i=0;i<4;i++)plots.push({x:(21+OX+i)*T,y:(22+OY+j)*T});
 /* орієнтири, табори, скрині, таємниці */
 const POIS=[
- ['camp1','camp','Табір мандрівника',96,94],['camp2','camp','Мисливський табір',28,80],['camp3','camp','Табір гірників',66,30],['camp4','camp','Табір шукачів',124,80],
+ ['camp1','camp','Табір мандрівника',96,94],['camp2','camp','Мисливський табір',28,80],['camp3','camp','Табір гірників',66,30],['camp5','camp','Зимівник',80,12],['den','mark','Ведмежа печера',126,12],['camp4','camp','Табір шукачів',124,80],
  ['stones','mark','Кам’яне коло',64,100],['oak','mark','Прадавній дуб',20,46],['peak','mark','Вартовий камінь',104,14],['tower','mark','Стара радіовежа',146,48],
  ['c1','chest','Забута скриня',99,93,{wood:12,herb:3},{carrot:3}],['c2','chest','Скриня біля кола',61,103,{scrap:6,meal:2},{pumpkin:2}],
  ['c3','chest','Мисливська схованка',31,82,{hide:4,resin:3},{}],['c4','chest','Скриня під дубом',23,48,{resin:5,tonic:2},{pumpkin:2}],
@@ -41,23 +43,25 @@ const inZone=(x,y)=>x>=(18+OX)*T&&x<(35+OX)*T&&y>=(8+OY)*T&&y<(27+OY)*T;
 const CHUNK=256,CHUNK_MAX=20,chunks=new Map(),NX=Math.ceil(W*T/CHUNK),NY=Math.ceil(H*T/CHUNK);
 const rgb=h=>{const n=parseInt(h.slice(1),16);return(255<<24|(n&255)<<16|(n&0xff00)|n>>16)>>>0};
 const PAL=Object.fromEntries(Object.entries(REGIONS).map(([k,v])=>[k,{g:v.g.map(rgb),dot:v.dot.map(rgb)}]));
-const C=Object.fromEntries(Object.entries({path:'#dcb377',pe:'#b98d5a',pl:'#f2d59c',pd:'#c49a66',snow:'#d5dce6',snow2:'#e8edf3',water:'#4ba4c8',deep:'#3786b4',bank:'#8a6844',sand:'#e6cf8f'}).map(([k,v])=>[k,rgb(v)]));
+const C=Object.fromEntries(Object.entries({path:'#dcb377',pe:'#b98d5a',pl:'#f2d59c',pd:'#c49a66',snow:'#d5dce6',snow2:'#e8edf3',sp:'#c3ccd9',spe:'#a9b6c9',spl:'#d6dde7',ice:'#a9d6ea',ice2:'#c4e6f3',ice3:'#e6f6fb',iceE:'#8fb9d3',water:'#4ba4c8',deep:'#3786b4',bank:'#8a6844',sand:'#e6cf8f'}).map(([k,v])=>[k,rgb(v)]));
 /* генератор: блок малюється частинами по кілька мілісекунд */
 function*paintChunk(x0,y0,w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h),d=new Uint32Array(im.data.buffer);
  const segs=SEG.filter(([ax,ay,bx,by])=>Math.min(ax,bx)<x0+w+24&&Math.max(ax,bx)>x0-24&&Math.min(ay,by)<y0+h+24&&Math.max(ay,by)>y0-24),lakes=LAKES.filter(l=>l.x-l.rx*1.3<x0+w&&l.x+l.rx*1.3>x0&&l.y-l.ry*1.3<y0+h&&l.y+l.ry*1.3>y0);
- const wet=(a,b)=>lakes.some(l=>lakeAt(l,a,b));
+ const wet=(a,b)=>lakes.some(l=>!l.ice&&lakeAt(l,a,b));
  for(let py=0;py<h;py+=2){if(py&&py%32===0)yield;for(let px=0;px<w;px+=2){const wx=x0+px,wy=y0+py,reg=regionAt(wx,wy),P=PAL[reg],n=noise(wx,wy,46)*.7+noise(wx+99,wy,13)*.3,hs=hash(wx,wy);
   let col=P.g[n>.62?2:n>.4?1:0];if(hs>.93)col=P.dot[0];else if(hs<.04)col=P.dot[1];
-  if(reg==='mountain'&&wy+noise(wx,wy,34)*130<17*T)col=hs>.5?C.snow:C.snow2;
-  if(segs.length){const pd=pathDist(wx,wy,segs)+(noise(wx,wy,9)-.5)*9;if(pd<11)col=pd>8.5?C.pe:hs>.95?C.pl:hs<.06?C.pd:C.path}
-  if(lakes.length){if(wet(wx,wy))col=wet(wx,wy-7)?(wet(wx-9,wy)&&wet(wx+9,wy)&&wet(wx,wy+9)&&wet(wx,wy-16)?C.deep:C.water):C.bank;else if(wet(wx+3,wy)||wet(wx-3,wy)||wet(wx,wy+3)||wet(wx,wy-3))col=C.sand}
+  if(reg==='mountain'&&wy+noise(wx,wy,34)*130<33*T)col=hs>.5?C.snow:C.snow2;
+  if(segs.length){const pd=pathDist(wx,wy,segs)+(noise(wx,wy,9)-.5)*9;if(pd<11)col=reg==='snow'?(pd>8.5?C.spe:hs>.9?C.spl:C.sp):pd>8.5?C.pe:hs>.95?C.pl:hs<.06?C.pd:C.path}
+  if(lakes.some(l=>l.ice)&&lakeAt(ICE,wx,wy)){/* лід: край, прожилки, відблиски */const e=!lakeAt(ICE,wx-4,wy)||!lakeAt(ICE,wx+4,wy)||!lakeAt(ICE,wx,wy-4)||!lakeAt(ICE,wx,wy+4),q=noise(wx,wy,26),cr=Math.abs(noise(wx+40,wy,38)-.5)<.012;col=e?C.iceE:cr?C.ice3:(wx+wy)%46<5&&q>.5?C.ice3:q>.55?C.ice2:C.ice}
+  else if(lakes.length&&!lakes.every(l=>l.ice)){if(wet(wx,wy))col=wet(wx,wy-7)?(wet(wx-9,wy)&&wet(wx+9,wy)&&wet(wx,wy+9)&&wet(wx,wy-16)?C.deep:C.water):C.bank;else if(wet(wx+3,wy)||wet(wx-3,wy)||wet(wx,wy+3)||wet(wx,wy-3))col=C.sand}
   const i=py*w+px;d[i]=col;if(px+1<w)d[i+1]=col;if(py+1<h){d[i+w]=col;if(px+1<w)d[i+w+1]=col}}}
  yield;
  x.putImageData(im,0,0);x.translate(-x0,-y0);
  const r=(col,a,b,cw=1,ch=1)=>{x.fillStyle=col;x.fillRect(a,b,cw,ch)};
- for(let gy=y0;gy<y0+h;gy+=16)for(let gx=x0;gx<x0+w;gx+=16){const k=hash(gx+7,gy+3),a=gx+(hash(gx,gy+1)*10|0),b=gy+(hash(gx+1,gy)*10|0),reg=regionAt(a,b);if(k>.55||pathDist(a,b,segs)<14||inWater(a,b)||inWater(a,b+6))continue;
+ for(let gy=y0;gy<y0+h;gy+=16)for(let gx=x0;gx<x0+w;gx+=16){const k=hash(gx+7,gy+3),a=gx+(hash(gx,gy+1)*10|0),b=gy+(hash(gx+1,gy)*10|0),reg=regionAt(a,b);if(k>.55||pathDist(a,b,segs)<14||inWater(a,b)||inWater(a,b+6)||onIce(a,b)||onIce(a,b+6))continue;
   if(reg==='meadow'){if(k<.3){r('#3f8f42',a,b,1,3);r('#3f8f42',a+2,b-1,1,4);r('#a8e66c',a+2,b-1)}else if(k<.4){r('#3d8a44',a,b+1,5,2);r('#86d060',a,b,2,2);r('#86d060',a+3,b,2,2)}else{r('#fff8e8',a,b+1,3,1);r('#fff8e8',a+1,b,1,3);r('#ffb02e',a+1,b+1)}}
   else if(reg==='forest'){if(k<.4){const l=['#8a9a3c','#b9873a','#5f7a38'][k*30%3|0];r(l,a,b,2,1);r(l,a+1,b+1,2,1)}else if(k<.47){r('#cfd8c8',a+1,b+2,2,3);r('#5fc9b0',a-1,b,6,2);r('#aef0dc',a+1,b-1,2,1)}else{r('#24523a',a,b,1,4);r('#24523a',a+3,b+1,1,3)}}
+  else if(reg==='snow'){if(k<.25){r('#ffffff',a,b,8,2);r('#b4c3d9',a+1,b+2,9,1);r('#f6f9fd',a+2,b-1,4,1)}else if(k<.33){r('#8a9a8c',a,b,1,4);r('#8a9a8c',a+2,b-1,1,5);r('#ffffff',a+2,b-1)}else{r('#c3cfe0',a,b,3,1);r('#ffffff',a+1,b-1,2,1)}}
   else if(reg==='mountain'){if(k<.3){r('#6d665e',a,b,6,1);r('#6d665e',a+5,b+1,1,4)}else{r('#bdb6a6',a,b,3,2);r('#6f685c',a,b+2,3,1)}}
   else{if(k<.25){r('#5f5850',a,b,9,7);r('#9a9285',a,b,9,6);r('#aaa294',a+1,b+1,6,1)}else if(k<.4){r('#5a7a46',a,b,1,3);r('#5a7a46',a+2,b+1,1,2)}else{r('#5f5850',a,b,5,1);r('#5f5850',a+4,b+1,1,3)}}}
  r('#8a6844',plots[0].x-4,plots[0].y-4,72,56);return c}
@@ -79,21 +83,23 @@ function pickKind(reg,x,y,roll){const d=noise(x,y,110),take=list=>{let a=0;for(c
  const nearHome=Math.hypot(x-door.x,y-door.y)<26*T;
  if(reg==='meadow')return take([['tree',d>.62?.5:nearHome?.14:.05,v<.6?0:v<.8?1:3],['bush',.03],['rock',nearHome?.04:.02],['herb',.03],['scrap',.008]]);
  if(reg==='forest')return take([['tree',d>.4?.66:.3,v<.75?4:2],['resin',.06],['herb',.03],['bush',.02]]);
- if(reg==='mountain')return take([['rock',d>.5?.28:.09],['copper',.05],['iron',.045],['coal',.055],['tree',y<17*T?.05:.09,y<17*T?6:3]]);
+ if(reg==='snow')return take([['tree',d>.5?.26:.1,v<.8?6:5],['rock',.07,1],['crystal',.022],['iron',.025],['coal',.035]]);
+ if(reg==='mountain')return take([['rock',d>.5?.28:.09],['copper',.05],['iron',.045],['coal',.055],['tree',.09,3]]);
  return take([['scrap',.07],['wreck',.05],['crate',.015],['crystal',.028],['rock',.04],['tree',.07,5]])}
 function objects(i,j){const key=i+','+j;let o=objCache.get(key);if(o){objCache.delete(key);objCache.set(key,o);return o}
  o={nodes:[],deco:[]};const n=CHUNK/CELL;
  for(let cj=j*n;cj<(j+1)*n;cj++)for(let ci=i*n;ci<(i+1)*n;ci++){
   const x=ci*CELL+2+(hash(ci,cj+11)*12|0),y=cj*CELL+6+(hash(ci+13,cj)*12|0);if(x<6||y<30||x>W*T-22||y>H*T-20)continue;
-  const fx=x+8,fy=y+12;if(inZone(fx,fy)||pathDist(fx,fy)<18||inWater(fx,y+16)||inWater(fx,y-4)||solids.some(b=>x+18>b.x&&x<b.x+b.w+4&&y+18>b.y-22&&y<b.y+b.h+8)||POIS.some(p=>Math.abs(p.x-fx)<40&&Math.abs(p.y-fy)<36))continue;
+  const fx=x+8,fy=y+12;if(inZone(fx,fy)||pathDist(fx,fy)<18||inWater(fx,y+16)||inWater(fx,y-4)||onIce(fx,fy)||onIce(fx,fy+10)||onIce(fx,fy-10)||solids.some(b=>x+18>b.x&&x<b.x+b.w+4&&y+18>b.y-22&&y<b.y+b.h+8)||POIS.some(p=>Math.abs(p.x-fx)<40&&Math.abs(p.y-fy)<36))continue;
   const reg=regionAt(fx,fy),k=pickKind(reg,x,y,hash(ci+101,cj+57));
   if(k)o.nodes.push(new WorldNode(ci+'.'+cj,k[0],x,y,k[1]||0));
-  else{const q=hash(ci+3,cj+29);if(q<.6){const h2=hash(ci,cj+71);o.deco.push({x,y:y+6,p:q*9,img:reg==='meadow'?(q<.14?flower[h2*3|0]:tuft[h2<.08?1:0]):reg==='forest'?(q<.4?fern:tuft[0]):pebble})}}}
+  else{const q=hash(ci+3,cj+29);if(q<.6){const h2=hash(ci,cj+71);o.deco.push({x,y:y+6,p:q*9,img:reg==='meadow'?(q<.14?flower[h2*3|0]:tuft[h2<.08?1:0]):reg==='forest'?(q<.4?fern:tuft[0]):reg==='snow'?frostTuft:pebble})}}}
  objCache.set(key,o);if(objCache.size>OBJ_MAX)objCache.delete(objCache.keys().next().value);return o}
 function inArea(x0,y0,x1,y1){const out={nodes:[],deco:[]};for(let j=Math.max(0,y0/CHUNK|0);j<=Math.min(NY-1,y1/CHUNK|0);j++)for(let i=Math.max(0,x0/CHUNK|0);i<=Math.min(NX-1,x1/CHUNK|0);i++){const o=objects(i,j);out.nodes.push(...o.nodes);out.deco.push(...o.deco)}return out}
 function near(x,y,r){const out=[];for(let j=Math.max(0,(y-r-24)/CHUNK|0);j<=Math.min(NY-1,(y+r)/CHUNK|0);j++)for(let i=Math.max(0,(x-r-24)/CHUNK|0);i<=Math.min(NX-1,(x+r)/CHUNK|0);i++)for(const n of objects(i,j).nodes)if(Math.abs(n.x-x)<=r&&Math.abs(n.y-y)<=r)out.push(n);return out}
 const findNode=(k,from=door)=>{const all=[];for(let j=0;j<NY;j++)for(let i=0;i<NX;i++)for(const n of objects(i,j).nodes)if(n.k===k&&!n.back)all.push(n);return all.sort((a,b)=>Math.hypot(a.x-from.x,a.y-from.y)-Math.hypot(b.x-from.x,b.y-from.y))[0]};
 const fern=make(14,10,r=>{for(const[dx,dy]of[[-5,2],[-3,-1],[0,-3],[3,-1],[5,2]])for(let i=0;i<=4;i++){const x=7+Math.round(dx*i/4),y=8+Math.round((dy-4)*i/4);r('#2f7a46',x,y,2,1);if(i>1)r('#52a35a',x,y-1)}},true);
+const frostTuft=make(12,9,r=>{for(const[x,y,h]of[[2,3,5],[4,1,7],[7,2,6],[9,4,4]]){r('#8fa3a8',x,y,1,h);r('#ffffff',x,y,1,2)}r('#eef4fa',1,7,10,2)});
 const pebble=make(10,7,(r,e)=>{e('#8c8aa3',4,4,3,2);e('#b4b2c6',3,3,1.5,1);e('#76748c',8,5,1.5,1.2)},true);
 const vignette=document.createElement('canvas');
 function ruinArt(b){return make(b.w+4,b.h+24,r=>{const w=b.w,h=b.h+22;r('#8b7d86',2,8,w,h-8);

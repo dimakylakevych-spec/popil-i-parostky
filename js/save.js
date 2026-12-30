@@ -1,7 +1,7 @@
 'use strict';
 /* ---------- збереження: версії, міграції, резервні копії, експорт ---------- */
 const KEY='popil-save',BACKUPS=['popil-bak1','popil-bak2','popil-bak3'],SAFETY='popil-safety';
-const fresh=()=>({p:{x:door.x-9,y:door.y+12},scene:'world',hp:100,food:80,warm:100,t:0,day:1,fuel:80,lvl:1,xp:0,attr:{str:0,end:0,agi:0,vit:0,luck:0},pts:0,eq:{weapon:'',armor:'',boots:'',pack:''},whet:0,fishN:0,wind:0,home:0,axe:1,pick:1,...Object.fromEntries(Object.keys(GEAR).map(k=>[k,0])),quest:0,stats:{},seedType:'potato',seeds:{potato:4,carrot:0,pumpkin:0},items:Object.fromEntries(ITEMS.map(k=>[k,k==='berry'?3:0])),chest:{},plots:Array(12).fill(null),
+const fresh=()=>({p:{x:door.x-9,y:door.y+12},scene:'world',hp:100,food:80,warm:100,t:0,day:1,fuel:80,lvl:1,xp:0,attr:{str:0,end:0,agi:0,vit:0,luck:0},pts:0,eq:{weapon:'',armor:'',coat:'',head:'',boots:'',pack:''},tea:0,kf:null,bearDay:0,whet:0,fishN:0,wind:0,home:0,axe:1,pick:1,...Object.fromEntries(Object.keys(GEAR).map(k=>[k,0])),quest:0,stats:{},seedType:'potato',seeds:{potato:4,carrot:0,pumpkin:0},items:Object.fromEntries(ITEMS.map(k=>[k,k==='berry'?3:0])),chest:{},plots:Array(12).fill(null),
  exp:{},bags:[],played:0,gone:{},seen:'0'.repeat(1200),found:{},opened:{},relics:{},prof:Object.fromEntries(Object.keys(PROFESSIONS).map(k=>[k,0])),village:{territory:['home'],buildings:{}}});
 const MIGRATIONS={
  1:o=>{const d={items:{},day:o.day||1,home:o.home||0,spear:o.spear||0,coat:o.coat||0};for(const k of['wood','stone','scrap','potato'])d.items[k]=o[k]||0;return d},
@@ -11,7 +11,9 @@ const MIGRATIONS={
  3:o=>{const d={...o},dx=53*16,dy=55*16;if(d.scene!=='house'&&d.p)d.p={x:d.p.x+dx,y:d.p.y+dy};d.bags=(d.bags||[]).map(b=>({...b,x:b.x+dx,y:b.y+dy}));return d},
  /* 6.2: вміння стають очками атрибутів, спорядження отримує слоти, матеріали їдуть у скриню, бо торба тепер має межу */
  4:o=>{const d={...o,eq:{},items:{...o.items},chest:{...o.chest}};delete d.perks;delete d.pts;if(d.temper)d.blade=1;for(const s in BEST)d.eq[s]=BEST[s].find(k=>d[k])||'';
-  for(const k of MATS){d.chest[k]=(d.chest[k]||0)+(d.items[k]||0);d.items[k]=0}d.exp={};return d}};
+  for(const k of MATS){d.chest[k]=(d.chest[k]||0)+(d.items[k]||0);d.items[k]=0}d.exp={};return d},
+ /* 6.4: куртка тепер у слоті */
+ 5:o=>({...o,eq:{...o.eq,coat:o.eq&&o.eq.coat||(o.coat?'coat':'')}})};
 const migrate=(d,v)=>{for(;v<SAVE_VERSION;v++)d=MIGRATIONS[v](d);return d};
 const num=(v,def,min=0,max=1e9)=>Number.isFinite(v)?Math.min(max,Math.max(min,v)):def;
 const counts=(src,base={})=>{const o={...base};for(const k in src||{})o[k]=num(src[k],o[k]||0);return o};
@@ -22,6 +24,7 @@ function sanitize(d){const f=fresh(),o={...f,...d};
  /* очки завжди виводимо з рівня: загубити їх неможливо */
  let left=Math.min(ATTR_MAX*5,Math.floor(o.lvl)-1);o.attr={};for(const k in ATTRS){o.attr[k]=Math.min(left,Math.floor(num(d.attr&&d.attr[k],0,0,ATTR_MAX)));left-=o.attr[k]}o.pts=left;
  o.eq={};for(const s in SLOTS){const k=d.eq&&d.eq[s];o.eq[s]=GEAR[k]&&GEAR[k].slot===s&&o[k]?k:''}
+ o.kf=d.kf&&['x','y','t'].every(k=>Number.isFinite(d.kf[k]))?{x:d.kf.x,y:d.kf.y,t:num(d.kf.t,0,0,COLD.fireTime)}:null;
  o.plots=f.plots.map((_,i)=>{const c=d.plots&&d.plots[i];return c&&CROPS[c.k]?{k:c.k,g:num(c.g,0,0,1)}:null});
  o.p=d.p&&Number.isFinite(d.p.x)&&Number.isFinite(d.p.y)?{x:d.p.x,y:d.p.y}:f.p;
  o.seen=typeof d.seen==='string'&&/^[01]{1200}$/.test(d.seen)?d.seen:f.seen;o.scene=d.scene==='house'?'house':'world';if(!CROPS[o.seedType])o.seedType='potato';
@@ -39,7 +42,7 @@ function backup(){if(saveLocked)return;const raw=pack(S),ok=k=>{const s=readSlot
 const readSlot=k=>{const raw=store.get(k);if(!raw)return null;try{return unpack(raw)}catch(e){return{error:e.message,raw}}};
 function load(){const main=readSlot(KEY);
  try{const raw=store.get(KEY);if(main&&!main.error&&JSON.parse(raw).v<SAVE_VERSION)store.set('popil-before-update',raw)}catch(e){}
- if(main&&!main.error){if(JSON.parse(store.get(KEY)).v<SAVE_VERSION)saveNotice='Оновлення 6.2: уміння стали очками атрибутів, а матеріали чекають у скрині вдома.';return main.state}
+ if(main&&!main.error){const v=JSON.parse(store.get(KEY)).v;if(v<5)saveNotice='Оновлення: уміння стали очками атрибутів, а матеріали чекають у скрині вдома.';else if(v<6)saveNotice='Оновлення 6.4: на півночі, за горами, настала зима. Вдягнися тепло!';return main.state}
  if(main){store.set('popil-corrupt',main.raw);if(main.error==='новіша версія'){saveLocked=true;saveNotice='Збереження з новішої версії гри. Воно не змінюється.';return fresh()}}
  for(const k of[...BACKUPS,SAFETY]){const b=readSlot(k);if(b&&!b.error){saveNotice='Збереження відновлено з резервної копії.';return b.state}}
  /* старі ключі лишаються недоторканими як точка відкату */

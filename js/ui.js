@@ -10,10 +10,10 @@ $('stats').innerHTML='<div id="lvl"><span></span></div><div><div class="bar hp">
 function skyTint(hex){let c=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));const mix=(o,a)=>c=c.map((v,i)=>v+(o[i]-v)*a),k=duskK();if(k>0&&k<1)mix([255,120,50],.22*Math.sin(k*Math.PI));if(k)mix([22,20,74],.6*k);return'#'+c.map(v=>Math.round(v/4)*4).map(v=>Math.min(255,v).toString(16).padStart(2,'0')).join('')}
 function hud(){const bars=$('stats').querySelectorAll('.bar b'),icons=$('needs').querySelectorAll('img'),w=v=>clamp(v,0,100)+'%';
  bars[0].style.width=w(S.hp/maxHp()*100);bars[1].style.width=w(stam/maxStam()*100);bars[2].style.width=w(S.food);bars[3].style.width=w(S.warm);
- icons[0].classList.toggle('low',S.food<25);icons[1].classList.toggle('low',S.warm<25);
+ icons[0].classList.toggle('low',S.food<25);icons[1].classList.toggle('low',S.warm<35);
  $('stats').querySelector('em').textContent=Math.ceil(Math.max(0,S.hp))+'/'+maxHp();
  $('lvl').style.background='conic-gradient(var(--gold) '+(S.xp/(30+S.lvl*25)*360)+'deg,#0d0a12 0)';$('lvl').firstElementChild.textContent=S.lvl;
- $('day').textContent=(indoors()?'Дім':REGIONS[regionAt(S.p.x+9,S.p.y+16)].n)+' · День '+S.day+' '+(night()?'☾':'☀');
+ $('day').textContent=(indoors()?'Дім':REGIONS[regionAt(S.p.x+9,S.p.y+16)].n)+' · День '+S.day+' '+(storm>0?'❄':night()?'☾':'☀');
  /* показуємо лише те, що щойно змінилося, щоб не закривати поле */
  const cur=MATS.map(k=>S.items[k]);if(invSeen)MATS.forEach((k,i)=>{if(cur[i]!==invSeen[i])invAt[k]=clock});invSeen=cur;
  const mats=MATS.filter(k=>clock-invAt[k]<5),k=mats.map(k=>k+S.items[k]).join();
@@ -28,7 +28,7 @@ function hud(){const bars=$('stats').querySelectorAll('.bar b'),icons=$('needs')
  if(t){lb=t.label;ic=t.type==='foe'?'sword':t.type==='enter'||t.type==='door'?'door':t.type==='fire'||t.type==='stove'?'flame':t.type==='cast'||t.type==='fish'?'rod':t.type==='bench'?'hammer':t.type==='chest'?'bag':t.type==='bed'?'bed':t.type==='poi'?(t.o.kind==='camp'?'flame':'bag'):t.type==='plot'?'sprout':t.type==='node'?(t.o.k==='tree'?'axe':t.o.k==='rock'||ORE[t.o.k]?'pick':'hand'):'hand';
   lb=lb.replace('Садити: ','Садити ').replace('Добути ','').replace(' у вогонь',' в огонь').replace('Увійти в хату','У хату').replace('Закинути вудку','Вудка').replace('Потрібна вудка','Без вудки')}
  a.lastElementChild.textContent=lb;setIcon(a,ic);a.classList.toggle('off',!t);
- const food=autoFood();const e=$('eat');e.hidden=!((S.food<60||lowHp())&&food);if(food){const img=e.firstElementChild;if(img.src!==iconURL[food])img.src=iconURL[food];e.lastElementChild.textContent=food==='bandage'||food==='tonic'?'Лікувати':'Їсти'}
+ const food=autoFood();const e=$('eat');e.hidden=!((S.food<60||lowHp()||tooCold())&&food);if(food){const img=e.firstElementChild;if(img.src!==iconURL[food])img.src=iconURL[food];e.lastElementChild.textContent=food==='bandage'||food==='tonic'?'Лікувати':food==='tea'||tooCold()&&!lowHp()?'Грітися':'Їсти'}
  $('roll').lastElementChild.style.height=clamp(rollCd/cdMax()*100,0,100)+'%'}
 let last=0;
 function frame(ms){const dt=Math.min(.05,(ms-last)/1000);last=ms;
