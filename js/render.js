@@ -17,7 +17,7 @@ function slashArt(dir,i,wp){const key=[dir,i,wp.reach,wp.arc,wp.ic[0]].join();le
   const full=wp.arc===-1,span=full?TAU:3.9,from=ang-span/2,head=from+span*Math.min(1,u*1.35),len=(full?3.4:2.5)*Math.sin(Math.min(1,u*1.1)*Math.PI*.86+.25);
   for(let a=0;a<len;a+=.02){const q=1-a/len,b=head-a;if(b<from)break;const w=Math.sin(Math.min(1,q*1.15)*Math.PI*.55)*8*q;for(let o=0;o<w;o+=.8){if(q<.35&&(Math.floor(a*11)+(o|0))%2)continue;p(b,R_-o,1,o<1.6?C[0]:o<w*.6?C[1]:C[2])}}});slashC.set(key,c);return c}
 function drawDash(x,y){const d=dashHit;if(!d)return;const u=clamp(1-d.t/DASH_T,0,.999),wp=d.wp,im=slashArt(((Math.round(d.a/TAU*16)%16)+16)%16,u*SLASH_N|0,wp),z=roll>0?rollAt(clamp((rollK()-.12)/.72,0,1)).z*.5:0,cx=x+9,cy=y+13-z;img(im,cx-im.width/2,cy-im.height/2);
- const thrust=wp.arc>.5,a=thrust?d.a:d.a+((wp.arc===-1?TAU:3.9)*(Math.min(1,u*1.35)-.5));g.save();g.translate(snap(cx),snap(cy));g.rotate(a+Math.PI/4);const o=thrust?Math.sin(u*Math.PI)*7:5;g.drawImage(ui[wp.ic],o*.7,-14-o*.7);g.restore()}
+ const thrust=wp.arc>.5,a=thrust?d.a:d.a+((wp.arc===-1?TAU:3.9)*(Math.min(1,u*1.35)-.5));held(wp.ic,cx,cy,a,thrust?6+Math.sin(u*Math.PI)*9:6)}
 /* перекид: замах тілом, сальто по дузі, приземлення й випрямлення. За героєм лишаються напівпрозорі сліди й біла дуга */
 const RD=()=>face.y>0?0:face.y<0?1:2;
 function rollAt(q){return{i:clamp(q*ROLL_N|0,0,ROLL_N-1),z:Math.sin(q*Math.PI)*15}}
@@ -28,8 +28,7 @@ function drawRoll(set,x,y){const k=roll>0?rollK():1,d=RD(),air=k>=.12&&k<.84,q=c
  for(const b of[3,2,1]){const p=q-b*.1;if(p<0)continue;const o=rollAt(p);g.globalAlpha=.34-b*.08;at(set.ghost[d][o.i],x+9-rollV.x*b*6.5,y+11-o.z-rollV.y*b*6.5)}
  g.globalAlpha=.85;at(WHIRL[d][i],x+9,y+11-z);g.globalAlpha=1;at(set.roll[d][i],x+9,y+11-z)}
 function drawHero(){const set=heroSet(),x=S.p.x,y=S.p.y,fr=moving?Math.floor(walk)%4:0,idle=!moving&&Math.sin(clock*3)>.6?1:0;
- const tool=()=>{if(swing<=0||!tk)return;const k=1-swing/.26,ease=1-(1-k)**3,base=Math.atan2(face.y,face.x),a=base-1.7+ease*3;g.save();g.translate(Math.round(x+9),Math.round(y+13));
-  g.lineWidth=4;g.strokeStyle='rgba(255,246,216,'+(.55*(1-k))+')';g.beginPath();g.arc(0,0,16,Math.max(base-1.7,a-1.6),a);g.stroke();g.rotate(a+Math.PI/4);g.drawImage(ui[tk],2,-14);g.restore()};
+ const tool=()=>{if(swing<=0||!tk)return;const k=1-swing/.26,ease=1-(1-k)**3,base=Math.atan2(face.y,face.x),a=base-1.7+ease*3,cx=x+9,cy=y+13,im=swipeArt(((Math.round(base/TAU*16)%16)+16)%16,Math.min(SWIPE_N-1,k*SWIPE_N|0));g.globalAlpha=.8*(1-k*.6);img(im,cx-21,cy-21);g.globalAlpha=1;held(tk,cx,cy,a,3)};
  const lunge=swing>0?Math.round(Math.sin((1-swing/.26)*Math.PI)*3):0;
  if(face.y<0)tool();
  if(hurt>0&&Math.floor(clock*20)%2)g.globalAlpha=.35;
@@ -74,7 +73,7 @@ function drawWorld(cw,ch,jx,jy){const C_=cine?cineCam():S.p,/* камера зс
   for(const b of S.bags)list.push([b.y+6,()=>{shadow(b.x,b.y+5,8,3);img(ui.bag,b.x-7,b.y-8+Math.round(Math.sin(clock*4)));if(Math.sin(clock*5)>.5){R('#fff',b.x+5,b.y-11,1,5);R('#fff',b.x+3,b.y-9,5,1)}}]);
   list.push([S.p.y+20,drawHero]);
   list.sort((a,b)=>a[0]-b[0]).forEach(o=>o[1]());
-  if(fishing){const m=center();g.strokeStyle='#fff';g.lineWidth=1;g.beginPath();g.moveTo(m.x,m.y-6);g.lineTo(fishing.x,fishing.y);g.stroke();R('#ef5d60',fishing.x-2,fishing.y-2+Math.sin(clock*5),4,4);if(fishing.bite>0){R('#171320',m.x-4,m.y-36,8,16);R('#ffc24d',m.x-2,m.y-34,4,8);R('#ffc24d',m.x-2,m.y-24,4,3)}}
+  if(fishing){const m=center();pxLine(m.x,m.y-6,fishing.x,fishing.y,1,'#fff');R('#ef5d60',fishing.x-2,fishing.y-2+Math.sin(clock*5),4,4);if(fishing.bite>0){R('#171320',m.x-4,m.y-36,8,16);R('#ffc24d',m.x-2,m.y-34,4,8);R('#ffc24d',m.x-2,m.y-24,4,3)}}
   const snowy=inSnow(),reg_=regionAt(S.p.x+9,S.p.y+16),dayK=1-clamp((S.t-DAY+35)/35,0,1);if(!snowy)ambient(reg_,cx,cy,cw,ch,!night());
   drawFog(cx,cy,cw,ch);drawFx();resetView();
   if(!vigC||vigC.width!==cw||vigC.height!==ch)vigC=edgeMask(cw,ch,Math.min(cw,ch)*.45,Math.hypot(cw,ch)*.58,'#10183a',.5);g.drawImage(vigC,0,0);drawMood(reg_,cw,ch);if(dayK>0){if(!snowy)drawClouds(cx,cy,cw,ch,dayK);if(reg_==='forest'&&!lowFx){g.globalCompositeOperation='lighter';g.globalAlpha=dayK*(.13+.04*Math.sin(clock*.6));for(let i=0;i<2;i++)g.drawImage(shaftsOf(ch),Math.round((((i*300-cx*.6)%600)+600)%600-240),0);g.globalAlpha=1;g.globalCompositeOperation='source-over'}}

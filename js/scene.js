@@ -37,7 +37,7 @@ function sceneTick(dt){discTick();if(indoors()){felled=[];drops=[];return}for(co
  for(const d of drops){d.t+=dt;if(d.t<0)continue;const m=center(),k=d.t<.38?0:Math.min(1,(d.t-.38)/.26);if(!k){d.x+=d.vx*dt;d.y+=d.vy*dt;d.vy+=420*dt;if(d.y>d.gy){d.y=d.gy;d.vy*=-.45;d.vx*=.6}}else{if(!d.sx){d.sx=d.x;d.sy=d.y}const e=k*k;d.x=d.sx+(m.x-d.sx)*e;d.y=d.sy+(m.y-4-d.sy)*e-Math.sin(k*Math.PI)*8;if(k>=1){d.end=true;sfx('pick')}}}
  drops=drops.filter(d=>!d.end)}
 function popDrops(k,n,x,y){const m=center();if(indoors()||dist(x,y,m.x,m.y)<12||drops.length>14)return false;for(let i=0;i<Math.min(n,lowFx?2:4);i++)drops.push({k,x,y,gy:y+10+Math.random()*6,vx:(Math.random()-.5)*70,vy:-90-Math.random()*40,t:-i*.05});return true}
-function drawFelled(list){for(const f of felled)list.push([f.y,()=>{const a=Math.min(1.5,f.a)*f.d;g.save();g.globalAlpha=f.done!==undefined?Math.max(0,f.done/.35):1;g.translate(Math.round(f.x),Math.round(f.y));g.rotate(a);g.drawImage(f.t.trunk,-TX,-TY);g.drawImage(f.t.crown,-TX,-TY);g.restore()}]);
+function drawFelled(list){for(const f of felled)list.push([f.y,()=>{const im=fallArt(f.t,f.d,Math.round(Math.min(1,f.a/1.5)*FALL_N));g.globalAlpha=f.done!==undefined?Math.max(0,f.done/.35):1;g.drawImage(im,Math.round(f.x)-64,Math.round(f.y)-64);g.globalAlpha=1}]);
  for(const d of drops)if(d.t>=0)list.push([1e8,()=>{if(!d.sx)shadow(d.x,d.gy+4,4,1.5);img(icon[d.k],d.x-7,d.y-7)}])}
 
 /* ---------- каміння: мох на луках, три форми через віддзеркалення ---------- */

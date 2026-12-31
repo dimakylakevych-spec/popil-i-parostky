@@ -159,13 +159,13 @@ function updateShots(dt,m){slowT-=dt;for(const d of deads)d.t-=dt;deads=deads.fi
 /* попередження про атаки: лінія ривка, коло удару, кільце, промінь, тінь каменя */
 function foeTelegraphs(list){const pulse=Math.sin(clock*20)>0?.55:.3;
  for(const f of foes){const M=MOVES[f.mode];
-  if(f.st==='windup'&&M.line){const L=f.shown=rayLen(f,f.dx,f.dy,M.line);list.push([0,()=>{g.strokeStyle='rgba(255,70,60,'+pulse+')';g.lineWidth=M.w*(f.big?1:.7);g.beginPath();g.moveTo(f.x,f.y+4);g.lineTo(f.x+f.dx*L,f.y+4+f.dy*L);g.stroke()}])}
-  if(f.st==='windup'&&M.r)list.push([0,()=>{const k=1-clamp(f.tm/M.t,0,1);g.fillStyle='rgba(255,70,60,'+pulse*.45+')';g.strokeStyle='rgba(255,70,60,.8)';g.lineWidth=1;g.beginPath();g.arc(f.x,f.y+4,M.r,0,TAU);g.stroke();g.beginPath();g.arc(f.x,f.y+4,M.r*k,0,TAU);g.fill()}]);
-  if(f.mode==='stomp'&&f.st==='windup')list.push([0,()=>{g.strokeStyle='#ff5040';g.lineWidth=1;g.setLineDash([4,3]);g.beginPath();g.arc(f.x,f.y+4,88,0,TAU);g.stroke();g.setLineDash([])}]);
-  if(f.mode==='stomp'&&f.st==='lunge')list.push([1,()=>{g.strokeStyle=f.kind==='igolem'?'#aef0ff':'#ffd9a0';g.lineWidth=6;g.beginPath();g.arc(f.x,f.y+4,f.ring,0,TAU);g.stroke()}]);
-  if(f.mode==='beam'&&(f.st==='windup'||f.beam>0))list.push([1e9,()=>{g.strokeStyle=f.beam>0?'#fff':'rgba(255,60,60,'+(.35+(.95-f.tm)*.5)+')';g.lineWidth=f.beam>0?7:1;g.beginPath();g.moveTo(f.x,f.y-2);g.lineTo(f.x+f.dx*f.len,f.y-2+f.dy*f.len);g.stroke()}])}
- for(const q of falls)if(q.wait<=0){const k=1-q.t/.85;list.push([0,()=>{g.fillStyle='rgba(40,20,40,'+(.25+.35*k)+')';g.beginPath();g.ellipse(q.x,q.y+3,20*(.4+.6*k),13*(.4+.6*k),0,0,TAU);g.fill();g.strokeStyle='rgba(255,70,60,.8)';g.lineWidth=1;g.beginPath();g.arc(q.x,q.y+2,20,0,TAU);g.stroke()}]);list.push([1e9,()=>img(rock,q.x-11,q.y-14-150*(1-k)**1.5)])}
- for(const d of deads)list.push([d.y+7,()=>{const k=d.t/.6,w=d.img.width,h=Math.max(3,Math.round(d.img.height*(.35+.65*k)));g.save();g.globalAlpha=Math.min(1,k*1.6);g.translate(Math.round(d.x),Math.round(d.y+d.img.height*.35));if(d.flip)g.scale(-1,1);g.drawImage(d.img,-w/2|0,-h,w,h);g.restore()}]);
+  if(f.st==='windup'&&M.line){const L=f.shown=rayLen(f,f.dx,f.dy,M.line);list.push([0,()=>{pxLine(f.x,f.y+4,f.x+f.dx*L,f.y+4+f.dy*L,M.w*(f.big?1:.7),'rgba(255,70,60,'+pulse+')')}])}
+  if(f.st==='windup'&&M.r)list.push([0,()=>{const k=1-clamp(f.tm/M.t,0,1);if(k>.02)pxDisc(f.x,f.y+4,M.r*k,M.r*k,'rgba(255,70,60,'+pulse*.45+')');pxRing(f.x,f.y+4,M.r,1,'rgba(255,70,60,.8)')}]);
+  if(f.mode==='stomp'&&f.st==='windup')list.push([0,()=>{pxRing(f.x,f.y+4,88,1,'#ff5040',true)}]);
+  if(f.mode==='stomp'&&f.st==='lunge')list.push([1,()=>{pxRing(f.x,f.y+4,f.ring+3,6,f.kind==='igolem'?'#aef0ff':'#ffd9a0')}]);
+  if(f.mode==='beam'&&(f.st==='windup'||f.beam>0))list.push([1e9,()=>{pxLine(f.x,f.y-2,f.x+f.dx*f.len,f.y-2+f.dy*f.len,f.beam>0?7:1,f.beam>0?'#fff':'rgba(255,60,60,'+(.35+(.95-f.tm)*.5).toFixed(2)+')')}])}
+ for(const q of falls)if(q.wait<=0){const k=1-q.t/.85;list.push([0,()=>{pxDisc(q.x,q.y+3,20*(.4+.6*k),13*(.4+.6*k),'rgba(40,20,40,'+(.25+.35*k)+')');pxRing(q.x,q.y+2,20,1,'rgba(255,70,60,.8)')}]);list.push([1e9,()=>img(rock,q.x-11,q.y-14-150*(1-k)**1.5)])}
+ for(const d of deads)list.push([d.y+7,()=>{const k=d.t/.6,w=d.img.width,h=Math.max(3,Math.round(d.img.height*(.35+.65*k)));g.save();g.globalAlpha=Math.min(1,k*1.6);g.translate(Math.round(d.x),Math.round(d.y+d.img.height*.35));if(d.flip)g.scale(-1,1);g.drawImage(sagArt(d.img,h),-w/2|0,-h);g.restore()}]);
  for(const s of shots)list.push([1e9,()=>{R('#eef3ff',s.x-3,s.y-1,7,3);R('#eef3ff',s.x-1,s.y-3,3,7);R('#b8c4e0',s.x-1,s.y-1,3,3)}])}
 function drawFoe(f){const sp=foeFrame(f),w=sp.width,h=sp.height,left=f.st==='lunge'||f.st==='windup'||f.raid&&raid?f.dx<0:f.x>S.p.x+9;if(f.st==='spawn')shadow(f.x,f.y+h/3,w/2.6,3);else foot_(f.x,f.y+h/3,w/2.6,3);
  g.save();g.translate(Math.round(f.x+(f.st==='windup'&&f.tm<.25?Math.sin(clock*70):0)),Math.round(f.y));if(left)g.scale(-1,1);if(f.st==='spawn')g.globalAlpha=1-Math.max(0,f.tm);if(f.flash>0)g.filter='brightness(3)';g.drawImage(sp,-w/2|0,-h*.65|0);g.restore();
