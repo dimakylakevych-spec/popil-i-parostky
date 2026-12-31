@@ -126,6 +126,21 @@ function martaLine(){if(!S.marta.met)return'Яка гарна кімната! Я
  if(hurtWalls().length)return'Паркан погризли. Полагодь, доки вовки не вернулися.';
  const T_=TALK.filter(t=>typeof t==='string'||t[0]()).map(t=>typeof t==='string'?t:t[1]);return T_[(S.day*3+(S.marta.n||0))%T_.length]}
 const martaAt=()=>indoors()?{in:'marta'}:{x:martaPos.x+9,y:martaPos.y-6};
+/* Марта гуляє двором: вибирає місце, йде до нього прямими відрізками, стоїть кілька секунд. Крок рахується від пройденого шляху, тож ноги не ковзають */
+const MARTA_V=26,martaFree=(x,y)=>[4,14].every(k=>!SCENES.world.solid(x+k,y+18)&&!builtSolid(x+k,y+18))&&Math.hypot(x+9-fire.x,(y+18-fire.y)*1.3)>22;
+const martaClear=(a,b)=>{const n=Math.ceil(dist(a.x,a.y,b.x,b.y)/4);for(let i=1;i<=n;i++)if(!martaFree(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n))return false;return true};
+function martaPlan(M){const stuck=!martaFree(M.x,M.y);for(let i=0;i<14;i++){const q={x:(29+OX)*T+(Math.random()*2-1)*56,y:(17+OY)*T+(Math.random()*2-1)*26},dx=Math.abs(q.x-M.x),dy=Math.abs(q.y-M.y);
+  if(dx<8)q.x=M.x;if(dy<8)q.y=M.y;if(dx+dy<26||!martaFree(q.x,q.y))continue;for(const c of dx>dy?[{x:q.x,y:M.y},{x:M.x,y:q.y}]:[{x:M.x,y:q.y},{x:q.x,y:M.y}])if(stuck||martaClear(M,c)&&martaClear(c,q))return[c,q].filter((p,k,l)=>dist(p.x,p.y,k?l[0].x:M.x,k?l[0].y:M.y)>1)}return[]}
+const martaTurn=(M,dx,dy)=>{if(Math.abs(dx)>Math.abs(dy)){M.d=Math.sign(dx);M.v=0}else{M.d=0;M.v=Math.sign(dy)||1}};
+function martaWalk(dt){const M=martaPos,far=indoors()?999:dist(M.x,M.y,S.p.x,S.p.y);
+ /* герой підійшов: зупиняється й дивиться на нього, рушає знову, коли той відійде */
+ if(far<(M.near?38:28)){if(!M.near||clock-M.look>.5){M.look=clock;martaTurn(M,S.p.x-M.x,S.p.y-M.y)}M.near=1;M.w=0;M.wait=Math.max(M.wait,.8);return}M.near=0;
+ if(M.wait>0){M.wait-=dt;M.w=0;return}
+ if(!M.path.length){M.path=martaPlan(M);if(!M.path.length){M.w=0;M.wait=2;return}}
+ const q=M.path[0],d=dist(M.x,M.y,q.x,q.y),step=MARTA_V*dt;if(!M.w)M.s=5;M.w=1;
+ if(d>.01)martaTurn(M,q.x-M.x,q.y-M.y);
+ if(d<=step){M.x=q.x;M.y=q.y;M.path.shift();if(!M.path.length){M.w=0;M.wait=3+Math.random()*4;if(M.v<0){M.v=1}}return}
+ const x=M.x+(q.x-M.x)/d*step,y=M.y+(q.y-M.y)/d*step;if(!martaFree(x,y)&&martaFree(M.x,M.y)){M.path=[];M.w=0;M.wait=1;return}M.x=x;M.y=y;M.s+=step}
 const martaFace=make(18,16,(r,e,x)=>{x.drawImage(marta[0][0],-2,-1)});
 function giftText(q){return[...Object.entries(q.give||{}).map(([k,n])=>NAMES[k]+' ×'+n),...Object.entries(q.seeds||{}).map(([k,n])=>'насіння: '+CROPS[k].n.toLowerCase()+' ×'+n),q.xp+' досвіду'].join(', ')}
 function talk(said){const line=said||martaLine(),q=askNow(),ready=askReady();S.marta.met=1;sfx('talk');const items=[];

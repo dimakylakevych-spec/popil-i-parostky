@@ -1,5 +1,5 @@
 'use strict';
-let respawnT=0,foes=[],parts=[],texts=[],msg='',msgT=0,dir={x:0,y:0},face={x:0,y:1},swing=0,walk=0,moving=false,roll=0,rollCd=0,rollBuf=0,tk='axe',stam=100,stamWait=0,atkCd=0,eatCd=0,calm=9,rollV={x:0,y:1},land=0,fx=[],puffT=0,dodged=false,counter=0,stopT=0,storm=0,stormIn=50,iceV={x:0,y:0},prints=[],printT=0,coldSaid=0,actBuf=false,hurt=0,shake=0,fade=0,spawnT=3,fishing=null,clock=0,paused=false,martaPos={x:(31+OX)*T,y:(14+OY)*T,d:0,w:0};
+let respawnT=0,foes=[],parts=[],texts=[],msg='',msgT=0,dir={x:0,y:0},face={x:0,y:1},swing=0,walk=0,moving=false,roll=0,rollCd=0,rollBuf=0,tk='axe',stam=100,stamWait=0,atkCd=0,eatCd=0,calm=9,rollV={x:0,y:1},land=0,fx=[],puffT=0,dodged=false,counter=0,stopT=0,storm=0,stormIn=50,iceV={x:0,y:0},prints=[],printT=0,coldSaid=0,actBuf=false,hurt=0,shake=0,fade=0,spawnT=3,fishing=null,clock=0,paused=false,martaPos={x:(31+OX)*T,y:(14+OY)*T,d:0,v:1,w:0,s:0,wait:2,path:[]};
 const say=(m,s=3.5)=>{msg=m;msgT=s};
 const night=()=>S.t>DAY,maxHp=()=>100+S.attr.vit*10+(S.relics.heart?25:0);
 const center=()=>({x:S.p.x+9,y:S.p.y+16});
@@ -268,7 +268,7 @@ function update(dt){if(stopT>0&&!paused){stopT-=dt;dt*=.2}clock+=dt;land-=dt;if(
   if(S.day>=S.bearDay&&dist(m.x,m.y,DEN.x,DEN.y)<190&&!foes.some(f=>f.kind==='bear')){foes.push(spawnFoe(DEN.x,DEN.y,false,'bear'));say('З печери виходить білий ведмідь!',3);tone(90,.9,'sawtooth',.09,50)}
   for(const f of[...foes])foeAI(f,dt,m)}
  buildTick(dt,m);sceneTick(dt);
- if(S.home>=GUEST){const M=martaPos,gx=(29+OX)*T+Math.sin(clock*.23)*50,gy=(17+OY)*T+Math.sin(clock*.31)*14,d=dist(M.x,M.y,gx,gy);M.w=d>2&&(indoors()||dist(M.x,M.y,S.p.x,S.p.y)>28)&&(!builtSolid(M.x+9+(gx-M.x)/d*6,M.y+18+(gy-M.y)/d*6)||builtSolid(M.x+9,M.y+18));if(M.w){M.x+=(gx-M.x)/d*20*dt;M.y+=(gy-M.y)/d*20*dt;M.d=gx<M.x?-1:1}}
+ if(S.home>=GUEST)martaWalk(dt);
  if(S.t>DAY&&S.t-dt<=DAY){say(S.fuel>45?'Темніє. Тримайся вогню або йди в хату!':'Темніє, а вогонь гасне! Підкинь дров або йди в хату!',6);tone(330,.5,'triangle',.07,165)}
  if(S.t>DAY+NIGHT)newDay();
  if(safe())S.exp={};

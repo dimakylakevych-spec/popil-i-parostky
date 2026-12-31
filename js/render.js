@@ -75,7 +75,7 @@ function drawWorld(cw,ch,jx,jy){const C_=cine?cineCam():S.p,cx=Math.round(clamp(
   list.push([house.y+94,()=>{shadow(house.x+54,house.y+95,56,7);ghost(hides(house.x+4,house.y+8,100,80,house.y+94),.45,()=>img(houses[S.home],house.x,house.y));if(S.home>=3)for(let i=0;i<4;i++){const k=(clock*.22+i/4)%1,f=FX.puff[Math.min(6,1+k*6|0)];g.globalAlpha=.5*(1-k);img(f,house.x+68+Math.sin(k*5+i)*3+k*14,house.y-12-k*36)}g.globalAlpha=1}]);
   list.push([fire.y+6,()=>{drawFire(fire.x,fire.y,S.fuel>110?2:S.fuel>40?1:0,S.fuel>0)}]);
   if(S.kf){const q=S.kf;list.push([q.y+4,()=>{drawFire(q.x,q.y,q.t>15?1:0)}])}
-  if(S.home>=GUEST){const M=martaPos;list.push([M.y+20,()=>{drawActor(marta,M.x,M.y,M.w?M.d:0,M.w?0:1,M.w?Math.floor(clock*6)%4:0);drawBubble(M.x,M.y)}])}
+  if(S.home>=GUEST){const M=martaPos;list.push([M.y+20,()=>{drawActor(marta,M.x,M.y,M.d,M.v,M.w?Math.floor(M.s/5)%4:0);drawBubble(M.x,M.y)}])}
   for(const f of foes)list.push([f.y+8,()=>drawFoe(f)]);
   for(const b of S.bags)list.push([b.y+6,()=>{shadow(b.x,b.y+5,8,3);img(ui.bag,b.x-7,b.y-8+Math.round(Math.sin(clock*4)));if(Math.sin(clock*5)>.5){R('#fff',b.x+5,b.y-11,1,5);R('#fff',b.x+3,b.y-9,5,1)}}]);
   list.push([S.p.y+20,drawHero]);

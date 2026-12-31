@@ -46,11 +46,11 @@ function person(dir,f,c){return make(22,29,(r,e)=>{const st=[0,1,0,-1][f],b=f%2,
  const leg=(x,up,far)=>{r(far?pd:pants,x,20,4,6-up);if(!far)r(pl,x,20,1,5-up);r(boot,x,25-up,4,3);r(bl,x,25-up,far?1:3,1);r(bd,x,27-up,dir===2?5:4,1)};
  /* рюкзак позаду видно з-за плечей */
  if(dir===0&&big){r(pc,4,y+1,14,5);r(pk,4,y+1,14,1);if(big>1){r(pk,5,y-2,12,2);r(pq,5,y,12,1)}}
- if(dir===2){leg(8+st*2,st>0?1:0,true);leg(9-st*2,st<0?1:0)}else{leg(6,st>0?2:0);leg(12,st<0?2:0,true)}
+ if(dir===2){/* збоку: одна нога попереду на п'яті, друга позаду відривається від землі */leg(st?8+st*4:8,st<0?1:0,true);r(pd,7,20,8,2);if(st)r(pants,8,20,5,2);leg(st?8-st*4:9,st>0?1:0)}else{leg(6,st>0?2:0);leg(12,st<0?2:0,true)}
  if(dir===2){const w=4+(big>0)+(big>1),h=7+(big>0)+(big>1)*2;r(pc,7-w,y+1-(big>1),w,h);r(pk,7-w,y+1-(big>1),w,1);r(pq,7-w,y+h-(big>1),w,1);r(pk,8-w,y+4,2,2);if(c.roll){r(TINT.sage,6-w,y-2-(big>1),w+1,3);r('#8f9c80',6-w,y-2-(big>1),w+1,1);r(sd,8-w,y-2-(big>1),1,3)}
   r(D,8+st,y+1,2,5);r(J,7,y,8,7+long);r(L,8,y+1,2,5);r(D,13,y+1,2,6);r(c.under,14,y+1,1,5);r(D,7,y+6+long,8,1);r('#4a3224',7,y+5,8,1);r('#d8b05e',13,y+5,1,1);r('#6b4a33',8,y+6,3,2);r('#97704e',8,y+6,3,1);
   if(P){r(P[0],9,y,5,5);r(P[1],9,y,4,1);r(P[2],12,y+2,2,3)}
-  const a=9-st;r(c.sleeve||J,a,y+1,3,5);r(c.sleeveL||L,a,y+1,1,4);r(c.sleeveD||D,a+2,y+2,1,4);if(P){r(P[0],a-1,y,4,2);r(P[1],a-1,y,3,1)}r(sk,a+(st<0?1:0),y+6,2,2);if(c.fur)r(c.fur,a,y+5,3,1)}
+  const a=9-st*2;r(c.sleeve||J,a,y+1,3,5);r(c.sleeveL||L,a,y+1,1,4);r(c.sleeveD||D,a+2,y+2,1,4);if(P){r(P[0],a-1,y,4,2);r(P[1],a-1,y,3,1)}r(sk,a+(st<0?2:0),y+6-(st!==0),2,2);if(c.fur)r(c.fur,a,y+5,3,1)}
  else{r(J,6,y,10,7+long);r(D,15,y+1,1,6+long);r(D,6,y+6+long,10,1);
   if(dir===0){r(c.under,9,y+1,4,6+long);r('#57675d',9,y+2,1,4);r(L,7,y+1,2,4);r(L,13,y+1,1,4);r(D,8,y+2,1,4);if(long)r(D,10,y+7,2,2)}else{r(L,7,y+1,8,1);r(D,10,y+2,1,5+long)}
   if(P&&dir===0){r(P[0],7,y+1,8,4);r(P[1],7,y+1,5,1);r(P[1],7,y+1,1,3);r(P[2],14,y+2,1,3);r(P[2],8,y+4,6,1)}
