@@ -1,5 +1,5 @@
 /* Спершу свіжа версія з мережі; якщо її немає або вона надто повільна, беремо збережену. */
-const CACHE='popil',FILES=['./','manifest.json','icons/icon-180.png','icons/icon-192.png','icons/icon-512.png',...['data','art','world','scene','house','yard','shade','hands','save','audio','game','foes','explore','build','render','story','final','ui'].map(f=>'js/'+f+'.js')];
+const CACHE='popil',FILES=['./','manifest.json','icons/icon-180.png','icons/icon-192.png','icons/icon-512.png',...['data','art','world','scene','house','yard','shade','hands','fish','save','audio','game','foes','explore','build','render','story','final','ui'].map(f=>'js/'+f+'.js')];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 /* версію вибираємо одну на все завантаження: змішані файли різних версій зламали б гру */

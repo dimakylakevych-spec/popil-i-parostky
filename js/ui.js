@@ -28,7 +28,7 @@ function hud(){const bars=$('stats').querySelectorAll('.bar b'),icons=$('needs')
  if(roll>0&&dashReady()){ic='sword';lb='Удар!'}
  if(placing){ic='hammer';lb=placing.edit?'Переставити':placing.why?'Не можна':'Поставити'}
  $('stop').hidden=!placing;$('scrap').hidden=!(placing&&placing.edit);$('roll').hidden=!!(placing&&placing.edit);if(placing)$('stop').lastElementChild.textContent=placing.edit?'Готово':'Скасувати';
- a.lastElementChild.textContent=lb;setIcon(a,ic);a.classList.toggle('off',placing?!!placing.why||placing.edit&&!editPick():!t&&!(roll>0&&dashReady()));
+ a.classList.toggle('hot',!!fishing&&(fishing.st==='bite'||fishing.st==='fight'&&fishing.mode!=='calm'));a.lastElementChild.textContent=lb;setIcon(a,ic);a.classList.toggle('off',placing?!!placing.why||placing.edit&&!editPick():!t&&!(roll>0&&dashReady()));
  const food=autoFood();const e=$('eat');e.hidden=!!placing||!((S.food<60||lowHp()||tooCold())&&food);if(food){const img=e.firstElementChild;if(img.src!==iconURL[food])img.src=iconURL[food];e.lastElementChild.textContent=food==='bandage'||food==='tonic'?'Лікувати':food==='tea'||tooCold()&&!lowHp()?'Грітися':'Їсти'}
  $('roll').lastElementChild.style.height=clamp(rollCd/cdMax()*100,0,100)+'%'}
 let last=0;
@@ -36,7 +36,7 @@ function frame(ms){watchSpeed(ms-last);watchSharp(ms-last);const dt=Math.min(.05
  const aw=$('app').clientWidth,ah=$('app').clientHeight,dp=devicePixelRatio||1,k0=Math.max(2,Math.round(Math.max(1.5,Math.min(aw/260,ah/195))*dp)),k=k0<5?k0:3*Math.round(k0/3),cw=Math.ceil(aw*dp/k),ch=Math.ceil(ah*dp/k);
  if(cw&&ch){SS=lowFx||coarse?1:k%2?3:2;if(cv.width!==cw*SS||cv.height!==ch*SS||view.w!==cw||view.h!==ch){view.w=cw;view.h=ch;cv.width=cw*SS;cv.height=ch*SS;cv.style.width=cw*k/dp+'px';cv.style.height=ch*k/dp+'px';/* на великому екрані іконки не ростуть разом із полем */$('app').style.setProperty('--px',(k/dp<2.3?k/dp:2)+'px')}if($('turn').hidden){if(cine)cineTick(dt);if(holdAct&&!paused&&swing<=0){const t=target();if(t&&t.type==='node')act()}update(dt)}audioTick(dt);if(titled)drawTitle(cw,ch);else draw(cw,ch);if(!titled&&!cine&&(hudT-=dt)<=0){hud();hudT=.1}}
  requestAnimationFrame(frame)}
-const pad=$('pad'),knob=$('knob'),zone=$('zone'),app=$('app');let pid=null,ox=0,oy=0,holdAct=false;
+const pad=$('pad'),knob=$('knob'),zone=$('zone'),app=$('app');let pid=null,ox=0,oy=0,holdAct=false,heldKey=false;
 /* орієнтація: вертикальний телефон або просить повернути, або грає «боком» (полотно повернуте на 90°) */
 const sideways=()=>store.get('popil-side')==='1',setSide=v=>{store.set('popil-side',v?'1':'0');layout(v)};
 function layout(force){const w=innerWidth,h=innerHeight,upright=matchMedia('(pointer:coarse)').matches&&h>w&&w<600,side=upright&&(force===true||sideways());
@@ -52,7 +52,7 @@ function stick(e){const[px,py]=local(e);let x=px-ox,y=py-oy;const l=Math.hypot(x
  if(l>M){x=x/l*M;y=y/l*M}
  knob.style.transform='translate('+x+'px,'+y+'px)';
  if(l<7){dir={x:0,y:0};return}const k=Math.min(1,l/30)/Math.hypot(x,y);dir={x:x*k,y:y*k}}
-function release(){holdAct=false;pid=null;dir={x:0,y:0};knob.style.transform='';pad.classList.add('idle')}
+function release(){holdAct=heldKey=false;pid=null;dir={x:0,y:0};knob.style.transform='';pad.classList.add('idle')}
 zone.addEventListener('pointerdown',e=>{if(pid!==null)return;e.preventDefault();[ox,oy]=padAt();const[tx,ty]=local(e);if(Math.hypot(tx-ox,ty-oy)>105){aimAt(tx,ty);return}pid=e.pointerId;try{zone.setPointerCapture(pid)}catch(_){}pad.classList.remove('idle');stick(e)});
 zone.addEventListener('pointermove',e=>{if(e.pointerId===pid)stick(e)});
 for(const n of['pointerup','pointercancel','lostpointercapture'])zone.addEventListener(n,e=>{if(e.pointerId===pid)release()});
@@ -81,7 +81,7 @@ function kd(){if(paused||pid!==null)return;let x=0,y=0;for(const k in keys){x+=M
 const toggle=(fn)=>{if(!paused)fn();else close()};
 addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA'){if(e.code==='Escape')close();return}if(e.ctrlKey||e.metaKey||e.altKey)return;const c=e.code;if(cine){if(['Enter','Space','Escape'].includes(c)&&!e.repeat){e.preventDefault();endFinale()}return}if(titled){if(c==='Enter'&&e.target.tagName!=='BUTTON')startGame(false);return}
  if(MOVE[c]){if(!paused)e.preventDefault();keys[c]=1;kd()}
- else if(c==='Space'){if(!paused){e.preventDefault();act()}}
+ else if(c==='Space'){if(!paused){e.preventDefault();/* утримання пробілу: як палець на кнопці */if(!e.repeat||!fishing&&(target()||{}).type!=='cast')act();heldKey=true}}
  else if(e.repeat)return;
  else if(c==='ShiftLeft'||c==='ShiftRight')dash();
  else if(c==='KeyE')eat();
@@ -91,7 +91,7 @@ addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA'){if(e.code==='Es
  else if(c==='KeyX')dismantle();
  else if(c==='Escape'&&placing&&!paused)stopPlacing();
  else if(c==='Escape'&&paused)close()});
-addEventListener('keyup',e=>{if(keys[e.code]){delete keys[e.code];kd()}});
+addEventListener('keyup',e=>{if(e.code==='Space')heldKey=false;if(keys[e.code]){delete keys[e.code];kd()}});
 setInterval(save,4000);addEventListener('pagehide',save);document.addEventListener('visibilitychange',save);
 if(solid(S.p.x,S.p.y))S.p=indoors()?{...ROOM_IN}:{x:door.x-9,y:door.y+2};
 layout();backup();save();

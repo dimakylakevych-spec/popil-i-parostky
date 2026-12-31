@@ -34,9 +34,9 @@ function drawHero(){const set=heroSet(),x=S.p.x,y=S.p.y,fr=moving?Math.floor(wal
  if(hurt>0&&Math.floor(clock*20)%2)g.globalAlpha=.35;
  if(dashHit&&dashHit.a<-.4&&dashHit.a>-2.7)drawDash(x,y);const over_=()=>{if(dashHit&&!(dashHit.a<-.4&&dashHit.a>-2.7))drawDash(x,y)};
  if(roll>0||land>0){drawRoll(set,x,y);g.globalAlpha=1;over_();return}
- const hx=x+face.x*lunge,hy=y+face.y*lunge-idle;drawActor(set,hx,hy,face.x,face.y,fr);
+ if(fishing&&fishing.st==='show')return drawTrophy(set,x,y);const lean=fishing&&fishing.st==='fight'&&pulling()?1:0,hx=x+face.x*(lunge-lean),hy=y+face.y*(lunge-lean)-(fishing?0:idle);if(fishing&&face.y<0)drawRod();drawActor(set,hx,hy,face.x,face.y,fr);
  if(face.y>0&&!moving&&clock%3.4<.13){for(const ex of[6,10]){R('#ecbd94',hx+ex,hy+5,2,1);R('#7a4d38',hx+ex,hy+5,2,1)}}g.globalAlpha=1;
- if(face.y>=0)tool();over_()}
+ if(face.y>=0){tool();if(fishing)drawRod()}over_()}
 /* чи ховає об'єкт (прямокутник зображення, base = лінія глибини) героя або ворога */
 const hides=(x,y,w,h,base)=>{const over=(a,b,c,d,feet)=>feet<base&&a+c>x&&a<x+w&&b+d>y&&b<y+h;return over(S.p.x+3,S.p.y+2,12,20,S.p.y+20)||foes.some(f=>over(f.x-8,f.y-10,16,16,f.y+8))};
 const ghost=(on,a,fn)=>{if(on)g.globalAlpha=a;fn();g.globalAlpha=1};
@@ -73,7 +73,7 @@ function drawWorld(cw,ch,jx,jy){const C_=cine?cineCam():S.p,/* камера зс
   for(const b of S.bags)list.push([b.y+6,()=>{shadow(b.x,b.y+5,8,3);img(ui.bag,b.x-7,b.y-8+Math.round(Math.sin(clock*4)));if(Math.sin(clock*5)>.5){R('#fff',b.x+5,b.y-11,1,5);R('#fff',b.x+3,b.y-9,5,1)}}]);
   list.push([S.p.y+20,drawHero]);
   list.sort((a,b)=>a[0]-b[0]).forEach(o=>o[1]());
-  if(fishing){const m=center();pxLine(m.x,m.y-6,fishing.x,fishing.y,1,'#fff');R('#ef5d60',fishing.x-2,fishing.y-2+Math.sin(clock*5),4,4);if(fishing.bite>0){R('#171320',m.x-4,m.y-36,8,16);R('#ffc24d',m.x-2,m.y-34,4,8);R('#ffc24d',m.x-2,m.y-24,4,3)}}
+  drawLine();
   const snowy=inSnow(),reg_=regionAt(S.p.x+9,S.p.y+16),dayK=1-clamp((S.t-DAY+35)/35,0,1);if(!snowy)ambient(reg_,cx,cy,cw,ch,!night());
   drawFog(cx,cy,cw,ch);drawFx();resetView();
   if(!vigC||vigC.width!==cw||vigC.height!==ch)vigC=edgeMask(cw,ch,Math.min(cw,ch)*.45,Math.hypot(cw,ch)*.58,'#10183a',.5);g.drawImage(vigC,0,0);drawMood(reg_,cw,ch);if(dayK>0){if(!snowy)drawClouds(cx,cy,cw,ch,dayK);if(reg_==='forest'&&!lowFx){g.globalCompositeOperation='lighter';g.globalAlpha=dayK*(.13+.04*Math.sin(clock*.6));for(let i=0;i<2;i++)g.drawImage(shaftsOf(ch),Math.round((((i*300-cx*.6)%600)+600)%600-240),0);g.globalAlpha=1;g.globalCompositeOperation='source-over'}}
@@ -89,7 +89,7 @@ function drawWorld(cw,ch,jx,jy){const C_=cine?cineCam():S.p,/* камера зс
    g.drawImage(veil(cw+1,ch+1,snowy?'26,36,92':reg_==='ruins'?'30,14,58':'16,18,66',(snowy?.6:.7)*dusk,L),ox-cx,oy-cy);g.globalCompositeOperation='lighter';
    if(!snowy&&reg_!=='ruins')for(let i=0;i<(lowFx?6:14);i++){const x=hash(i,5)*cw+Math.sin(clock*.7+i)*16,y=hash(5,i)*ch+Math.cos(clock*.9+i*2)*12;if(Math.sin(clock*2+i*4)>.2){glow(x,y,4,'rgba(255,200,80,'+(.55*dusk)+')');R('rgba(255,236,160,'+dusk+')',x,y,1,1)}}
    g.globalCompositeOperation='source-over';
-   for(const f of foes)if(like(f)==='wolf'&&!f.big){R(f.kind==='wolf'?'#ffdd55':'#7fe0ff',f.x-cx+(f.x>S.p.x+9?-8:6),f.y-cy-9,2,2)}}}
+   for(const f of foes)if(like(f)==='wolf'&&!f.big){R(f.kind==='wolf'?'#ffdd55':'#7fe0ff',f.x-cx+(f.x>S.p.x+9?-8:6),f.y-cy-9,2,2)}}drawFishUI(cx,cy)}
 /* сніг: тихий або хуртовина з білою пеленою */
 let vigC=null,stormC=null;const FIRELIGHT='255,122,44';
 function snowfall(cw,ch,cx,cy){const k=clamp(Math.min(storm/2,(20-storm)/2+.2),0,1)*(storm>0?1:0),n=34+Math.round(150*k),v=k?150:14,f=k?120:26;

@@ -136,7 +136,6 @@ const outQ=u=>1-(1-u)**2.4,FX={
 const WHIRL=[0,1,2].map(d=>Array.from({length:ROLL_N},(_,i)=>make(44,44,r=>{const p=(i+.35)/ROLL_N*TAU,k=Math.sin((i+.5)/ROLL_N*Math.PI);if(k<.3)return;for(const[rad,len,w,off]of[[19,2,3,0],[16,1.3,1,.5],[20,1.6,2,Math.PI]])for(let a=0;a<len*k;a+=.04){const b=p-1.9-a-off,q=1-a/(len*k),sz=Math.max(1,Math.round(w*q));if(q<.45&&Math.floor(a*9)%2)continue;r(q>.6?'#ffffff':'#cfdcf5',Math.round(22+Math.cos(b)*rad*(d===2?1:.42)),Math.round(22+Math.sin(b)*rad),sz,sz)}})));
 const
  marta=look({shirt:'#5c6d96',light:'#8c9dc4',dk:'#3f4a6d',hair:'#b85f33',shine:'#eb9c5a',hairD:'#7c3b22',scarf:TINT.sand,scarfL:'#ead7a8',scarfD:'#8e7447',girl:1});
-const fishS=make(16,12,(r,e)=>{e('#6fc3df',7,6,5,3.5);r('#4d93c0',12,3,2,6);r('#c9f0fa',4,7,6,1);r('#1d1a2e',4,4,2,2)},true);
 const icon={wood:make(14,14,(r,e)=>{r('#8a5a3b',2,5,9,6);e('#d9ad76',11,8,2.5,3);r('#8a5a3b',11,8);r('#b07a4c',3,6,7,1)},true),
  stone:make(14,14,(r,e)=>{e('#928fa8',7,8,5,4);e('#c8c6da',5,6,2,2)},true),
  scrap:make(14,14,(r,e)=>{e('#d98a4e',7,7,5,5);e('#8c432f',7,7,2,2);r('#d98a4e',6,1,2,3);r('#d98a4e',6,10,2,3);r('#d98a4e',1,6,3,2);r('#d98a4e',10,6,3,2)},true),

@@ -1,7 +1,7 @@
 'use strict';
 /* ---------- збереження: версії, міграції, резервні копії, експорт ---------- */
 const KEY='popil-save',BACKUPS=['popil-bak1','popil-bak2','popil-bak3'],SAFETY='popil-safety';
-const fresh=()=>({p:{x:door.x-9,y:door.y+12},scene:'world',hp:100,food:80,warm:100,t:0,day:1,fuel:80,lvl:1,xp:0,attr:{str:0,end:0,agi:0,vit:0,luck:0},pts:0,eq:{weapon:'',armor:'',coat:'',head:'',boots:'',pack:''},tea:0,kf:null,bearDay:0,built:[],raidDay:5,whet:0,fishN:0,wind:0,home:0,axe:1,pick:1,...Object.fromEntries(Object.keys(GEAR).map(k=>[k,0])),quest:0,stats:{},seedType:'potato',seeds:{potato:4,carrot:0,pumpkin:0},items:Object.fromEntries(ITEMS.map(k=>[k,k==='berry'?3:0])),chest:{},plots:Array(12).fill(null),
+const fresh=()=>({p:{x:door.x-9,y:door.y+12},scene:'world',hp:100,food:80,warm:100,t:0,day:1,fuel:80,lvl:1,xp:0,attr:{str:0,end:0,agi:0,vit:0,luck:0},pts:0,eq:{weapon:'',armor:'',coat:'',head:'',boots:'',pack:''},tea:0,kf:null,bearDay:0,built:[],raidDay:5,whet:0,fishN:0,album:{},wind:0,home:0,axe:1,pick:1,...Object.fromEntries(Object.keys(GEAR).map(k=>[k,0])),quest:0,stats:{},seedType:'potato',seeds:{potato:4,carrot:0,pumpkin:0},items:Object.fromEntries(ITEMS.map(k=>[k,k==='berry'?3:0])),chest:{},plots:Array(12).fill(null),
  exp:{},bags:[],played:0,gone:{},seen:'0'.repeat(1200),found:{},opened:{},relics:{},prof:Object.fromEntries(Object.keys(PROFESSIONS).map(k=>[k,0])),village:{territory:['home'],buildings:{}},tut:{},tutOff:0,marta:{},fin:{}});
 const MIGRATIONS={
  1:o=>{const d={items:{},day:o.day||1,home:o.home||0,spear:o.spear||0,coat:o.coat||0};for(const k of['wood','stone','scrap','potato'])d.items[k]=o[k]||0;return d},
@@ -22,7 +22,7 @@ const counts=(src,base={})=>{const o={...base};for(const k in src||{})o[k]=num(s
 function sanitize(d){const f=fresh(),o={...f,...d};
  for(const k in f)if(typeof f[k]==='number')o[k]=num(d[k],f[k]);
  o.lvl=Math.max(1,o.lvl);o.axe=Math.max(1,o.axe);o.pick=Math.max(1,o.pick);o.home=Math.min(BUILDINGS.house.levels.length,Math.floor(o.home));
- for(const k of['items','seeds','prof'])o[k]=counts(d[k],f[k]);for(const k of['stats','chest','exp','gone','found','opened','relics','tut','marta','fin'])o[k]=counts(d[k]);
+ for(const k of['items','seeds','prof'])o[k]=counts(d[k],f[k]);for(const k of['stats','chest','exp','gone','found','opened','relics','tut','marta','fin','album'])o[k]=counts(d[k]);
  /* хто вже грав до 6.6Б, навчання не потребує */if(d.tut===undefined)o.tutOff=o.quest>0||o.day>1?1:0;
  /* очки завжди виводимо з рівня: загубити їх неможливо */
  let left=Math.min(ATTR_MAX*5,Math.floor(o.lvl)-1);o.attr={};for(const k in ATTRS){o.attr[k]=Math.min(left,Math.floor(num(d.attr&&d.attr[k],0,0,ATTR_MAX)));left-=o.attr[k]}o.pts=left;

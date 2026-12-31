@@ -64,6 +64,7 @@ button:focus-visible{outline:2px solid var(--gold)}
 #acts button{position:absolute;pointer-events:auto;border-radius:50%;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10px;line-height:1.1;text-shadow:0 1px 0 var(--edge)}
 #acts img{width:var(--ic);height:var(--ic)}
 #act{right:0;bottom:0;width:92px;height:92px;background:radial-gradient(circle at 50% 30%,#e0875acc,#8a4430dd)}
+#act.hot{background:radial-gradient(circle at 50% 30%,#ffb35ccc,#c23a34ee)}
 #act img{width:calc(20*var(--px));height:calc(20*var(--px))}#act.off{opacity:.42}
 #roll{right:95px;bottom:42px;width:68px;height:68px;background:#2c2336cc;overflow:hidden}
 #roll i{position:absolute;left:0;right:0;bottom:0;background:#0d0a12aa;pointer-events:none}
@@ -112,6 +113,8 @@ button:focus-visible{outline:2px solid var(--gold)}
 @container(min-width:560px){#menu .two{grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr}#menu .two section:first-child{grid-row:span 2}}
 .grid .sel{box-shadow:inset 0 0 0 2px var(--gold)}
 #menu .grid .info:disabled{opacity:1}#menu .grid .zero:disabled{opacity:.4}
+/* альбом риб */
+#menu .fishes{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}.fish{display:flex;align-items:center;gap:10px;padding:5px 9px;margin-bottom:6px;background:#0d0a1266;border-radius:10px;font-size:13px}.fish canvas{width:calc(38*var(--px));height:calc(19*var(--px));flex:none}.fish b{color:var(--gold)}.fish.no b{color:#a99c96}
 .rows{display:grid;gap:4px;font-size:12px}.rows div{display:flex;justify-content:space-between;gap:10px;padding:4px 8px;background:#0d0a1266;border-radius:6px}.rows b{color:var(--gold)}
 #menu .map{grid-template-columns:auto minmax(150px,1fr);grid-template-rows:minmax(0,1fr);align-content:stretch;overflow:hidden;padding-bottom:8px}
 #mapview{height:100%;aspect-ratio:4/3;max-width:100%;border:2px solid var(--edge);border-radius:8px;box-sizing:border-box;justify-self:start;min-height:0}
@@ -175,6 +178,7 @@ button:focus-visible{outline:2px solid var(--gold)}
 <script src="js/yard.js"></script>
 <script src="js/shade.js"></script>
 <script src="js/hands.js"></script>
+<script src="js/fish.js"></script>
 <script src="js/save.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/game.js"></script>
