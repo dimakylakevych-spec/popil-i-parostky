@@ -62,7 +62,7 @@ function guideSpot(cw,ch){if(guideQuiet())return null;
  if(free(x,y-12)&&free(x,y))return[x,y-12+b,4];
  const a=Math.atan2(y-hy,x-hx),k=(Math.round(a/TAU*16)+16)%16;
  /* біля героя, але не поверх Марти, скринь і вогнищ */
- const things=[...(indoors()?[]:[...POIS.map(p=>[p.x,p.y]),[fire.x,fire.y],...S.bags.map(q=>[q.x,q.y])]),...(S.home>=GUEST?[indoors()?[113,68]:[martaPos.x+9,martaPos.y+10]]:[])].map(([X,Y])=>[X-o.x-10,Y-o.y-14,20,24]),tg=target();
+ const things=[...(indoors()?[]:[...POIS.map(p=>[p.x,p.y]),[fire.x,fire.y],...S.bags.map(q=>[q.x,q.y])]),...(S.home>=GUEST?[indoors()?[MARTA_IN.x+9,MARTA_IN.y+10]:[martaPos.x+9,martaPos.y+10]]:[])].map(([X,Y])=>[X-o.x-10,Y-o.y-14,20,24]),tg=target();
  if(tg&&tg.o&&Number.isFinite(tg.o.x)){const u=tg.o.k&&BUILD[tg.o.k]&&tg.type!=='node'?T:1;things.push([tg.o.x*u-o.x-4,tg.o.y*u-o.y-6,24,28])}
  for(const d of[34,46,58]){const X=hx+Math.cos(a)*d,Y=hy+Math.sin(a)*d;if(free(X,Y)&&!things.some(q=>boxHit(X,Y,q)))return[X+Math.cos(a)*b,Y+Math.sin(a)*b,k]}return null}
 function drawGuide(cw,ch){const q=guideSpot(cw,ch);if(q){g.globalAlpha=.9;img(guideArt[q[2]],q[0]-8,q[1]-8);g.globalAlpha=1}}

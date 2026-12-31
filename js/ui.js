@@ -87,7 +87,7 @@ addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA'){if(e.code==='Es
  else if(c==='Escape'&&paused)close()});
 addEventListener('keyup',e=>{if(keys[e.code]){delete keys[e.code];kd()}});
 setInterval(save,4000);addEventListener('pagehide',save);document.addEventListener('visibilitychange',save);
-if(solid(S.p.x,S.p.y))S.p=indoors()?{x:79,y:128}:{x:door.x-9,y:door.y+2};
+if(solid(S.p.x,S.p.y))S.p=indoors()?{...ROOM_IN}:{x:door.x-9,y:door.y+2};
 layout();backup();save();
 $('cineSkip').onclick=()=>endFinale();
 $('hintX').onclick=()=>{if(hintNow)S.tut[hintNow.id]=1;showHint()};$('hintOff').onclick=()=>{setHints(false);showHint();say('Навчання вимкнено. Повернути можна в меню',3)};
