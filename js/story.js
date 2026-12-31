@@ -141,7 +141,7 @@ function martaWalk(dt){const M=martaPos,far=indoors()?999:dist(M.x,M.y,S.p.x,S.p
  if(d>.01)martaTurn(M,q.x-M.x,q.y-M.y);
  if(d<=step){M.x=q.x;M.y=q.y;M.path.shift();if(!M.path.length){M.w=0;M.wait=3+Math.random()*4;if(M.v<0){M.v=1}}return}
  const x=M.x+(q.x-M.x)/d*step,y=M.y+(q.y-M.y)/d*step;if(!martaFree(x,y)&&martaFree(M.x,M.y)){M.path=[];M.w=0;M.wait=1;return}M.x=x;M.y=y;M.s+=step}
-const martaFace=make(18,16,(r,e,x)=>{x.drawImage(marta[0][0],-2,-1)});
+const martaFace=make(18,16,(r,e,x)=>{x.drawImage(marta[0][0],-1,-1)});
 function giftText(q){return[...Object.entries(q.give||{}).map(([k,n])=>NAMES[k]+' ×'+n),...Object.entries(q.seeds||{}).map(([k,n])=>'насіння: '+CROPS[k].n.toLowerCase()+' ×'+n),q.xp+' досвіду'].join(', ')}
 function talk(said){const line=said||martaLine(),q=askNow(),ready=askReady();S.marta.met=1;sfx('talk');const items=[];
  if(ready&&S.marta.asked){const[k,v]=q.need;items.push({n:'Віддати: '+NAMES[k],d:'Подяка: '+giftText(q),img:icon[k],cost:{[k]:v},off:have(k)<v,f:giveMarta})}
@@ -151,7 +151,7 @@ function talk(said){const line=said||martaLine(),q=askNow(),ready=askReady();S.m
 function giveMarta(){const q=askNow();if(!q||!canGive())return talk();pay({[q.need[0]]:q.need[1]});for(const[k,n]of Object.entries(q.give||{}))S.items[k]+=n;for(const[k,n]of Object.entries(q.seeds||{}))S.seeds[k]+=n;S.marta.n=(S.marta.n||0)+1;S.marta.day=S.day;S.marta.asked=0;addXp(q.xp);jingle([659,784,1047]);save();talk(q.a)}
 /* значок над головою: є прохання або можна віддати */
 const bubble=[0,1].map(v=>make(13,14,(r,e)=>{e(v?'#ffd36b':'#fbeccb',6.5,5.5,5,4.5);r(v?'#ffd36b':'#fbeccb',5,9,3,2);const c='#4a2a2e';if(v){r(c,6,3,1,4);r(c,6,8,1,1)}else for(const x of[4,6,8])r(c,x,5,1,1)},true));
-function drawBubble(x,y){if(S.home<GUEST||paused)return;const v=canGive()&&askReady()||!S.marta.met?1:askReady()&&!S.marta.asked?1:S.marta.asked?0:-1;if(v>=0)img(bubble[v],x+3,y-20+Math.sin(clock*3)*1.5)}
+function drawBubble(x,y){if(S.home<GUEST||paused)return;const v=canGive()&&askReady()||!S.marta.met?1:askReady()&&!S.marta.asked?1:S.marta.asked?0:-1;if(v>=0)img(bubble[v],x+3,y-17+Math.sin(clock*3)*1.5)}
 
 /* ---------- стартовий екран: жива картинка двору в сутінках ---------- */
 let titled=false;
