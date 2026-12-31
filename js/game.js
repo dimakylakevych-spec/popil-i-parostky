@@ -169,7 +169,7 @@ function foeStep(f,dx,dy,detour){const free=(a,b)=>!worldSolid(f.x+a,f.y+b+6,tru
 const FIRE_SAFE=52,FIRE_KEEP=90,LAIR={x:146*T,y:70*T};
 const litFires=()=>[...(S.fuel>0?[fire]:[]),...POIS.filter(p=>p.kind==='camp'&&S.found[p.id]),...builtFires()];
 const byFire=m=>litFires().some(q=>dist(m.x,m.y,q.x,q.y)<FIRE_SAFE);
-const onScreen=(f,m)=>Math.abs(f.x-m.x)<cv.width/2-10&&Math.abs(f.y-m.y)<cv.height/2-10;
+const onScreen=(f,m)=>Math.abs(f.x-m.x)<view.w/2-10&&Math.abs(f.y-m.y)<view.h/2-10;
 const canAttack=(f,m)=>onScreen(f,m)&&(f.big||!byFire(m));
 const spawnFoe=(x,y,big,kind='wolf')=>({x,y,big,kind,hp:big?400:KINDS[kind].hp,max:big?400:KINDS[kind].hp,st:'spawn',tm:.9,cd:.6,dx:0,dy:0,kx:0,ky:0,flash:0,hits:0,beam:0,hitT:0,stag:0,combo:0,blind:0,side:Math.random()<.5?1:-1,done:false,mode:'bite'});
 function act(){if(placing)return placeAct();if(paused||swing>0)return;if(roll>0){actBuf=true;return}const t=target();if(!t)return;const m=center();

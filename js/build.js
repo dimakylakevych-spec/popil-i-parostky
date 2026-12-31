@@ -68,7 +68,7 @@ const refund=b=>{const h=BUILD[b.k].hp;return Object.entries(BUILD[b.k].cost).ma
 function dismantle(){if(paused||!placing||!placing.edit)return;const b=editPick();if(!b)return say('Тут немає твоєї будівлі',1.5);if(b.c)return say('Спершу збери врожай із цієї грядки',2);
  let i=0;for(const[k,n]of refund(b)){S.items[k]+=n;float(b.x*T+8,b.y*T-i++*11,'+'+n,'#fbeccb',icon[k])}S.built.splice(S.built.indexOf(b),1);placing.aim=null;rebuilt();burst(b.x*T+8,b.y*T+10,['#c98b4e','#a5805a'],14,60);sfx('chop');save()}
 /* торкання землі вибирає клітинку */
-function aimAt(px,py){if(!placing||paused)return false;const r=parseFloat(cv.style.width)||1,s=cv.width/r;placing.aim={x:Math.floor((cam.x+px*s)/T),y:Math.floor((cam.y+py*s)/T)};placing.last=null;placing.tm=0;return true}
+function aimAt(px,py){if(!placing||paused)return false;const r=parseFloat(cv.style.width)||1,s=view.w/r;placing.aim={x:Math.floor((cam.x+px*s)/T),y:Math.floor((cam.y+py*s)/T)};placing.last=null;placing.tm=0;return true}
 /* ремонт */
 const hurtWalls=()=>S.built.filter(b=>isWall(b)&&b.hp<BUILD[b.k].hp);
 const fixCost=list=>({wood:list.reduce((a,b)=>a+BUILD[b.k].fix,0)});

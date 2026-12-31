@@ -1,15 +1,18 @@
 'use strict';
 /* ---------- малювання ---------- */
 const R=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)};
-const img=(i,x,y)=>g.drawImage(i,Math.round(x),Math.round(y));
+/* view: розмір поля в ігрових пікселях; полотно щільніше в SS разів, тому рух плавний, а пікселі на вигляд ті самі */
+const view={w:0,h:0};let SS=1;
+const snap=v=>Math.round(v*SS)/SS,resetView=()=>g.setTransform(SS,0,0,SS,0,0);
+const img=(i,x,y)=>g.drawImage(i,snap(x),snap(y));
 const shadow=(x,y,rx,ry)=>{g.fillStyle='#1a122833';g.beginPath();g.ellipse(x,y,rx,ry,0,0,TAU);g.fill()};
 function drawActor(set,x,y,dx,dy,frame){const d=dy>0?0:dy<0?1:2;shadow(x+9,y+20,6.5,2.6);x-=1;y-=3;
- if(d===2&&dx<0){g.save();g.translate(Math.round(x)+20,Math.round(y));g.scale(-1,1);g.drawImage(set[d][frame],0,0);g.restore()}else img(set[d][frame],x,y)}
+ if(d===2&&dx<0){g.save();g.translate(snap(x)+20,snap(y));g.scale(-1,1);g.drawImage(set[d][frame],0,0);g.restore()}else img(set[d][frame],x,y)}
 /* перекид: замах тілом, сальто по дузі, приземлення й випрямлення. За героєм лишаються напівпрозорі сліди й біла дуга */
 const RD=()=>face.y>0?0:face.y<0?1:2;
 function rollAt(q){return{i:clamp(q*ROLL_N|0,0,ROLL_N-1),z:Math.sin(q*Math.PI)*15}}
 function drawRoll(set,x,y){const k=roll>0?rollK():1,d=RD(),air=k>=.12&&k<.84,q=clamp((k-.12)/.72,0,1),{i,z}=rollAt(q),flip=d===2&&face.x<0;
- const at=(im,px,py)=>{g.save();g.translate(Math.round(px),Math.round(py));if(flip)g.scale(-1,1);g.drawImage(im,-im.width/2,-im.height/2);g.restore()};
+ const at=(im,px,py)=>{g.save();g.translate(snap(px),snap(py));if(flip)g.scale(-1,1);g.drawImage(im,-im.width/2,-im.height/2);g.restore()};
  shadow(x+9,y+20,6-z*.18,2.5-z*.07);
  if(!air)return at(set.crouch[d][k<.06||roll<=0&&land<.07?0:1],x+9,y+9.5);
  for(const b of[3,2,1]){const p=q-b*.1;if(p<0)continue;const o=rollAt(p);g.globalAlpha=.34-b*.08;at(set.ghost[d][o.i],x+9-rollV.x*b*6.5,y+11-o.z-rollV.y*b*6.5)}
@@ -56,10 +59,10 @@ function drawRoom(cw,ch,jx,jy){drawSurround(cw,ch);const ox=Math.round((cw-ROOM_
   for(const[a,b,rad,s]of[[147,60,92+fl*2,1],[85,32,46+fl,.85],[88,30,34,.4],[S.p.x+9,S.p.y+12,30,.35]]){const gr=x.createRadialGradient(a,b,4,a,b,rad);gr.addColorStop(0,'rgba(0,0,0,'+s+')');gr.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gr;x.fillRect(a-rad,b-rad,rad*2,rad*2)}img(shade,0,0);
   g.globalCompositeOperation='lighter';glow(147,60,70+fl*2,'rgba(255,120,40,'+(.34*dk)+')');glow(85,34,30+fl,'rgba(255,190,80,'+(.3*dk)+')');g.fillStyle='rgba(90,130,255,'+(.09*dk)+')';g.beginPath();g.moveTo(75,49);g.lineTo(101,49);g.lineTo(92,104);g.lineTo(54,104);g.fill();g.globalCompositeOperation='source-over'}
  R('#2e1d26',0,154,72,6);R('#2e1d26',104,154,72,6);R('#75483a',6,154,66,2);R('#75483a',104,154,66,2);
- drawFx();g.setTransform(1,0,0,1,0,0)}
+ drawFx();resetView()}
 function drawFx(){for(const f of fx){const L=FX[f.k],im=L[Math.min(L.length-1,f.t/f.T*L.length|0)];g.save();g.translate(Math.round(f.x),Math.round(f.y));if(f.flip)g.scale(-1,1);g.drawImage(im,f.k==='kick'?-44:-im.width/2,f.k==='puff'?-12:-23);g.restore()}for(const p of parts){const s=p.puff?Math.ceil(p.s*Math.min(1,p.t*4)):p.s;R(p.c,p.x-(p.puff?s/2:0),p.y-(p.puff?s/2:0),s,s)}g.font='bold 9px ui-monospace,Menlo,monospace';g.textAlign='center';
  for(const t of texts){g.globalAlpha=Math.min(1,t.t*2);const w=g.measureText(t.s).width;if(t.img)g.drawImage(t.img,Math.round(t.x-w/2-14),Math.round(t.y-11));g.fillStyle='#171320';g.fillText(t.s,t.x+1,t.y+1);g.fillStyle=t.c;g.fillText(t.s,t.x,t.y)}g.globalAlpha=1}
-function drawWorld(cw,ch,jx,jy){const C_=cine?cineCam():S.p,cx=Math.round(clamp(C_.x+9-cw/2,0,W*T-cw)),cy=Math.round(clamp(C_.y+11-ch/2-(titled?ch*.2|0:0),-80,H*T-ch+90));cam.x=cx;cam.y=cy;R('#31543a',0,0,cw,ch);g.translate(-cx+jx,-cy+jy);drawGround(cx,cy,cw,ch);
+function drawWorld(cw,ch,jx,jy){const C_=cine?cineCam():S.p,/* камера зсунута від героя на ціле число: округлюються разом, герой не тремтить */cx=clamp(snap(C_.x)+9-(cw>>1),0,W*T-cw),cy=clamp(snap(C_.y)+11-(ch>>1)-(titled?ch*.2|0:0),-80,H*T-ch+90);cam.x=cx;cam.y=cy;R('#31543a',0,0,cw,ch);g.translate(-cx+jx,-cy+jy);drawGround(cx,cy,cw,ch);
   if(cy<0)for(let row=0;row<4;row++)for(let x=(cx/24|0)*24-24+(row%2)*12;x<cx+cw+24;x+=24){const y=-78+row*17+hash(x,row)*7;img(TREES[3][(x/24+row)%3|0].crown,x-12,y-12)}
   for(const p of prints){g.globalAlpha=Math.min(.55,p.t/5);R('#9fb0c9',p.x-1,p.y-1,3,2)}g.globalAlpha=1;
   drawWater(cx,cy,cw,ch);
@@ -82,7 +85,7 @@ function drawWorld(cw,ch,jx,jy){const C_=cine?cineCam():S.p,cx=Math.round(clamp(
   list.sort((a,b)=>a[0]-b[0]).forEach(o=>o[1]());
   if(fishing){const m=center();g.strokeStyle='#fff';g.lineWidth=1;g.beginPath();g.moveTo(m.x,m.y-6);g.lineTo(fishing.x,fishing.y);g.stroke();R('#ef5d60',fishing.x-2,fishing.y-2+Math.sin(clock*5),4,4);if(fishing.bite>0){R('#171320',m.x-4,m.y-36,8,16);R('#ffc24d',m.x-2,m.y-34,4,8);R('#ffc24d',m.x-2,m.y-24,4,3)}}
   const snowy=inSnow(),reg_=regionAt(S.p.x+9,S.p.y+16),dayK=1-clamp((S.t-DAY+35)/35,0,1);if(!snowy)ambient(reg_,cx,cy,cw,ch,!night());
-  drawFog(cx,cy,cw,ch);drawFx();g.setTransform(1,0,0,1,0,0);
+  drawFog(cx,cy,cw,ch);drawFx();resetView();
   if(vignette.width!==cw||vignette.height!==ch){vignette.width=cw;vignette.height=ch;const v=vignette.getContext('2d'),gr=v.createRadialGradient(cw/2,ch/2,Math.min(cw,ch)*.45,cw/2,ch/2,Math.hypot(cw,ch)*.58);gr.addColorStop(0,'#10204000');gr.addColorStop(1,'#10183a80');v.fillStyle=gr;v.fillRect(0,0,cw,ch)}img(vignette,0,0);drawMood(reg_,cw,ch);if(dayK>0){if(!snowy)drawClouds(cx,cy,cw,ch,dayK);if(reg_==='forest'&&!lowFx){g.globalCompositeOperation='lighter';g.globalAlpha=dayK*(.13+.04*Math.sin(clock*.6));for(let i=0;i<2;i++)g.drawImage(shafts,Math.round((((i*300-cx*.6)%600)+600)%600-240),0,260,ch);g.globalAlpha=1;g.globalCompositeOperation='source-over'}}
   const dusk=clamp((S.t-DAY+35)/35,0,1),dawn=clamp((S.t)/12,0,1);
   if(dusk>0&&dusk<1)R('rgba(255,120,50,'+(.22*Math.sin(dusk*Math.PI))+')',0,0,cw,ch);
@@ -106,7 +109,7 @@ function snowfall(cw,ch,cx,cy){const k=clamp(Math.min(storm/2,(20-storm)/2+.2),0
 let frostC=null;
 function drawFrost(cw,ch){const k=clamp((18-S.warm)/14,0,1);if(!k)return;if(!frostC||frostC.width!==cw||frostC.height!==ch)frostC=make(cw,ch,r=>{for(let y=0;y<ch;y+=2)for(let x=0;x<cw;x+=2){const d=Math.min(x,y,cw-x,ch-y),q=hash(x,y),lim=12+noise(x,y,18)*30;if(d<lim&&q>d/lim*.95)r(q>.7?'#ffffff':'#cfe6f5',x,y,2,2)}});
  g.globalAlpha=k*(.8+Math.sin(clock*3)*.1);g.drawImage(frostC,0,0);g.globalAlpha=1}
-function draw(cw,ch){g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=false;
+function draw(cw,ch){resetView();g.imageSmoothingEnabled=false;
  const jx=shake>0?Math.round((Math.random()-.5)*4):0,jy=shake>0?Math.round((Math.random()-.5)*4):0;
  SCENES[S.scene].draw(cw,ch,jx,jy);
  drawFrost(cw,ch);

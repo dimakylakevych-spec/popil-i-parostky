@@ -3,6 +3,9 @@
    Усе важке малюється один раз у готові картинки; щокадру лише drawImage ---------- */
 /* економний режим вмикається сам, якщо телефон не встигає */
 let lowFx=false,slowT_=0;
+/* щільна сітка полотна: якщо телефон секунду поспіль не встигає 50 кадрів, повертаємось до звичайної */
+let coarse=false,lag=0;
+function watchSharp(ms){if(coarse||ms>250)return;lag=ms>20?lag+ms:Math.max(0,lag-ms*2);if(lag>1200)coarse=true}
 function watchSpeed(ms){if(lowFx||ms>250)return;slowT_=ms>24?slowT_+ms:Math.max(0,slowT_-ms*1.5);if(slowT_>4000)lowFx=true}
 
 /* ---------- дерева: по три форми кожної породи ---------- */

@@ -110,7 +110,7 @@ function chaseStep(f,d,ux,uy,m,step){const k=like(f),on=onScreen(f,m),clear=clea
  else if(k==='boar'){if(d>50)step(ux,uy,38)}
  else if(k==='golem'){if(d>30)step(ux,uy,24)}
  else if(k==='spider'){if(slowT>0&&d>50)step(ux,uy,58);else if(d<60)step(-ux,-uy,56);else if(d>110||!seen)step(ux,uy,46);else step(-uy*side,ux*side,30)}
- else if(d<Math.min(80,cv.height/2-25))step(-ux,-uy,34);else if(d>125||!seen)step(ux,uy,34);else step(-uy*side,ux*side,22)}
+ else if(d<Math.min(80,view.h/2-25))step(-ux,-uy,34);else if(d>125||!seen)step(ux,uy,34);else step(-uy*side,ux*side,22)}
 function foeAI(f,dt,m){if(f.raid&&raidStep(f,dt,m))return;const d=dist(f.x,f.y,m.x,m.y)||1,ux=(m.x-f.x)/d,uy=(m.y-f.y)/d,to=(st,t)=>{f.st=st;f.tm=t},step=(x,y,v)=>foeStep(f,x*v*dt,y*v*dt,true),M=MOVES[f.mode];
  f.cd-=dt;f.tm-=dt;f.flash-=dt;f.beam-=dt;f.hitT-=dt;f.stag-=dt;foeStep(f,f.kx*dt,f.ky*dt);f.kx*=1-8*dt;f.ky*=1-8*dt;
  if(!f.big&&!lastLive())for(const q of litFires()){const r=dist(f.x,f.y,q.x,q.y)||1;if(r<(f.raid?RAID_KEEP:FIRE_KEEP)){foeStep(f,(f.x-q.x)/r*110*dt,(f.y-q.y)/r*110*dt);if(f.st==='windup'||f.st==='lunge'){f.ring=0;to('recover',.8)}}}

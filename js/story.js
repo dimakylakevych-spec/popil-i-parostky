@@ -48,7 +48,7 @@ const inTri=(x,y,a,b,c)=>{const s=(p,q)=>(x-q[0])*(p[1]-q[1])-(p[0]-q[0])*(y-q[1
 const guideArt=Array.from({length:16},(_,k)=>make(17,17,r=>{const a=k/16*TAU,p=(d,o)=>[8.5+Math.cos(a+o)*d,8.5+Math.sin(a+o)*d],A=p(6.5,0),B=p(6,2.45),C=p(6,-2.45),D=p(1.6,Math.PI);for(let y=0;y<17;y++)for(let x=0;x<17;x++)if(inTri(x+.5,y+.5,A,B,D)||inTri(x+.5,y+.5,A,C,D))r(y<8.5?'#ffe08a':'#ffb93c',x,y)},true));
 /* частини екрана під кнопками та смугами, у пікселях полотна: туди стрілку не ставимо */
 let covers=[],coversT=-9;
-function uiCovers(){if(clock-coversT<.5&&clock>=coversT)return covers;coversT=clock;const s=cv.width/(parseFloat(cv.style.width)||cv.width),side=app.classList.contains('side');
+function uiCovers(){if(clock-coversT<.5&&clock>=coversT)return covers;coversT=clock;const s=view.w/(parseFloat(cv.style.width)||view.w),side=app.classList.contains('side');
  covers=['stats','quest','inv','msg','corner','pad','roll','act','eat','hint'].map(k=>$(k)).filter(e=>!e.hidden).map(e=>{const b=e.getBoundingClientRect();return side?[b.top*s,(innerWidth-b.right)*s,b.height*s,b.width*s]:[b.left*s,b.top*s,b.width*s,b.height*s]}).filter(q=>q[2]&&q[3]);return covers}
 const boxHit=(x,y,q,p=8)=>x+p>q[0]&&x-p<q[0]+q[2]&&y+p>q[1]&&y-p<q[1]+q[3];
 /* бій, набіг або щось важливе просто під рукою: стрілка не потрібна */

@@ -70,7 +70,7 @@ function drawBloom(cx,cy,cw,ch){const live=lastLive();if(stageOf()!==3&&!live)re
 /* усе, що стоїть на землі: насіння, паросток, дерево */
 function drawFinal(list,vis){const s=stageOf();if(s===0){if(S.quest>=10&&vis(LAIR.x,LAIR.y))list.push([LAIR.y+2,()=>{shadow(LAIR.x,LAIR.y+6,9,3);for(const[a,b]of[[-13,2],[9,4],[-3,8]])img(pebble,LAIR.x+a,LAIR.y+b-4);glow(LAIR.x,LAIR.y-4,24+Math.sin(clock*3)*3,'rgba(255,211,107,.45)');img(seedArt,LAIR.x-7,LAIR.y-11+Math.sin(clock*2)*2)}]);return}
  if(s===2){const x=finX(),y=finY(),v=S.fin.hp<=0?0:S.fin.hp<SPROUT_HP/2?1:2;if(vis(x,y))list.push([y+3,()=>{if(v)glow(x,y-8,18+Math.sin(clock*3)*2,'rgba(255,226,130,.4)');img(sproutArt[v],x-10+(v?Math.round(Math.sin(clock*2)*.7):0),y-18);if(lastLive()){R('#171320',x-13,y-26,26,4);R(S.fin.hp<SPROUT_HP/2?'#ef5d60':'#9bd45a',x-12,y-25,24*Math.max(0,S.fin.hp)/SPROUT_HP,2)}}])}
- if(s===3){const x=finX(),y=finY();if(x>cam.x-85&&x<cam.x+cv.width+85&&y>cam.y-20&&y<cam.y+cv.height+120)list.push([y+4,()=>{const k=cine?cine.k:TREE_N-1;if(k<0)img(sproutArt[2],x-10,y-18);else drawTree(k,x,y)}])}}
+ if(s===3){const x=finX(),y=finY();if(x>cam.x-85&&x<cam.x+view.w+85&&y>cam.y-20&&y<cam.y+view.h+120)list.push([y+4,()=>{const k=cine?cine.k:TREE_N-1;if(k<0)img(sproutArt[2],x-10,y-18);else drawTree(k,x,y)}])}}
 /* світло вночі: паросток і дерево самі ледь сяють */
 const finLight=(cx,cy)=>stageOf()===2&&S.fin.hp>0?[finX()-cx,finY()-cy-6,lastLive()?86:44,.8]:stageOf()===3?[finX()-cx,finY()-cy-50,100,.75]:null;
 /* попіл сиплеться в останню ніч, пелюстки падають біля дерева */
