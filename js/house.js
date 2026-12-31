@@ -137,7 +137,7 @@ function drawSurround(cw,ch){castOn=false;const cx=Math.round(house.x+54-cw/2),c
  const{nodes}=inArea(cx-40,cy-20,cx+cw+40,cy+ch+50);nodes.filter(n=>n.x>cx-40&&n.x<cx+cw+40&&n.y>cy-20&&n.y<cy+ch+50).sort((a,b)=>a.y-b.y).forEach(drawNode);g.restore();
  R('rgba(24,16,40,'+(.42+.3*dk)+')',0,0,cw,ch);
  if(!roomBg||roomBg.width!==cw||roomBg.height!==ch)roomBg=make(cw,ch,(r,e,x)=>{const X=(cw-ROOM_W)/2|0,Y=(ch-ROOM_H)/2|0;for(let i=14;i>0;i-=2){x.fillStyle='rgba(16,9,24,.11)';x.fillRect(X-i,Y-i+3,ROOM_W+i*2,ROOM_H+i*2)}
-  const q=x.createRadialGradient(cw/2,ch/2,ROOM_H*.6,cw/2,ch/2,cw*.6);q.addColorStop(0,'rgba(18,11,26,0)');q.addColorStop(1,'rgba(18,11,26,.72)');x.fillStyle=q;x.fillRect(0,0,cw,ch)});g.drawImage(roomBg,0,0)}
+  x.drawImage(edgeMask(cw,ch,ROOM_H*.6,cw*.6,'#120b1a',.72),0,0)});g.drawImage(roomBg,0,0)}
 /* промінь із вікна: дві сходинки яскравості з точковим краєм, а не гладкий градієнт */
 const shaftArt=c=>make(80,86,(r,e,x)=>{for(let y=0;y<84;y++){const u=y/84,a=2+u*18,b=34+u*36;for(let i=a|0;i<b;i++){const d=Math.min(i-a,b-i),o=d<3?(i+y)%2:1;if(!o||u>.8&&(i+y)%2)continue;x.fillStyle=c+(d<7||u>.6?.07:.12)+')';x.fillRect(i,y,1,1)}}});
 const SHAFT=[shaftArt('rgba(255,226,160,'),shaftArt('rgba(130,160,255,')];
@@ -152,9 +152,7 @@ function drawRoom(cw,ch,jx,jy){const lv=S.home;drawSurround(cw,ch);const ox=Math
  g.globalCompositeOperation='lighter';
  if(lv>1){if(dk<1){g.globalAlpha=1-dk;img(SHAFT[0],75,46);for(let i=0;i<12;i++){const y=54+(clock*4+i*13)%72;R('rgba(255,240,200,.5)',84+(y-50)*.35+Math.sin(clock+i)*9+hash(i,2)*22,y,1,1)}}if(dk){g.globalAlpha=dk;img(SHAFT[1],75,46)}g.globalAlpha=1}
  glow(183,74,58+fl*2,'rgba(255,130,50,'+(.13+.05*dk)+')');g.globalCompositeOperation='source-over';
- if(dk){if(shade.width!==ROOM_W){shade.width=ROOM_W;shade.height=ROOM_H}const x=shade.getContext('2d');x.globalCompositeOperation='source-over';x.clearRect(0,0,ROOM_W,ROOM_H);x.fillStyle='rgba(18,11,44,'+(.66*dk)+')';x.fillRect(0,0,ROOM_W,ROOM_H);x.globalCompositeOperation='destination-out';
-  for(const[a,b,rad,s]of[[183,70,112+fl*2,1],[116,40,56+fl,.85],[92,32,36,.4],[S.p.x+9,S.p.y+12,32,.35]]){const gr=x.createRadialGradient(a,b,4,a,b,rad);gr.addColorStop(0,'rgba(0,0,0,'+s+')');gr.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gr;x.fillRect(a-rad,b-rad,rad*2,rad*2)}img(shade,0,0);
-  g.globalCompositeOperation='lighter';glow(183,70,80+fl*2,'rgba(255,120,40,'+(.26*dk)+')');glow(116,40,34+fl,'rgba(255,190,80,'+(.28*dk)+')');g.globalCompositeOperation='source-over'}
+ if(dk)g.drawImage(veil(ROOM_W,ROOM_H,'18,11,44',.66*dk,[[183,70,112+flick(0),1,FIRELIGHT,.34*dk],[116,40,56+flick(2),.9,'255,190,92',.3*dk],[92,32,36,.4],[S.p.x+9,S.p.y+12,32,.4]]),0,0);
  /* передня стіна поверх героя, посередині вихід */
  const P=lv>1?WOOD:OLDWOOD;for(const[a,w]of[[8,90],[126,90]]){R(P[1],a,164,w,8);R(P[4],a,164,w,4);R(P[5],a,164,w,1);R(P[2],a,168,w,2)}for(const a of[96,125]){R(P[1],a,160,4,12);R(P[5],a,160,3,2);R(P[3],a,162,3,9)}
  if(dk){const c='rgba(18,11,44,'+(.5*dk)+')';R(c,8,164,88,8);R(c,129,164,87,8);R(c,96,160,4,12);R(c,125,160,4,12)}

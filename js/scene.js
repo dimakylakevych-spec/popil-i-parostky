@@ -31,7 +31,7 @@ const treeOf=n=>n.art||(n.art=TREES[n.k==='resin'?4:n.v][hash(n.x+3,n.y)*3|0]);
 /* зрубане дерево падає від героя, а не зникає */
 let felled=[],drops=[];
 function fell(n){const t=treeOf(n),d=n.x+8<S.p.x+9?-1:1;felled.push({t,x:n.x+8,y:n.y+14,d,a:0,v:.4})}
-function sceneTick(dt){if(indoors()){felled=[];drops=[];return}for(const f of felled){f.v+=dt*5.5;f.a+=f.v*dt;if(f.a>1.45&&!f.done){f.done=.35;const L=[...f.t.cols.slice(1)];for(let i=0;i<(lowFx?10:22);i++)parts.push({x:f.x+f.d*(12+Math.random()*34),y:f.y-2-Math.random()*12,vx:(Math.random()-.5)*60+f.d*20,vy:-20-Math.random()*50,g:120,t:.5+Math.random()*.5,c:L[i%L.length],s:2});smoke(f.x+f.d*30,f.y+2,6,40);shake=Math.max(shake,.12);sfx('fall')}if(f.done)f.done-=dt}
+function sceneTick(dt){discTick();if(indoors()){felled=[];drops=[];return}for(const f of felled){f.v+=dt*5.5;f.a+=f.v*dt;if(f.a>1.45&&!f.done){f.done=.35;const L=[...f.t.cols.slice(1)];for(let i=0;i<(lowFx?10:22);i++)parts.push({x:f.x+f.d*(12+Math.random()*34),y:f.y-2-Math.random()*12,vx:(Math.random()-.5)*60+f.d*20,vy:-20-Math.random()*50,g:120,t:.5+Math.random()*.5,c:L[i%L.length],s:2});smoke(f.x+f.d*30,f.y+2,6,40);shake=Math.max(shake,.12);sfx('fall')}if(f.done)f.done-=dt}
  felled=felled.filter(f=>f.done===undefined||f.done>0);
  /* здобич вистрибує й летить до героя */
  for(const d of drops){d.t+=dt;if(d.t<0)continue;const m=center(),k=d.t<.38?0:Math.min(1,(d.t-.38)/.26);if(!k){d.x+=d.vx*dt;d.y+=d.vy*dt;d.vy+=420*dt;if(d.y>d.gy){d.y=d.gy;d.vy*=-.45;d.vx*=.6}}else{if(!d.sx){d.sx=d.x;d.sy=d.y}const e=k*k;d.x=d.sx+(m.x-d.sx)*e;d.y=d.sy+(m.y-4-d.sy)*e-Math.sin(k*Math.PI)*8;if(k>=1){d.end=true;sfx('pick')}}}
@@ -71,14 +71,31 @@ function drawWater(cx,cy,cw,ch){const f=(clock*4.5|0)%WF;waterMade=false;/* хв
 function drawReeds(list,vis){for(const d of shoreDeco)if(d.k==='reed'&&vis(d.x,d.y))list.push([d.y,()=>img(reedArt[d.v],d.x-9+Math.sin(clock*1.5+d.p)*1.1,d.y-26)])}
 
 /* ---------- світло ---------- */
-const lightDot=make(128,128,(r,e,x)=>{const q=x.createRadialGradient(64,64,4,64,64,64);q.addColorStop(0,'rgba(0,0,0,1)');q.addColorStop(.35,'rgba(0,0,0,.82)');q.addColorStop(.7,'rgba(0,0,0,.32)');q.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=q;x.fillRect(0,0,128,128)});
-const glowC=new Map();
-/* кольорове сяйво з готової картинки: дешевше, ніж градієнт щокадру */
-function glow(x,y,r,col){const i=col.lastIndexOf(','),rgb_=col.slice(5,i),a=parseFloat(col.slice(i+1));if(!(a>.004))return;let c=glowC.get(rgb_);if(!c)glowC.set(rgb_,c=make(64,64,(_,e,q)=>{const s=q.createRadialGradient(32,32,1,32,32,32);s.addColorStop(0,'rgba('+rgb_+',1)');s.addColorStop(.4,'rgba('+rgb_+',.45)');s.addColorStop(1,'rgba('+rgb_+',0)');q.fillStyle=s;q.fillRect(0,0,64,64)}));const o=g.globalAlpha;g.globalAlpha=Math.min(1,a);g.drawImage(c,x-r,y-r,r*2,r*2);g.globalAlpha=o}
-const dark=document.createElement('canvas'),dx_=dark.getContext('2d');
-/* ніч: темна пелена половинного розміру, у якій вогні прорізають світло. L = [x,y,радіус,сила] */
-function nightVeil(cw,ch,col,a,L){const w=Math.ceil(cw/2),h=Math.ceil(ch/2);if(dark.width!==w||dark.height!==h){dark.width=w;dark.height=h}dx_.globalCompositeOperation='source-over';dx_.globalAlpha=1;dx_.clearRect(0,0,w,h);dx_.fillStyle='rgba('+col+','+a+')';dx_.fillRect(0,0,w,h);dx_.globalCompositeOperation='destination-out';
- for(const[x,y,r,s]of L){if(x<-r||y<-r||x>cw+r||y>ch+r)continue;dx_.globalAlpha=s;dx_.drawImage(lightDot,(x-r)/2,(y-r)/2,r,r)}g.imageSmoothingEnabled=true;g.drawImage(dark,0,0,w*2,h*2);g.imageSmoothingEnabled=false}
+/* Сходинки на сітці пікселів: ніяких плавних плям. Ніч складається з п'яти тонких шарів темряви, і кожен вогонь прорізає їх
+   кругами різного розміру. Два вогні поруч дають спільну пляму, а не подвійну яскравість, тож пересвіту немає */
+const RINGS=[1,.8,.61,.43,.26],SQ=.88,discC=new Map(),tintC=new Map();
+/* пляма k-ї сходинки: край трохи нерівний, у кожної по-своєму, щоб не було схоже на мішень; останні два пікселі через один */
+function disc(r,k,col='#000'){const key=col+r+'.'+k;let c=discC.get(key);if(c)return c;if(discC.size>400)discC.clear();if(col!=='#000'){const b=disc(r,k);discC.set(key,c=make(b.width,b.height,(q,e,x)=>{x.drawImage(b,0,0);x.globalCompositeOperation='source-in';q(col,0,0,b.width,b.height)}));return c}const R_=Math.ceil(r*1.1)+1,h=Math.ceil(R_*SQ);
+ c=make(R_*2,h*2,q=>{for(let y=-h;y<h;y++){let from=null;const put=x=>{if(from!==null)q(col,from+R_,y+h,x-from,1);from=null};for(let x=-R_;x<R_;x++){const u=x+.5,v=(y+.5)/SQ,H_=Math.sqrt(u*u+v*v);if(H_>r*1.1){put(x);continue}let e=9;if(H_>r*.88-2){const t=Math.atan2(v,u);e=r*(1+.045*Math.sin(3*t+k*2.1)+.03*Math.sin(7*t+k*4.7)+.02*Math.sin(13*t+k))-H_}if(e>1.6||e>0&&(x+y&1)){if(from===null)from=x}else put(x)}put(R_)}});discC.set(key,c);return c}
+/* плями готуються вдень, по одній за кадр: перша ніч не смикає гру */
+const discJobs=[];for(const[r,c]of[[96,1],[97,1],[98,1],[84,1],[85,1],[86,1],[74,1],[75,1],[76,1],[80,1],[81,1],[82,1],[42,2],[34,2],[26,2],[46,0],[24,3]])for(let k=0;k<5;k++)discJobs.push([Math.max(2,Math.round(r*RINGS[k])),k,['#000','rgb(255,122,44)','rgb(255,184,92)','rgb(70,205,220)'][c]]);
+const discTick=()=>{const j=discJobs.pop();if(j)disc(...j)};
+/* мале кольорове сяйво тими самими сходинками */
+const tint=(r,col)=>{const k=col+r;let c=tintC.get(k);if(!c){if(tintC.size>160)tintC.clear();tintC.set(k,c=make(r*2+4,r*2+4,(_,e,x)=>{x.globalAlpha=.27;RINGS.forEach((f,i)=>{const d=disc(Math.max(1,Math.round(r*f)),i,'rgb('+col+')');x.drawImage(d,r+2-d.width/2,r+2-d.height/2)})}))}return c};
+function glow(x,y,r,col){const i=col.lastIndexOf(','),a=parseFloat(col.slice(i+1));if(!(a>.004))return;const c=tint(Math.max(2,Math.round(r)),col.slice(5,i)),o=g.globalAlpha;g.globalAlpha=Math.min(1,a);img(c,Math.round(x)-c.width/2,Math.round(y)-c.height/2);g.globalAlpha=o}
+/* вогонь мерехтить стрибками на піксель-два, а не пливе */
+const flick=s=>[0,1,2,1,0,2,1,0][(clock*7+s*3|0)&7];
+const dark=document.createElement('canvas'),dx_=dark.getContext('2d'),dlay=document.createElement('canvas'),dl_=dlay.getContext('2d');
+/* L = [x, y, радіус, сила 0…1, колір, скільки кольору]; координати цілі. Повертає готову пелену w×h */
+function veil(w,h,col,a,L){for(const c of[dark,dlay])if(c.width!==w||c.height!==h){c.width=w;c.height=h}dx_.globalAlpha=1;dx_.clearRect(0,0,w,h);const N=RINGS.length,b=1-(1-a)**(1/N);L=L.filter(([x,y,r])=>x>-r&&y>-r&&x<w+r&&y<h+r);
+ for(let k=0;k<N;k++){const hit=L.filter(l=>l[3]*N>k+.4);if(!hit.length){/* ці шари ніхто не прорізає: кладемо решту одразу */dx_.fillStyle='rgba('+col+','+(1-(1-b)**(N-k)).toFixed(3)+')';dx_.fillRect(0,0,w,h);break}
+  const spot=([x,y,r,,c],warm)=>{const d=disc(Math.max(2,Math.round(r*RINGS[k])),k,warm?'rgb('+c+')':'#000');dl_.drawImage(d,Math.round(x)-d.width/2,Math.round(y)-d.height/2)};
+  dl_.globalCompositeOperation='copy';dl_.fillStyle='rgba('+col+','+b.toFixed(3)+')';dl_.fillRect(0,0,w,h);dl_.globalCompositeOperation='destination-out';for(const l of hit)spot(l);dx_.drawImage(dlay,0,0);
+  /* колір вогню: теж одна спільна пляма на сходинку */
+  const warm=hit.filter(l=>l[4]&&l[5]>.01);if(warm.length){dl_.globalCompositeOperation='source-over';dl_.clearRect(0,0,w,h);const top=Math.max(...warm.map(l=>l[5]));for(const l of warm){dl_.globalAlpha=l[5]/top;spot(l,true)}dl_.globalAlpha=1;dx_.globalAlpha=top*.26;dx_.drawImage(dlay,0,0);dx_.globalAlpha=1}}
+ dx_.globalAlpha=1;return dark}
+/* затемнення чи біла пелена до країв: сходинки з точковим переходом. in_, out: відстані від центру, top: найбільша непрозорість */
+function edgeMask(w,h,in_,out,col,top){const n=7;return make(w,h,(r,e,x)=>{const m=x.createImageData(w,h),d=new Uint32Array(m.data.buffer),c=rgb(col)&0xffffff;for(let y=0;y<h;y++)for(let i=0;i<w;i++){const v=clamp((Math.hypot(i-w/2,y-h/2)-in_)/(out-in_),0,1)*n+fine[(y&255)*TEX+(i&255)]*.8+(hash(i,y)-.5)*.5,k=clamp(Math.round(v),0,n);if(k)d[y*w+i]=c|Math.round(k/n*top*255)<<24}x.putImageData(m,0,0)})}
 /* настрій регіону: відтінок і сила, плавно змінюється на межі */
 const MOOD={meadow:[255,214,130,.05],forest:[16,48,74,.17],mountain:[96,104,170,.09],snow:[96,140,226,.08],ruins:[132,62,96,.11]};
 let mood=[...MOOD.meadow];
@@ -87,7 +104,7 @@ function drawMood(reg,cw,ch){const m=MOOD[reg];for(let i=0;i<4;i++)mood[i]+=(m[i
 const cloudShade=make(300,190,(r,e,x)=>{const m=x.createImageData(300,190),d=new Uint32Array(m.data.buffer),c=rgb('#16204a'),F=[];for(let y=0;y<=48;y++)for(let i=0;i<=75;i++)F.push(rn(i*4+40,y*4,52)*.65+rn(i*4,y*4+90,19)*.35);for(let y=0;y<190;y++)for(let i=0;i<300;i++){const k=1-Math.hypot((i-150)/150,(y-95)/95),a=(y>>2)*76+(i>>2),u=(i&3)/4,v=(y&3)/4,n=(F[a]*(1-u)+F[a+1]*u)*(1-v)+(F[a+76]*(1-u)+F[a+77]*u)*v+fine[(y&255)*TEX+i%256]*.05;if(n*clamp(k*3.2,0,1)>.42)d[y*300+i]=c}x.putImageData(m,0,0)});
 function drawClouds(cx,cy,cw,ch,k){if(lowFx||k<=0)return;g.globalAlpha=.1*k;for(let i=0;i<3;i++){const P=620,x=(((i*230+clock*7-cx)%P)+P)%P-300,y=(((i*170+clock*2-cy)%430)+430)%430-190;if(x<cw&&y<ch)g.drawImage(cloudShade,Math.round(x),Math.round(y))}g.globalAlpha=1}
 /* промені крізь крони */
-const shafts=make(260,240,(r,e,x)=>{for(const[a,w,o]of[[10,26,.5],[62,14,.8],[96,38,.55],[160,20,.75],[204,30,.45]]){const q=x.createLinearGradient(0,0,0,240);q.addColorStop(0,'rgba(255,236,160,'+o+')');q.addColorStop(1,'rgba(255,236,160,0)');x.fillStyle=q;x.beginPath();x.moveTo(a+60,0);x.lineTo(a+60+w,0);x.lineTo(a+w-40,240);x.lineTo(a-40,240);x.fill()}});
+let shaftC=null;const shaftsOf=h=>shaftC&&shaftC.height===h?shaftC:shaftC=make(260,h,(r,e,x)=>{const m=x.createImageData(260,h),d=new Uint32Array(m.data.buffer),c=rgb('#ffeca0')&0xffffff;for(let y=0;y<h;y++){const u=y/h;for(const[a,w,o]of[[10,26,.5],[62,14,.8],[96,38,.55],[160,20,.75],[204,30,.45]]){const x0=Math.round(a+60-100*u);for(let i=0;i<w;i++){const X=x0+i;if(X<0||X>259)continue;const k=Math.max(0,Math.round((1-u)*4+BAYER[(X&3)+(y&3)*4]*.9));if(k)d[y*260+X]=c|Math.round(o*Math.min(1,k/4)*255)<<24}}}x.putImageData(m,0,0)});
 /* ---------- життя навколо: своє в кожному регіоні ---------- */
 const DRY=['#c98a4a','#8aa04c','#a86038'];
 function ambient(reg,cx,cy,cw,ch,day){const n=lowFx?.5:1,wrap=(v,m)=>((v%m)+m)%m;

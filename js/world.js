@@ -128,7 +128,6 @@ const findNode=(k,from=door)=>{const all=[];for(let j=0;j<NY;j++)for(let i=0;i<N
 const fern=make(14,10,r=>{for(const[dx,dy]of[[-5,2],[-3,-1],[0,-3],[3,-1],[5,2]])for(let i=0;i<=4;i++){const x=7+Math.round(dx*i/4),y=8+Math.round((dy-4)*i/4);r('#2f7a46',x,y,2,1);if(i>1)r('#52a35a',x,y-1)}},true);
 const frostTuft=make(12,9,r=>{for(const[x,y,h]of[[2,3,5],[4,1,7],[7,2,6],[9,4,4]]){r('#8fa3a8',x,y,1,h);r('#ffffff',x,y,1,2)}r('#eef4fa',1,7,10,2)});
 const pebble=make(10,7,(r,e)=>{e('#8c8aa3',4,4,3,2);e('#b4b2c6',3,3,1.5,1);e('#76748c',8,5,1.5,1.2)},true);
-const vignette=document.createElement('canvas');
 function ruinArt(b){return make(b.w+4,b.h+24,(r,e)=>{const w=b.w,h=b.h+22,sd=b.x*.31+b.y,H=(i,s)=>hash(i+sd,s+3),top=(x,lo,hi,s)=>{const q=noise(x+sd,s*40,17)*.7+noise(x+sd,s*40+9,6)*.3;return Math.round(lo+(hi-lo)*clamp(q*1.5-.25,0,1))};
  const brick=(x,y,W_,H_,d)=>{for(let j=0;j<H_;j++)for(let i=0;i<W_;i++){const X=x+i,Y=y+j,row=Math.floor(Y/5),o=(X+(row%2)*5)%10,k=H(Math.floor((X+(row%2)*5)/10)+row*17,1);r(o===0||Y%5===4?(d?'#43384a':'#5d5060'):d?(k>.7?'#6d5f6d':'#615463'):k>.8?'#b3a3a4':k<.15?'#877882':'#9c8d93',X,Y)}};
  /* підлога всередині з уламками */r('#3a3040',4,18,w-4,h-22);for(let i=0;i<w*h/60;i++){const x=6+H(i,5)*(w-12)|0,y=26+H(i,6)*(h-44)|0;r(H(i,7)>.5?'#54495a':'#2e2636',x,y,2+H(i,8)*4|0,2);if(H(i,9)>.8){r('#7d6f78',x,y-1,4,2);r('#9c8d93',x,y-1,3,1)}}

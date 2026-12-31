@@ -90,7 +90,7 @@ function cineTick(dt){const c=cine;c.t+=dt;/* кадри дерева готує
 const SFX_grow=k=>{hiss(300+k*40,.3,.14,'lowpass',.7,130);if(k===TREE_N-1)jingle([587,740,880,1175])};
 /* камера дивиться на дерево */
 const cineCam=()=>({x:finX()-9,y:finY()-11-44*clamp((cine.t-2.6)/4,0,1)});
-function drawRays(cw,ch){if(!cine||lowFx)return;const a=clamp((cine.t-2)/5,0,1)*.32;if(a<=0)return;g.globalCompositeOperation='lighter';g.globalAlpha=a*(.85+.15*Math.sin(clock*.8));for(const x of[cw/2-210,cw/2-40])g.drawImage(shafts,Math.round(x),0,260,ch);g.globalAlpha=1;g.globalCompositeOperation='source-over'}
+function drawRays(cw,ch){if(!cine||lowFx)return;const a=clamp((cine.t-2)/5,0,1)*.32;if(a<=0)return;g.globalCompositeOperation='lighter';g.globalAlpha=a*(.85+.15*Math.sin(clock*.8));for(const x of[cw/2-210,cw/2-40])g.drawImage(shaftsOf(ch),Math.round(x),0);g.globalAlpha=1;g.globalCompositeOperation='source-over'}
 function stopCine(){cine=null;$('cine').hidden=true;$('app').classList.remove('cine')}
 function endFinale(){if(!cine)return;stopCine();S.t=12;S.fin.seen=1;fade=0;save();summary()}
 /* підсумок історії. Відкривається й потім: дія біля дерева */
