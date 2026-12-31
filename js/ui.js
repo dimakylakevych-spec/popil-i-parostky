@@ -67,6 +67,11 @@ $('sideOn').onclick=()=>setSide(true);
 $('act').addEventListener('pointerdown',e=>{e.preventDefault();act();holdAct=!paused});
 for(const n of['pointerup','pointercancel','pointerleave'])$('act').addEventListener(n,()=>holdAct=false);
 $('roll').addEventListener('pointerdown',e=>{e.preventDefault();dash()});
+/* дотик трохи повз кнопку: спрацьовує найближча, якщо палець не далі 16 пікселів від її краю */
+const ACT_SLACK=16;
+$('acts').addEventListener('pointerdown',e=>{if(e.target!==$('acts'))return;e.preventDefault();let best=null,bd=ACT_SLACK;for(const b of $('acts').querySelectorAll('button')){if(b.hidden)continue;const r=b.getBoundingClientRect(),d=Math.hypot(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)-r.width/2;if(d<bd){bd=d;best=b}}
+ if(!best){if(placing)aimAt(...local(e));return}if(best.id==='act'){act();holdAct=!paused}else if(best.id==='roll')dash();else best.click()});
+for(const n of['pointerup','pointercancel'])$('acts').addEventListener(n,()=>holdAct=false);
 $('stop').addEventListener('pointerdown',e=>{e.preventDefault();if(placing)stopPlacing()});$('scrap').addEventListener('pointerdown',e=>{e.preventDefault();dismantle()});
 $('eat').addEventListener('pointerdown',e=>{e.preventDefault();eat()});$('bag').onclick=()=>{if(!paused){openTab(S.pts?'hero':'bag')}};
 const keys={};
