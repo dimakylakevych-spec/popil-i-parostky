@@ -159,30 +159,12 @@ function builtTarget(m){let best=null,bd=25;for(const b of S.built){const d=dist
  if(!best)return null;if(isWall(best))return{type:'fix',o:best,label:'Лагодити'};return{type:best.k,o:best,label:{fire:'Дрова у вогонь',bench:'Майстерня',chest:'Скриня'}[best.k]}}
 
 /* ---------- малюнки ---------- */
-const WD=['#c98b4e','#e3aa6c','#8a5a3b','#6e4330'];
-/* m: сусіди 1 північ, 2 схід, 4 південь, 8 захід; hp вигляд: 3 цілий … 0 уламки */
-function fenceArt(m,hp){return make(16,24,r=>{const pick=(x,h,t=0)=>{r(WD[0],x,22-h,3,h);r(WD[1],x,22-h,1,h);r(WD[1],x+1,21-h+t,1,1);r(WD[2],x+2,23-h,1,h-1)};
- if(!hp){/* уламки */pick(1,4);pick(12,5);r(WD[2],4,20,7,2);r(WD[0],5,18,5,1);r(WD[3],9,21,4,1);return}
- const E=m&2,Wt=m&8,side=E||Wt||!(m&5);
- if(m&1)for(let y=0;y<14;y+=1){if(y<13)r(WD[y%7===6?3:2],7,y,3,1);r(WD[1],7,y,1,1)}
- if(side){for(const y of[11,16]){const a=Wt||!E&&!Wt?0:7,b=E||!E&&!Wt?16:9;r(WD[0],a,y,b-a,2);r(WD[2],a,y+1,b-a,1)}
-  if(Wt||!E)if(hp>1)pick(1,12);else pick(1,7);if(E||!Wt)if(hp>2)pick(12,12);else pick(12,6)}
- pick(6,hp>1?15:12);r(WD[1],6,hp>1?7:10,3,1);
- if(m&4&&!side)for(let y=20;y<24;y++)r(WD[2],7,y,3,1);
- if(hp<3){r('#171320',7,14,1,3);r(WD[3],4,20,5,1)}if(hp<2){r('#171320',6,11,2,1);r(WD[3],10,19,4,2)}},true)}
-function gateArt(vert,open_,hp){return make(16,24,r=>{const post=x=>{r(WD[2],x,6,3,16);r(WD[0],x,6,2,16);r('#ffc24d',x,5,3,2)};
- if(!hp){post(0);r(WD[2],4,20,9,2);r(WD[0],6,18,6,1);return}
- if(vert){r(WD[2],6,1,3,6);r('#ffc24d',6,0,3,2);r(WD[2],6,17,3,6);r('#ffc24d',6,16,3,2);if(open_){r(WD[0],9,12,7,8);r(WD[1],9,12,7,1);r(WD[2],9,16,7,1)}else{r(WD[0],6,6,3,12);r(WD[1],6,6,1,12);r(WD[2],8,8,1,2)}}
- else{post(0);post(13);if(open_){r(WD[0],3,8,2,12);r(WD[2],4,9,1,11)}else{r(WD[0],3,9,10,11);for(const x of[5,8,11])r(WD[2],x,9,1,11);r(WD[1],3,9,10,1);r(WD[2],3,13,10,1);for(let i=0;i<9;i++)r(WD[3],3+i,18-i,2,1);r('#ffc24d',11,14,1,2)}}
- if(hp<BUILD.gate.hp){r('#171320',7,12,1,4);if(hp<2)r('#171320',5,10,3,1)}},true)}
 const artC=new Map(),art_=(key,fn)=>{let a=artC.get(key);if(!a)artC.set(key,a=fn());return a};
-const benchArt=make(24,24,r=>{r(WD[3],3,12,3,11);r(WD[3],18,12,3,11);r(WD[2],3,17,18,2);r(WD[0],1,8,22,5);r(WD[1],1,8,22,1);r(WD[2],1,12,22,1);r('#c9d0dc',4,6,7,2);r('#8c432f',9,4,2,4);r('#aab6c2',15,4,5,3);r('#a8693f',17,7,1,2)},true);
-const homeChest=make(18,16,r=>{r('#8a5236',2,6,14,8);r('#b9804f',2,3,14,4);r('#e3aa6c',3,3,12,1);r('#6fa0c8',4,3,2,11);r('#6fa0c8',12,3,2,11);r('#ffc24d',8,7,3,3)},true);
 function drawBuilt(b,x=b.x*T,y=b.y*T){const near_=o=>{const m=center();return dist(m.x,m.y+2,x+8,y+8)<o};
- if(b.k==='fence'){const w=(a,c)=>isWall(builtAt(b.x+a,b.y+c)),m=(w(0,-1)?1:0)|(w(1,0)?2:0)|(w(0,1)?4:0)|(w(-1,0)?8:0);shadow(x+8,y+14,8,2);return img(art_('f'+m+b.hp,()=>fenceArt(m,Math.ceil(b.hp*3/BUILD.fence.hp-.3))),x,y-8)}
- if(b.k==='gate'){const w=(a,c)=>isWall(builtAt(b.x+a,b.y+c)),v=!!((w(0,-1)||w(0,1))&&!w(-1,0)&&!w(1,0)),o=near_(20);shadow(x+8,y+14,8,2);return img(art_('g'+v+o+b.hp,()=>gateArt(v,o,b.hp)),x,y-8)}
- if(b.k==='bench'){shadow(x+9,y+15,12,3);return img(benchArt,x-4,y-8)}
- if(b.k==='chest'){shadow(x+8,y+14,9,3);return img(homeChest,x-1,y-1)}
+ if(b.k==='fence'){const w=(a,c)=>isWall(builtAt(b.x+a,b.y+c)),m=(w(0,-1)?1:0)|(w(1,0)?2:0)|(w(0,1)?4:0)|(w(-1,0)?8:0);shadow(x+8,y+14,8,2);return img(art_('f'+m+b.hp+fenceLook(b.x,b.y),()=>fenceArt(m,Math.ceil(b.hp*3/BUILD.fence.hp-.3),fenceLook(b.x,b.y))),x-1,y-12)}
+ if(b.k==='gate'){const w=(a,c)=>isWall(builtAt(b.x+a,b.y+c)),v=!!((w(0,-1)||w(0,1))&&!w(-1,0)&&!w(1,0)),o=near_(20);shadow(x+8,y+14,8,2);return img(art_('g'+v+o+b.hp,()=>gateArt(v,o,b.hp)),x-2,y-14)}
+ if(b.k==='bench'){shadow(x+9,y+15,12,3);return img(benchArt,x-7,y-13)}
+ if(b.k==='chest'){shadow(x+8,y+14,9,3);return img(homeChest,x-3,y-6)}
  if(b.k==='fire'){const fx_=x+8,fy=y+9;drawFire(fx_,fy-2,b.fuel>90?1:0,b.fuel>0)}}
 function drawBuildings(list,vis){for(const b of S.built)if(b.k!=='bed'&&vis(b.x*T,b.y*T))list.push([b.y*T+(isWall(b)?13:14),()=>ghost(placing&&placing.mv===b,.35,()=>drawBuilt(b))]);
  if(!placing)return;

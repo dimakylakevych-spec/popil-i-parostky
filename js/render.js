@@ -36,11 +36,6 @@ function drawNode(n){if(n.back){if(n.k==='tree'||n.k==='resin')img(stump,n.x,n.y
  if(n.k==='wreck'){shadow(n.x+8,n.y+14,10,3);img(scrapS,n.x-3+sh,n.y-3);img(icon.parts,n.x+1+sh,n.y-6);return}
  if(n.k==='tree'||n.k==='resin'){shadow(n.x+12,n.y+13,15,5);shadow(n.x+9,n.y+13,8,3);const sway=Math.round(Math.sin(clock*1.3+n.x*.1)*1.2+sh),t=treeOf(n),X=n.x+8-TX,Y=n.y+14-TY;img(t.trunk,X+Math.round(sh/2),Y);const cover=hides(X+9,Y+4,30,36,n.y+14);n.fade=(n.fade??1)+((cover?.3:1)-(n.fade??1))*.2;ghost(true,n.fade,()=>img(t.crown,X+sway,Y));if(n.k==='resin'){R('#c9722a',n.x+5,n.y-3,4,9);R('#f0a03a',n.x+6,n.y-3,2,8);R('#ffe08a',n.x+6,n.y-2,1,3)}}
  else{shadow(n.x+8,n.y+14,10,3);const s=ORE[n.k]?[oreImg[n.k],-3,-3]:{rock:[n.k==='rock'?rockOf(n):rock,-3,-3],bush:[bush,-2,0],scrap:[scrapS,-3,-3],crate:[crate,-1,-2]}[n.k];img(s[0],n.x+s[1]+sh,n.y+s[2]);if(ORE[n.k]&&Math.sin(clock*3+n.x)>.85){R('#fff',n.x+11,n.y,1,5);R('#fff',n.x+9,n.y+2,5,1)}if(n.k==='crate'&&Math.sin(clock*4+n.x)>.7)R('#fff',n.x+13,n.y-3,2,2)}}
-function drawPlot(q,i,c=q.o[q.i]){R('#7a5136',q.x,q.y,15,15);R('#94664a',q.x+1,q.y+1,13,2);for(const k of[5,10])R('#5e3b2a',q.x+1,q.y+k,13,2);if(!c)return;
- const x=q.x+8,y=q.y+11,s=Math.sin(clock*2+i)*(c.g>.3?1:0);
- if(c.g<.4){R('#54ab4f',x-1,y-4,2,4);R('#9ddc62',x-4,y-5,3,2);R('#9ddc62',x+1,y-6,3,2)}
- else if(c.g<1){R('#3f8f4a',x-1,y-8,2,8);R('#54ab4f',x-6+s,y-7,5,3);R('#74c455',x+1+s,y-9,5,3);R('#9ddc62',x-3+s,y-11,5,3)}
- else{R('#3f8f4a',x-5+s,y-10,3,6);R('#74c455',x+2+s,y-10,3,6);img(icon[c.k],x-7,y-11+Math.round(Math.sin(clock*5+i)));if(Math.sin(clock*4+i*2)>.6){R('#fff',x+5,y-12,1,5);R('#fff',x+3,y-10,5,1)}}}
 const duskK=()=>clamp((S.t-DAY+35)/35,0,1),shade=document.createElement('canvas');
 function drawFx(){for(const f of fx){const L=FX[f.k],im=L[Math.min(L.length-1,f.t/f.T*L.length|0)];g.save();g.translate(Math.round(f.x),Math.round(f.y));if(f.flip)g.scale(-1,1);g.drawImage(im,f.k==='kick'?-44:-im.width/2,f.k==='puff'?-12:-23);g.restore()}for(const p of parts){const s=p.puff?Math.ceil(p.s*Math.min(1,p.t*4)):p.s;R(p.c,p.x-(p.puff?s/2:0),p.y-(p.puff?s/2:0),s,s)}g.font='bold 9px ui-monospace,Menlo,monospace';g.textAlign='center';
  for(const t of texts){g.globalAlpha=Math.min(1,t.t*2);const w=g.measureText(t.s).width;if(t.img)g.drawImage(t.img,Math.round(t.x-w/2-14),Math.round(t.y-11));g.fillStyle='#171320';g.fillText(t.s,t.x+1,t.y+1);g.fillStyle=t.c;g.fillText(t.s,t.x,t.y)}g.globalAlpha=1}
@@ -48,8 +43,9 @@ function drawWorld(cw,ch,jx,jy){const C_=cine?cineCam():S.p,/* камера зс
   if(cy<0)for(let row=0;row<4;row++)for(let x=(cx/24|0)*24-24+(row%2)*12;x<cx+cw+24;x+=24){const y=-78+row*17+hash(x,row)*7;img(TREES[3][(x/24+row)%3|0].crown,x-12,y-12)}
   for(const p of prints){g.globalAlpha=Math.min(.55,p.t/5);R('#9fb0c9',p.x-1,p.y-1,3,2)}g.globalAlpha=1;
   drawWater(cx,cy,cw,ch);
-  drawBloom(cx,cy,cw,ch);beds().forEach((q,i)=>drawPlot(q,i));
+  drawBloom(cx,cy,cw,ch);const plots_=beds();for(const q of plots_)drawPlot(q,q.i);
   const vis=(x,y)=>x>cx-60&&x<cx+cw+60&&y>cy-70&&y<cy+ch+70,list=[],{nodes,deco}=inArea(cx-60,cy-70,cx+cw+60,cy+ch+70);
+  for(const q of plots_)if(q.o[q.i]&&vis(q.x,q.y))list.push([q.y+13,()=>drawCrop(q)]);if(vis(SCARE.x,SCARE.y)&&!builtAt(SCARE.x/T|0,SCARE.y/T|0))list.push([SCARE.y+1,drawScare]);
   drawFelled(list);drawReeds(list,vis);drawFinal(list,vis);
   for(const d of deco)if(vis(d.x,d.y))list.push([d.y+d.img.height-6,()=>img(d.img,d.x+Math.sin(clock*1.6+d.p)*.8,d.y)]);
   for(const n of nodes)if(vis(n.x,n.y))list.push([n.y+14,()=>drawNode(n)]);

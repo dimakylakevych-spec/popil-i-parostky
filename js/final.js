@@ -60,13 +60,13 @@ function treeArt(k){if(treeC[k])return treeC[k];const s=(k+1)/TREE_N,W_=152,H_=1
  return treeC[k]={trunk,crown}}
 const drawTree=(k,x,y)=>{const a=treeArt(k),s=(k+1)/TREE_N;shadow(x,y+1,46*s+4,9*s+2);img(a.trunk,x-76,y-106);ghost(!cine&&hides(x-64,y-104,128,68,y+4),.4,()=>img(a.crown,x-76+Math.round(Math.sin(clock*.9)*1.3*s),y-106))};
 /* квіти на місці попелу: сталі місця навколо дерева */
-const ASH_N=300,ASH_R=360,bloom=['#ff8fb1','#fff1a8','#b79cff','#ffffff'].map(c=>[make(9,9,r=>{r('#3f8f4a',4,4,1,5);r('#54ab4f',3,5,3,2)},true),make(9,10,r=>{r('#3f8f4a',4,5,1,5);r('#54ab4f',2,7,2,1);r(c,3,3,3,3)},true),make(11,11,r=>{r('#3f8f4a',5,6,1,5);r('#54ab4f',3,8,2,1);r('#54ab4f',6,9,2,1);r(c,4,1,3,5);r(c,3,2,5,3);r('#ffb02e',5,3)},true)]);
+const ASH_N=300,ASH_R=360,bloom=PETAL.map(([c,d])=>[posyArt(c,d,1,false),posyArt(c,d,2,true),posyArt(c,d,3,true)]);
 const ashArt=[0,1].map(v=>make(16,8,(r,e)=>{e('#77707c',8,4.6,v?7:5,2.6);e('#a39ca6',7,4,v?5:3.4,1.6);r('#c9c2ca',5,3,3,1);if(v)r('#ff9a5a',10,5,1,1)}));
 let ashC=null,ashKey='';
 function ashSpots(){const key=S.fin.x+','+S.fin.y;if(ashKey===key)return ashC;ashKey=key;ashC=[];for(let i=0;i<ASH_N;i++){const a=hash(i,41)*TAU,d=20+Math.sqrt(hash(41,i))*ASH_R,x=finX()+Math.cos(a)*d,y=finY()+Math.sin(a)*d*.8;if(staticSolid(x,y)||staticSolid(x,y+5)||pathDist(x,y)<9||plots.some(q=>x>q.x-6&&x<q.x+22&&y>q.y-6&&y<q.y+22)||dist(x,y,fire.x,fire.y)<20)continue;ashC.push({x,y,d,v:i%4,o:hash(i,43)})}return ashC}
 /* wave: докуди дійшов цвіт; ash: яка частка попелу вже лягла */
 function drawBloom(cx,cy,cw,ch){const live=lastLive();if(stageOf()!==3&&!live)return;const w=cine?cine.wave:live?-1:1e9,ash=live?clamp((raid.wave+raid.t/WAVE_MAX)/3,.1,1):1;let i=0;
- for(const q of ashSpots()){if(lowFx&&i++%2)continue;if(q.x<cx-9||q.x>cx+cw+9||q.y<cy-9||q.y>cy+ch+12||S.built.length&&builtAt(q.x/T|0,q.y/T|0))continue;const k=(w-q.d)/14;if(k<0){if(q.o<ash)img(ashArt[q.v&1],q.x-8,q.y-4);continue}const f=bloom[q.v][k<1?0:k<2.2?1:2];img(f,q.x-(f.width>>1),q.y-8+(k<3?-Math.sin(k)*2:0))}}
+ for(const q of ashSpots()){if(lowFx&&i++%2)continue;if(q.x<cx-9||q.x>cx+cw+9||q.y<cy-9||q.y>cy+ch+12||S.built.length&&builtAt(q.x/T|0,q.y/T|0))continue;const k=(w-q.d)/14;if(k<0){if(q.o<ash)img(ashArt[q.v&1],q.x-8,q.y-4);continue}const f=bloom[q.v][k<1?0:k<2.2?1:2];img(f,q.x-(f.width>>1),q.y-11+(k<3?-Math.sin(k)*2:0))}}
 /* усе, що стоїть на землі: насіння, паросток, дерево */
 function drawFinal(list,vis){const s=stageOf();if(s===0){if(S.quest>=10&&vis(LAIR.x,LAIR.y))list.push([LAIR.y+2,()=>{shadow(LAIR.x,LAIR.y+6,9,3);for(const[a,b]of[[-13,2],[9,4],[-3,8]])img(pebble,LAIR.x+a,LAIR.y+b-4);glow(LAIR.x,LAIR.y-4,24+Math.sin(clock*3)*3,'rgba(255,211,107,.45)');img(seedArt,LAIR.x-7,LAIR.y-11+Math.sin(clock*2)*2)}]);return}
  if(s===2){const x=finX(),y=finY(),v=S.fin.hp<=0?0:S.fin.hp<SPROUT_HP/2?1:2;if(vis(x,y))list.push([y+3,()=>{if(v)glow(x,y-8,18+Math.sin(clock*3)*2,'rgba(255,226,130,.4)');img(sproutArt[v],x-10+(v?Math.round(Math.sin(clock*2)*.7):0),y-18);if(lastLive()){R('#171320',x-13,y-26,26,4);R(S.fin.hp<SPROUT_HP/2?'#ef5d60':'#9bd45a',x-12,y-25,24*Math.max(0,S.fin.hp)/SPROUT_HP,2)}}])}

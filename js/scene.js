@@ -89,9 +89,9 @@ function drawClouds(cx,cy,cw,ch,k){if(lowFx||k<=0)return;g.globalAlpha=.1*k;for(
 /* промені крізь крони */
 const shafts=make(260,240,(r,e,x)=>{for(const[a,w,o]of[[10,26,.5],[62,14,.8],[96,38,.55],[160,20,.75],[204,30,.45]]){const q=x.createLinearGradient(0,0,0,240);q.addColorStop(0,'rgba(255,236,160,'+o+')');q.addColorStop(1,'rgba(255,236,160,0)');x.fillStyle=q;x.beginPath();x.moveTo(a+60,0);x.lineTo(a+60+w,0);x.lineTo(a+w-40,240);x.lineTo(a-40,240);x.fill()}});
 /* ---------- життя навколо: своє в кожному регіоні ---------- */
-const BUG=['#ffd36b','#ff9ab8','#dff4ff'],DRY=['#c98a4a','#8aa04c','#a86038'];
+const DRY=['#c98a4a','#8aa04c','#a86038'];
 function ambient(reg,cx,cy,cw,ch,day){const n=lowFx?.5:1,wrap=(v,m)=>((v%m)+m)%m;
- if(reg==='meadow'&&day)for(let i=0;i<5*n;i++){const x=cx+wrap(hash(i,9)*cw*3+Math.sin(clock*.5+i*2)*40-cx+clock*(i%2?5:-4),cw+20)-10,y=cy+wrap(hash(9,i)*ch*3+Math.sin(clock*.9+i*3)*26-cy,ch+20)-10+Math.sin(clock*5+i)*2,o=Math.sin(clock*16+i*2)>0;R(BUG[i%3],x-(o?3:1),y-1,o?3:1,3);R(BUG[i%3],x+1,y-1,o?3:1,3);R('#2a1a2e',x,y-1,1,3)}
+ if(reg==='meadow'&&day)for(let i=0;i<5*n;i++){const x=cx+wrap(hash(i,9)*cw*3+Math.sin(clock*.5+i*2)*40-cx+clock*(i%2?5:-4),cw+20)-10,y=cy+wrap(hash(9,i)*ch*3+Math.sin(clock*.9+i*3)*26-cy,ch+20)-10+Math.sin(clock*5+i)*2,o=Math.sin(clock*16+i*2)>0;img(flyArt[i%3][o?1:0],x-4,y-3)}
  else if(reg==='forest')for(let i=0;i<9*n;i++){const v=9+hash(i,4)*8,x=cx+wrap(hash(i,9)*cw*2+Math.sin(clock*1.2+i)*16-cx,cw+16)-8,y=cy+wrap(hash(9,i)*ch*2+clock*v-cy,ch+16)-8,f=(clock*3+i|0)%3;R(DRY[i%3],x,y,f===1?1:3,f===1?3:2)}
  else if(reg==='ruins')for(let i=0;i<16*n;i++){/* попіл */const x=cx+wrap(hash(i,9)*cw*2+clock*6+Math.sin(clock*.7+i)*12-cx,cw+8)-4,y=cy+wrap(hash(9,i)*ch*2-clock*(4+i%4*2)-cy,ch+8)-4;g.globalAlpha=.35+.3*Math.sin(clock+i);R(i%6?'#d8ccd4':'#ff9a5a',x,y,i%3?1:2,1)}
  else if(reg==='mountain')for(let i=0;i<7*n;i++){const x=cx+wrap(hash(i,9)*cw*2+clock*(26+i*3)-cx,cw+30)-15,y=cy+wrap(hash(9,i)*ch*2+Math.sin(clock+i)*8-cy,ch+8)-4;g.globalAlpha=.3;R('#f3ecec',x,y,5+i%4*2,1)}

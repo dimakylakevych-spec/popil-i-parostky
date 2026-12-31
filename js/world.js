@@ -74,7 +74,7 @@ function*paintChunk(x0,y0,w,h){const c=document.createElement('canvas');c.width=
   else if(reg==='snow'){if(k<.25){r('#ffffff',a,b,9,2);r('#a9bbd8',a+1,b+2,10,1);r('#ffffff',a+2,b-1,5,1)}else if(k<.33){r('#8398a8',a,b,1,4);r('#8398a8',a+2,b-1,1,5);r('#ffffff',a+2,b-1)}else{r('#bccbe3',a,b,3,1);r('#ffffff',a+1,b-1,2,1)}}
   else if(reg==='mountain'){if(k<.18){/* тріщина */r('#5d5260',a,b,5,1);r('#5d5260',a+4,b+1,1,3);r('#5d5260',a+5,b+4,4,1);r('#b7aca2',a,b+1,4,1);r('#b7aca2',a+5,b+5,4,1)}else if(k<.34){r('#655a66',a,b+2,5,2);r('#a89c9a',a,b,4,3);r('#c9beb4',a,b,3,1)}else if(k<.42){r('#66794f',a,b,1,4);r('#7d8d56',a+2,b-1,1,5);r('#66794f',a+4,b+1,1,3)}}
   else{if(k<.16){r('#54495a',a,b+5,10,1);r('#8f8389',a,b,10,5);r('#a99c9c',a,b,10,1);r('#54495a',a+4,b+1,1,3)}else if(k<.3){r('#66794f',a,b,1,4);r('#8d9a5c',a+2,b-2,1,6);r('#66794f',a+4,b,1,4)}else if(k<.4){r('#54495a',a,b,6,1);r('#54495a',a+5,b+1,1,4);r('#a09287',a,b+1,5,1)}}}}
- r('#4e3530',plots[0].x-5,plots[0].y-5,74,59);r('#76513c',plots[0].x-5,plots[0].y-5,73,57);r('#5f4034',plots[0].x-3,plots[0].y-3,70,54);for(let i=0;i<40;i++)r(i%2?'#8a6249':'#4e3530',plots[0].x-4+(hash(i,2)*70|0),plots[0].y-4+(hash(2,i)*54|0),2,1);return c}
+ yardGround(r,x0,y0,w,h);return c}
 const jobs=new Map();
 /* step: зробити лише одну частину; інакше домалювати блок повністю */
 function chunk(i,j,step){const k=i+','+j;let c=chunks.get(k);if(c){chunks.delete(k);chunks.set(k,c);return c}
