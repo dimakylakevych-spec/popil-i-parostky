@@ -36,7 +36,7 @@ const ripple=(x,y,big)=>{if(rips.length<14)rips.push({x,y,t:big?0:.12,m:big?5:3}
 const shoals=LAKES.map((_,i)=>Array.from({length:i===2?2:4},()=>({away:0,lake:i})));
 const fishSpot=i=>{const l=i===2?HOLE:LAKES[i],a=Math.random()*TAU,d=Math.sqrt(Math.random())*(i===2?.45:.66);return[l.x+Math.cos(a)*l.rx*d,l.y+Math.sin(a)*l.ry*d]};
 function spawnFish(f){const L=Object.keys(FISHES).filter(k=>FISHES[k].lake===f.lake),rare=L.find(k=>FISHES[k].rare),o=FISHES[rare],can_=!o.when||o.when(),has=shoals[f.lake].some(q=>q!==f&&!q.away&&q.sp===rare);
- f.sp=can_&&!has&&Math.random()<(o.when?.3:.16)?rare:L.find(k=>!FISHES[k].rare);f.q=Math.random();[f.x,f.y]=fishSpot(f.lake);[f.tx,f.ty]=fishSpot(f.lake);f.a=Math.random()*TAU;f.t=0;f.al=0;f.away=0}
+ f.sp=can_&&!has&&Math.random()<(o.when?.3:.16)*(S.fisher.rod?1.7:1)?rare:L.find(k=>!FISHES[k].rare);f.q=Math.random();[f.x,f.y]=fishSpot(f.lake);[f.tx,f.ty]=fishSpot(f.lake);f.a=Math.random()*TAU;f.t=0;f.al=0;f.away=0}
 const fishSize=f=>FISHES[f.sp].rare?2:f.q>.65?1:0;
 function shoalTick(dt,m){LAKES.forEach((l,i)=>{if(Math.abs(l.x-m.x)>l.rx+300||Math.abs(l.y-m.y)>l.ry+220)return;for(const f of shoals[i]){if(f.away>0||!f.sp){if((f.away-=dt)<=0)spawnFish(f);continue}
   const mine=fishing&&fishing.f===f;if(mine&&fishing.st!=='wait')continue;const w=FISHES[f.sp].when;if(!mine&&w&&!w()){f.away=1;continue}f.al=Math.min(1,f.al+dt);
@@ -45,11 +45,13 @@ function shoalTick(dt,m){LAKES.forEach((l,i)=>{if(Math.abs(l.x-m.x)>l.rx+300||Ma
 /* ---------- закид, чекання, боротьба ---------- */
 const CAST=[22,82],pulling=()=>holdAct||heldKey,fishLock=()=>!!fishing&&['aim','fly','fight'].includes(fishing.st);
 const faceA=()=>Math.atan2(face.y,face.x),newbie=()=>!Object.keys(S.album).length;
-const castable=m=>dist(m.x,m.y,HOLE.x,HOLE.y)<44&&((HOLE.x-m.x)*face.x+(HOLE.y-m.y)*face.y)>8||inWater(m.x+face.x*18,m.y+face.y*18)||inWater(m.x+face.x*28,m.y+face.y*28);
+/* вода, не закрита містком */
+const openWater=(x,y)=>inWater(x,y)&&!onPier(x,y);
+const castable=m=>dist(m.x,m.y,HOLE.x,HOLE.y)<44&&((HOLE.x-m.x)*face.x+(HOLE.y-m.y)*face.y)>8||openWater(m.x+face.x*18,m.y+face.y*18)||openWater(m.x+face.x*28,m.y+face.y*28);
 /* найдальша точка води в цьому напрямку, але не далі за d */
 function castAt(a,d){const m=center();if(dist(m.x,m.y,HOLE.x,HOLE.y)<44)return{x:HOLE.x+Math.cos(a)*2,y:HOLE.y+Math.sin(a)*2,sx:HOLE.x-Math.cos(a)*9,sy:HOLE.y-Math.sin(a)*6,lake:2};
- let first=null,p=null;for(let q=8;q<=d;q+=2){const x=m.x+Math.cos(a)*q,y=m.y+Math.sin(a)*q;if(inWater(x,y)){first=first||{x,y};p={x,y}}else if(p)break}
- if(!p)for(let q=d;q<=34&&!p;q+=2){const x=m.x+Math.cos(a)*q,y=m.y+Math.sin(a)*q;if(inWater(x,y))first=p={x,y}}
+ let first=null,p=null;for(let q=8;q<=d;q+=2){const x=m.x+Math.cos(a)*q,y=m.y+Math.sin(a)*q;if(openWater(x,y)){first=first||{x,y};p={x,y}}else if(p)break}
+ if(!p)for(let q=d;q<=34&&!p;q+=2){const x=m.x+Math.cos(a)*q,y=m.y+Math.sin(a)*q;if(openWater(x,y))first=p={x,y}}
  return p&&{...p,sx:first.x+Math.cos(a)*4,sy:first.y+Math.sin(a)*4,lake:LAKES.findIndex(l=>!l.ice&&Math.abs(p.x-l.x)<l.rx*1.2&&Math.abs(p.y-l.y)<l.ry*1.2)}}
 const aimLen=t=>{const q=(t/1.15)%2;return CAST[0]+(CAST[1]-CAST[0])*(q<1?q:2-q)};
 function startCast(){if(!S.rod)return say('Зроби вудку на верстаку в хаті');fishing={st:'aim',t:0,a:faceA(),turn:0};if(newbie())say('Тримай кнопку: приціл пливе далі. Відпусти, щоб закинути. Джойстик веде вбік',5)}
@@ -71,7 +73,7 @@ const FIGHT={reel:.36,rareReel:.31,calmCap:.6,rush:.72,rareRush:1.15,slack:1.8,w
 function fightTick(F,dt){const pull=pulling(),R_=F.rare;F.mt-=dt;
  if(F.mt<=0){if(F.mode==='calm'){F.mode='warn';F.mt=R_?FIGHT.rareWarn:FIGHT.warn;F.side=-F.side;tone(620,.07,'square',.045,430);burst(F.x,F.y,['#ffffff','#9fd2e0'],8,60)}else if(F.mode==='warn'){F.mode='rush';F.mt=(R_?.9:.6)+Math.random()*.5;sfx('splash')}else{F.mode='calm';F.mt=(R_?.8:1.1)+Math.random()*.8}hud()}
  const rush=F.mode==='rush';
- if(pull){F.D-=dt*(R_?FIGHT.rareReel:FIGHT.reel)*(rush?.25:1);F.T=rush?F.T+dt*(R_?FIGHT.rareRush:FIGHT.rush):F.T>FIGHT.calmCap?Math.max(FIGHT.calmCap,F.T-dt*.5):Math.min(FIGHT.calmCap,F.T+dt*.7);F.slack=0;if((F.reel-=dt)<=0){F.reel=.085;tone(rush?260:380,.025,'square',.018)}}
+ if(pull){F.D-=dt*(R_?FIGHT.rareReel:FIGHT.reel)*(rush?.25:1);F.T=rush?F.T+dt*(R_?FIGHT.rareRush:FIGHT.rush)*(S.fisher.line?.75:1):F.T>FIGHT.calmCap?Math.max(FIGHT.calmCap,F.T-dt*.5):Math.min(FIGHT.calmCap,F.T+dt*.7);F.slack=0;if((F.reel-=dt)<=0){F.reel=.085;tone(rush?260:380,.025,'square',.018)}}
  else{F.T=Math.max(0,F.T-dt*(R_?.5:.75));F.D=Math.min(1,F.D+dt*(rush?.06:.03));if(F.mode==='calm')F.slack+=dt}
  const k=clamp(F.D,0,1),w=(rush?9:3)*Math.sin(F.t*(rush?9:3.4))*Math.min(1,k*3),px=-Math.sin(F.a),py=Math.cos(F.a),x=F.sx+(F.ax-F.sx)*k+px*w,y=F.sy+(F.ay-F.sy)*k+py*w*.7;if(wet(x,y)){F.x+=(x-F.x)*Math.min(1,dt*9);F.y+=(y-F.y)*Math.min(1,dt*9)}
  F.f.x=F.x;F.f.y=F.y+3;F.f.a=rush?F.a+F.side*.5:F.a+Math.PI;if((F.rp=(F.rp||0)-dt)<=0){F.rp=rush?.12:.4;ripple(F.x,F.y,rush);if(rush)burst(F.x,F.y,['#ffffff','#9fd2e0','#6fc3df'],3,60)}
@@ -105,8 +107,9 @@ function rodPose(){const F=fishing,d=face.y>0?0:face.y<0?1:2,x=S.p.x,y=S.p.y,hx=
  else if(F.st==='nib')tip={x:fwd.x,y:fwd.y+F.dip*2};else if(F.st==='bite'){tip={x:fwd.x+c*1,y:fwd.y+5+Math.sin(F.t*40)};b=.6}
  else if(F.st==='fight'){const j=F.mode==='rush'?Math.sin(F.t*45)*1.1:0;tip={x:fwd.x+c*F.T*3+j,y:fwd.y-3+F.T*9};b=.25+F.T*.9}
  return{hx,hy,tx:tip.x,ty:tip.y,b}}
-function drawRod(){const F=fishing;if(!F||F.st==='show')return;const P_=rodPose(),{hx,hy,tx,ty,b}=P_,mx=(hx+tx)/2,my=(hy+ty)/2-Math.abs(b)*8,pts=[];let l='';for(let i=0;i<=30;i++){const t=i/30,u=1-t,X=Math.round(u*u*hx+2*u*t*mx+t*t*tx),Y=Math.round(u*u*hy+2*u*t*my+t*t*ty),k=X+','+Y;if(k!==l){l=k;pts.push([X,Y,t])}}
- pxFill('#231626',p=>{for(const[X,Y,t]of pts)p(X-1,Y-1,t<.35?4:3,t<.35?4:3)});for(const[X,Y,t]of pts)R(t<.18?'#5d3a2a':t<.6?'#c98b4e':'#e8c48a',X,Y,t<.35?2:1,t<.35?2:1);R('#c4d0de',hx+1,hy+1,2,2)}
+function drawRod(){const F=fishing;if(!F||F.st==='show')return;const q=rodPose();rodLine(q.hx,q.hy,q.tx,q.ty,q.b,S.fisher.rod)}
+function rodLine(hx,hy,tx,ty,b,fine){const mx=(hx+tx)/2,my=(hy+ty)/2-Math.abs(b)*8,pts=[];let l='';for(let i=0;i<=30;i++){const t=i/30,u=1-t,X=Math.round(u*u*hx+2*u*t*mx+t*t*tx),Y=Math.round(u*u*hy+2*u*t*my+t*t*ty),k=X+','+Y;if(k!==l){l=k;pts.push([X,Y,t])}}
+ pxFill('#231626',p=>{for(const[X,Y,t]of pts)p(X-1,Y-1,t<.35?4:3,t<.35?4:3)});for(const[X,Y,t]of pts)R(fine?t<.2?'#4a2a2e':Math.abs(t-.4)<.03||Math.abs(t-.68)<.03?'#ffd36b':t<.6?'#a8503c':'#d98a5e':t<.18?'#5d3a2a':t<.6?'#c98b4e':'#e8c48a',X,Y,t<.35?2:1,t<.35?2:1);R('#c4d0de',hx+1,hy+1,2,2)}
 /* волосінь: провисає, коли вільна */
 function drawLine(){const F=fishing;if(!F||F.st==='show')return;const{tx,ty}=rodPose();let x,y,sag=0;
  if(F.st==='aim'){const p=castAt(F.a+F.turn,aimLen(F.t));if(p){const m=center();for(let i=1;i<6;i++)R('#fff8e0',m.x+(p.x-m.x)*i/6,m.y+(p.y-m.y)*i/6,1,1);const o=(clock*6|0)&1;for(const[a,b]of[[-1,-1],[1,-1],[-1,1],[1,1]]){R('#231626',p.x+a*(5+o)-1,p.y+b*(3+o)-1,3,3);R('#ffd36b',p.x+a*(5+o),p.y+b*(3+o),1,1)}R('#ffffff',p.x,p.y,1,1)}x=tx+Math.sin(clock*5);y=ty+6}
@@ -124,5 +127,6 @@ function drawFishUI(cx,cy){const F=fishing;if(!F)return;const x=Math.round(S.p.x
  if(F.st==='fight'){const w=38,X=x-w/2,Y=y-16,t=Math.round(clamp(F.T,0,1)*(w-2)),hot=F.T>.62;R('#171320',X-1,Y-1,w+2,10);R('#3a3046',X,Y,w,5);R('#5a2f3c',X+Math.round(w*.62),Y,w-Math.round(w*.62),5);if(!hot||(clock*14|0)&1)R(hot?'#ff6a5a':'#9bd45a',X+1,Y+1,t,3);R('#3a3046',X,Y+6,w,2);R('#6fc3df',X,Y+6,Math.round((1-clamp(F.D,0,1))*w),2)}}
 /* ---------- альбом ---------- */
 const fishIcon=make(14,14,r=>{r('#8a5236',1,2,12,10);r('#f5ead2',2,2,5,9);r('#fff8e6',8,2,4,9);r('#d8c8a8',7,2,1,9);r('#4d93c0',3,5,3,2);r('#4d93c0',6,4,1,1);r('#4d93c0',6,7,1,1);r('#d8c8a8',9,4,2,1);r('#d8c8a8',9,6,2,1);r('#ef5d60',9,8,2,2)},true);
-function album(){const n=Object.keys(FISHES).filter(k=>S.album[k]).length,b=open('Альбом риб',n===8?'Усі вісім видів! '+'Рекорди можна побити.':'Знайдено '+n+' з 8. У воді видно тіні: найбільша може бути рідкісною.',[],{tab:'bag',cls:'fishes'});
- LAKE_NAMES.map((ln,i)=>[ln,i]).sort((a,c)=>[0,1,3,2].indexOf(a[1])-[0,1,3,2].indexOf(c[1])).forEach(([ln,i])=>{const s=el('section');s.append(el('h3','',ln));for(const k in FISHES){const o=FISHES[k];if(o.lake!==i)continue;const cm=S.album[k],row=el('div','fish'+(cm?'':' no')),t=el('div');row.append(cm?make(38,19,(r,e,x)=>x.drawImage(fishPic(k),0,0)):make(38,19,(r,e,x)=>{x.drawImage(fishPic(k),0,0);x.globalCompositeOperation='source-in';r('#4a3d56',0,0,38,19)}));t.append(el('b','',cm?o.n:'???'),el('small','',cm?'рекорд '+cm+' см':o.rare?'рідкісна'+(o.tip?', '+o.tip:''):'ще не траплялася'));row.append(t);s.append(row)}b.append(s)})}
+function album(){const n=Object.keys(FISHES).filter(k=>S.album[k]).length,b=open('Альбом риб',n===8?'Усі вісім видів! '+'Рекорди можна побити.':'Знайдено '+n+' з 8. У воді видно тіні: найбільша може бути рідкісною.',[],{tab:'bag',cls:'fishes'}),know=hutUp();
+ for(const k in PERKS)if(S.fisher[k])b.append(el('p','wide','✦ '+PERKS[k][0].toUpperCase()+PERKS[k].slice(1)));
+ LAKE_NAMES.map((ln,i)=>[ln,i]).sort((a,c)=>[0,1,3,2].indexOf(a[1])-[0,1,3,2].indexOf(c[1])).forEach(([ln,i])=>{const s=el('section');s.append(el('h3','',ln));for(const k in FISHES){const o=FISHES[k];if(o.lake!==i)continue;const cm=S.album[k],row=el('div','fish'+(cm?'':' no')),t=el('div');row.append(cm?make(38,19,(r,e,x)=>x.drawImage(fishPic(k),0,0)):make(38,19,(r,e,x)=>{x.drawImage(fishPic(k),0,0);x.globalCompositeOperation='source-in';r('#4a3d56',0,0,38,19)}));t.append(el('b','',cm||know?o.n:'???'),el('small','',(cm?'рекорд '+cm+' см':o.rare?'рідкісна'+(o.tip&&!know?', '+o.tip:''):'ще не траплялася')+(know?!o.when||o.when()?' · клює зараз':' · клює '+o.tip:'')));row.append(t);s.append(row)}b.append(s)})}

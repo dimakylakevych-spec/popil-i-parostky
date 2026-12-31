@@ -55,17 +55,17 @@ function drawWorld(cw,ch,jx,jy){const C_=cine?cineCam():S.p,/* камера зс
   if(cy<0)for(let row=0;row<4;row++)for(let x=(cx/24|0)*24-24+(row%2)*12;x<cx+cw+24;x+=24){const y=-78+row*17+hash(x,row)*7;img(TREES[3][(x/24+row)%3|0].crown,x-12,y-12)}
   for(const p of prints){g.globalAlpha=Math.min(.55,p.t/5);R('#9fb0c9',p.x-1,p.y-1,3,2)}g.globalAlpha=1;
   drawWater(cx,cy,cw,ch);
-  drawBloom(cx,cy,cw,ch);const plots_=beds();for(const q of plots_)drawPlot(q,q.i);
+  drawBloom(cx,cy,cw,ch);drawPier((x,y)=>x>cx-60&&x<cx+cw+60&&y>cy-70&&y<cy+ch+70);const plots_=beds();for(const q of plots_)drawPlot(q,q.i);
   const vis=(x,y)=>x>cx-60&&x<cx+cw+60&&y>cy-70&&y<cy+ch+70,list=[],{nodes,deco}=inArea(cx-60,cy-70,cx+cw+60,cy+ch+70);
   for(const q of plots_)if(q.o[q.i]&&vis(q.x,q.y))list.push([q.y+13,()=>drawCrop(q)]);if(vis(SCARE.x,SCARE.y)&&!builtAt(SCARE.x/T|0,SCARE.y/T|0))list.push([SCARE.y+1,drawScare]);
-  drawShades(cx,cy,cw,ch,nodes,vis);drawFelled(list);drawReeds(list,vis);drawFinal(list,vis);
+  drawShades(cx,cy,cw,ch,nodes,vis);drawFelled(list);drawReeds(list,(x,y)=>vis(x,y)&&!nearPier(x,y));drawFinal(list,vis);
   for(const d of deco)if(vis(d.x,d.y))list.push([d.y+d.img.height-6,()=>img(d.img,d.x+Math.sin(clock*1.6+d.p)*.8,d.y)]);
   for(const n of nodes)if(vis(n.x,n.y))list.push([n.y+14,()=>drawNode(n)]);
   for(const b of ruins)if(b.x<cx+cw&&b.x+b.w>cx&&b.y-30<cy+ch&&b.y+b.h>cy)list.push([b.y+b.h,()=>ghost(hides(b.x,b.y-14,b.w,b.h+14,b.y+b.h),.45,()=>img(b.img,b.x-2,b.y-22))]);
   for(const b of walls)if(vis(b.x+b.w/2,b.y+b.h/2))list.push([b.y+b.h,()=>img(b.img,b.x-1,b.y-10)]);
   for(const p of POIS)if(p.x>cx-50&&p.x<cx+cw+50&&p.y>cy-20&&p.y<cy+ch+90)list.push([p.y+6,()=>drawPoi(p)]);
   foeTelegraphs(list);drawBuildings(list,vis);
-  list.push([house.y+94,drawHouse]);
+  list.push([house.y+94,drawHouse]);drawFolk(list,vis);
   list.push([fire.y+6,()=>{drawFire(fire.x,fire.y,S.fuel>110?2:S.fuel>40?1:0,S.fuel>0)}]);
   if(S.kf){const q=S.kf;list.push([q.y+4,()=>{drawFire(q.x,q.y,q.t>15?1:0)}])}
   if(S.home>=GUEST){const M=martaPos;list.push([M.y+20,()=>{drawActor(marta,M.x,M.y,M.d,M.v,M.w?Math.floor(M.s/5)%4:0);drawBubble(M.x,M.y)}])}
@@ -84,6 +84,7 @@ function drawWorld(cw,ch,jx,jy){const C_=cine?cineCam():S.p,/* камера зс
   if(dusk){/* пелена прив'язана до світу, тому сходинки не повзуть за камерою */const ox=Math.floor(cx),oy=Math.floor(cy),L=[],add=(x,y,r,s,c,q)=>L.push([x-ox,y-oy,r,s,c,q&&q*dusk]);
    add(S.p.x+9,S.p.y+12,S.lamp?98:46,S.lamp?.9:.5,S.lamp?'150,205,190':'',.12);const fl_=finLight(ox,oy);if(fl_)L.push([fl_[0],fl_[1],fl_[2],fl_[3],'255,206,110',.3*dusk]);
    if(S.fuel>0)add(fire.x,fire.y-4,96+flick(0),.95,FIRELIGHT,.36);if(S.kf)add(S.kf.x,S.kf.y-3,74+flick(1),.92,FIRELIGHT,.36);for(const q of builtFires())add(q.x,q.y-3,84+flick(q.x),.92,FIRELIGHT,.36);for(const p of POIS)if(p.kind==='camp'&&S.found[p.id])add(p.x,p.y-3,80+flick(p.x),.92,FIRELIGHT,.36);
+   for(const[a,b,c,d]of folkLights())add(a,b,c,d,'255,184,92',.3);
    for(const[a,b,c,d]of houseLights())add(house.x+a,house.y+b,c,Math.max(d,.9),'255,184,92',.3);
    for(const n of inArea(cx,cy,cx+cw,cy+ch).nodes)if(n.k==='crystal'&&!n.back)add(n.x+8,n.y+7,24,.5,'70,205,220',.42);
    g.drawImage(veil(cw+1,ch+1,snowy?'26,36,92':reg_==='ruins'?'30,14,58':'16,18,66',(snowy?.6:.7)*dusk,L),ox-cx,oy-cy);g.globalCompositeOperation='lighter';

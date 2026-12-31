@@ -23,7 +23,7 @@ function hud(){const bars=$('stats').querySelectorAll('.bar b'),icons=$('needs')
  storyTick();
  $('msg').textContent=msg;$('msg').hidden=msgT<=0;
  const t=target(),a=$('act');let ic='hand',lb='Дія';
- if(t){lb=t.label;ic=t.type==='foe'?'sword':t.type==='enter'||t.type==='door'?'door':t.type==='fire'||t.type==='stove'?'flame':t.type==='cast'||t.type==='fish'?'rod':t.type==='bench'?'hammer':t.type==='chest'?'bag':t.type==='bed'?'bed':t.type==='marta'?'heart':t.type==='poi'?(t.o.kind==='camp'?'flame':'bag'):t.type==='plot'?'sprout':t.type==='fix'?'hammer':t.type==='seed'?'hand':t.type==='sow'?'sprout':t.type==='tree'?'heart':t.type==='node'?(t.o.k==='tree'?'axe':t.o.k==='rock'||ORE[t.o.k]?'pick':'hand'):'hand';
+ if(t){lb=t.label;ic=t.type==='foe'?'sword':t.type==='enter'||t.type==='door'?'door':t.type==='fire'||t.type==='stove'?'flame':t.type==='cast'||t.type==='fish'?'rod':t.type==='bench'?'hammer':t.type==='chest'?'bag':t.type==='bed'?'bed':t.type==='marta'?'heart':t.type==='folk'?t.ic:t.type==='poi'?(t.o.kind==='camp'?'flame':'bag'):t.type==='plot'?'sprout':t.type==='fix'?'hammer':t.type==='seed'?'hand':t.type==='sow'?'sprout':t.type==='tree'?'heart':t.type==='node'?(t.o.k==='tree'?'axe':t.o.k==='rock'||ORE[t.o.k]?'pick':'hand'):'hand';
   lb=lb.replace('Садити: ','Садити ').replace('Добути ','').replace(' у вогонь',' в огонь').replace('Увійти в хату','У хату').replace('Закинути вудку','Вудка').replace('Посадити насіння','Посадити').replace('Узяти насіння','Узяти').replace('Потрібна вудка','Без вудки')}
  if(roll>0&&dashReady()){ic='sword';lb='Удар!'}
  if(placing){ic='hammer';lb=placing.edit?'Переставити':placing.why?'Не можна':'Поставити'}

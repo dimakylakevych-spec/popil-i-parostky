@@ -53,7 +53,12 @@ girl:[[
 hat:[[
 '.WW......WW.','.WxW.ww.WxW.','.WWWwwwwWWW.','WWWwwwwwwWWx','WWWGwwwwGWWx','WWWWwxxwWWWx','WHHeHxxHeHHx','WdSeoSSoeSdx','WxlSSSSSSlxx','WxSSSmmSSsxx','Wx.ssssss.xx'],[
 '.WW......WW.','.WWW.ww.WWW.','.WWWwwwwWWW.','WWWwwwwwwWWx','WWWWwwwwWWWx','WWWWwwwwWWWx','WWWWWwwWWWWx','WWWWWwwWWWxx','WWWWWwwWWWxx','WxWWWwwWWxxx','Wx.xWwwWx.xx'],[
-'..WWW.......','..WxWW.WW...','.WWWWwwwWWW.','WWWWwwwwwWWW','WWWWwwwwGWWWx','WWWWWWWWWWxx','WWWWHHHHSeS.','WWWdSsSSoeS.','WWWxdSSSSeSS','WWxxdSSSSSS.','.Wx...sssms.']]};
+'..WWW.......','..WxWW.WW...','.WWWWwwwWWW.','WWWWwwwwwWWW','WWWWwwwwGWWWx','WWWWWWWWWWxx','WWWWHHHHSeS.','WWWdSsSSoeS.','WWWxdSSSSeSS','WWxxdSSSSSS.','.Wx...sssms.']],
+/* рибалка: солом'яний бриль і сива борода */
+old:[[
+'...WWWWWW...','..WwwwWWWx..','..WwWWWWxx..','..RRRRRRRR..','WwwwwwwWWWWx','xxxxxxxxxxxx','.HSeSSSSeSH.','.HSeoSSoeSH.','.NNSSmmSSNN.','.NNNNNNNNNn.','..nNNNNNNn..'],[
+'...WWWWWW...','..WwwwWWWx..','..WwWWWWxx..','..RRRRRRRR..','WwwwwwwWWWWx','xxxxxxxxxxxx','.HhHHHHHHHd.','.HhHHHhHHHd.','.HHHhHHHHdd.','..HHHHHHHd..','...dHHdHd...'],[
+'...WWWWWW...','..WwwWWWWx..','..WwWWWWxx..','..RRRRRRRR..','.WwwwwwwWWWW','.xxxxxxxxxxx','..HHHSSSSeS.','..HHdSsSoeS.','..HHNNSSSSSs','...NNNNNNNN.','....nNNNNNn.']]};
 const BODY={hero:[[
 '..RrrrRRRq..','.CcRRRRRqCk.','CccGRrqqCCCk','CcCCURrqUCCk','CcCkUurUuCkk','jkkJUUruUJkD','gvBBBGGBBBgv','.PpPJUUJDDD.'],[
 '..RRrrRRRq..','.CccCCCCCCk.','CccCCCCCCCkk','CcCCCCkCCCkk','CcCCkCkCCCkk','CcCCkCkCCkkk','gkCkkCkkCkgv','.DkJJkJJkD..'],[
@@ -82,7 +87,7 @@ function person(dir,f,c){return make(20,25,(r,e)=>{const st=[0,1,0,-1][f],b=f%2,
     r(pal.R,10,y+2+b,2,3);r(pal.r,10,y+2+b,1,3);r(pal.q,10,y+5+b,2,1)}
   else{const w=6+big*2,h=5+big,x=10-w/2,t=y+2-(big>1);r(pq,x,t,w,h);r(pc,x,t,w-1,h-1);r(pk,x,t,w-1,1);r(pk,x+1,t+3,w-2,1);r(pal.G,9,t+3,2,1);if(big)r(pq,x+1,t+5,w-2,1);if(c.roll){r(TINT.sage,x-1,t-2,w+2,2);r('#97a588',x-1,t-2,w+2,1);r(pal.q,x+1,t-2,1,2);r(pal.q,x+w-2,t-2,1,2)}if(P){r(P[0],3,y+1,3,3);r(P[1],3,y+1,2,1);r(P[2],4,y+3,2,1)}}
   if(c.fur){const F=c.fur;if(dir===2){r(F,6,y+1,5,1);r(F,5,y+2,1,1);r(F,7,y+2,1,1)}else for(const x of[4,6,13,15])r(F,x,y+1+(x===4||x===15),2,1);if(dir===0){r(F,4,y+5,3,1);r(F,13,y+5,3,1)}}}
- stamp(r,(c.hat?HEAD.hat:c.girl?HEAD.girl:HEAD.hero)[dir],4,1+b,pal)
+ stamp(r,(c.head?HEAD[c.head]:c.hat?HEAD.hat:c.girl?HEAD.girl:HEAD.hero)[dir],4,1+b,pal)
  },true)}
 const look=o=>[0,1,2].map(d=>[0,1,2,3].map(f=>person(d,f,o)));
 /* одяг росте разом із мандрівником: слот «куртка» міняє плащ, обладунок дає нагрудник і наплічник, рюкзак і взуття свої */
