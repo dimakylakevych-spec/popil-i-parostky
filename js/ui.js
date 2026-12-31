@@ -25,9 +25,10 @@ function hud(){const bars=$('stats').querySelectorAll('.bar b'),icons=$('needs')
  const t=target(),a=$('act');let ic='hand',lb='Дія';
  if(t){lb=t.label;ic=t.type==='foe'?'sword':t.type==='enter'||t.type==='door'?'door':t.type==='fire'||t.type==='stove'?'flame':t.type==='cast'||t.type==='fish'?'rod':t.type==='bench'?'hammer':t.type==='chest'?'bag':t.type==='bed'?'bed':t.type==='marta'?'heart':t.type==='poi'?(t.o.kind==='camp'?'flame':'bag'):t.type==='plot'?'sprout':t.type==='fix'?'hammer':t.type==='seed'?'hand':t.type==='sow'?'sprout':t.type==='tree'?'heart':t.type==='node'?(t.o.k==='tree'?'axe':t.o.k==='rock'||ORE[t.o.k]?'pick':'hand'):'hand';
   lb=lb.replace('Садити: ','Садити ').replace('Добути ','').replace(' у вогонь',' в огонь').replace('Увійти в хату','У хату').replace('Закинути вудку','Вудка').replace('Посадити насіння','Посадити').replace('Узяти насіння','Узяти').replace('Потрібна вудка','Без вудки')}
+ if(roll>0&&dashReady()){ic='sword';lb='Удар!'}
  if(placing){ic='hammer';lb=placing.edit?'Переставити':placing.why?'Не можна':'Поставити'}
  $('stop').hidden=!placing;$('scrap').hidden=!(placing&&placing.edit);$('roll').hidden=!!(placing&&placing.edit);if(placing)$('stop').lastElementChild.textContent=placing.edit?'Готово':'Скасувати';
- a.lastElementChild.textContent=lb;setIcon(a,ic);a.classList.toggle('off',placing?!!placing.why||placing.edit&&!editPick():!t);
+ a.lastElementChild.textContent=lb;setIcon(a,ic);a.classList.toggle('off',placing?!!placing.why||placing.edit&&!editPick():!t&&!(roll>0&&dashReady()));
  const food=autoFood();const e=$('eat');e.hidden=!!placing||!((S.food<60||lowHp()||tooCold())&&food);if(food){const img=e.firstElementChild;if(img.src!==iconURL[food])img.src=iconURL[food];e.lastElementChild.textContent=food==='bandage'||food==='tonic'?'Лікувати':food==='tea'||tooCold()&&!lowHp()?'Грітися':'Їсти'}
  $('roll').lastElementChild.style.height=clamp(rollCd/cdMax()*100,0,100)+'%'}
 let last=0;

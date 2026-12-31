@@ -80,12 +80,13 @@ const HINTS=[
  {id:'chop',when:()=>S.quest===0,done:()=>stat('wood')>0,t:()=>{const t=target();return t&&t.type==='node'&&t.o.k==='tree'?'Тримай «Рубати», доки дерево не впаде':'Іди за жовтою стрілкою до дерева'},el:'act'},
  {id:'plant',when:()=>S.quest===1,done:()=>stat('plant')>0,t:()=>{const t=target();return t&&t.type==='plot'?'Тисни «Садити». Картопля виросте сама':'Стань на грядку: стрілка покаже яку'},el:'act'},
  {id:'roll',when:()=>stat('plant')>0&&!indoors(),done:()=>S.tut.rolled>0,t:()=>'Спробуй «Перекид». У ньому удари тебе не дістають',el:'roll'},
+ {id:'dash',when:()=>S.tut.rolled>0&&stat('kill')>1&&foeNear(),done:()=>S.tut.dashed>0,t:()=>'Новий прийом: «Перекид» на ворога й одразу «Бити»',el:'roll'},
  {id:'heavy',when:()=>load_()>.7,done:()=>Object.values(S.chest).some(v=>v>0),t:()=>'Торба важка, крок повільніший. Склади матеріали у скриню в хаті'},
  {id:'build',when:()=>S.quest===3&&S.home<1&&safe()&&can(houseCost()||{}),done:()=>S.home>0,t:()=>'Матеріалів досить. Відкрий торбу → «Будова»',el:'bag'},
  {id:'marta',when:()=>S.home>=GUEST&&!indoors(),done:()=>S.marta.met>0,t:()=>'Марта тепер живе з тобою. Підійди й поговори'}];
 function pickHint(){if(S.tutOff||paused||placing)return null;let news=false;for(const h of HINTS)if(!S.tut[h.id]&&h.done()){S.tut[h.id]=1;news=true}if(news)save();return HINTS.find(h=>!S.tut[h.id]&&h.when())||null}
 function showHint(){const h=pickHint(),box=$('hint'),t=h?h.t():'';if(hintNow&&(!h||h.el!==hintNow.el)&&hintNow.el)$(hintNow.el).classList.remove('pulse');
- if(h&&(!hintNow||hintNow.id!==h.id))sfx('tap');hintNow=h;box.hidden=!h;if(!h)return;if(h.el)$(h.el).classList.toggle('pulse',h.id==='move'||h.id==='eat'||h.id==='roll'||h.id==='build'||!!target());
+ if(h&&(!hintNow||hintNow.id!==h.id))sfx('tap');hintNow=h;box.hidden=!h;if(!h)return;if(h.el)$(h.el).classList.toggle('pulse',h.id==='move'||h.id==='eat'||h.id==='roll'||h.id==='dash'||h.id==='build'||!!target());
  if(box.firstElementChild.textContent!==t)box.firstElementChild.textContent=t}
 function setHints(on){S.tutOff=on?0:1;if(on)S.tut={};walked=0;save()}
 /* оновлюється разом зі смугою стану, десять разів на секунду */

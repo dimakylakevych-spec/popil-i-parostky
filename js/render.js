@@ -8,6 +8,15 @@ const img=(i,x,y)=>g.drawImage(i,snap(x),snap(y));
 const shadow=(x,y,rx,ry)=>{g.fillStyle='#1a122833';g.beginPath();g.ellipse(x,y,rx,ry,0,0,TAU);g.fill()};
 function drawActor(set,x,y,dx,dy,frame){const d=dy>0?0:dy<0?1:2;shadow(x+9,y+20,6.5,2.6);x-=1;y-=3;
  if(d===2&&dx<0){g.save();g.translate(snap(x)+20,snap(y));g.scale(-1,1);g.drawImage(set[d][frame],0,0);g.restore()}else img(set[d][frame],x,y)}
+/* удар у ривку. Кадри дуги малюються один раз на напрямок і зброю: клинок і молот тягнуть серп, спис коле вперед */
+const SLASH_N=7,slashC=new Map();
+function slashArt(dir,i,wp){const key=[dir,i,wp.reach,wp.arc,wp.ic[0]].join();let c=slashC.get(key);if(c)return c;const R_=wp.reach,half=R_+6,ang=dir*TAU/16,u=(i+.5)/SLASH_N,cold=wp.ic==='cspear',C=cold?['#ffffff','#c9f0fa','#6fc3df']:['#ffffff','#ffe9b0','#f0913f'];
+ c=make(half*2,half*2,r=>{const p=(a,d,s,col)=>r(col,Math.round(half+Math.cos(a)*d),Math.round(half+Math.sin(a)*d*.86),s,s);
+  if(wp.arc>.5){/* укол: промінь і дві риски */const tip=R_*Math.min(1,.45+u*1.1),tail=R_*Math.max(0,u*1.25-.35);for(let d=tail;d<tip;d+=.7){const q=(d-tail)/(tip-tail+.01),w=q>.85?1:Math.ceil(3*q);for(let o=-w;o<=w;o++)if(Math.abs(o)<2||(d*1.3|0)%5<4)p(ang+o/Math.max(8,d),d,1,Math.abs(o)<w*.4?C[0]:Math.abs(o)<w?C[1]:C[2]);if(q<.7&&(d|0)%6<4)for(const o of[-6,6])p(ang+o/Math.max(9,d),d,1,C[1])}return}
+  const full=wp.arc===-1,span=full?TAU:3.9,from=ang-span/2,head=from+span*Math.min(1,u*1.35),len=(full?3.4:2.5)*Math.sin(Math.min(1,u*1.1)*Math.PI*.86+.25);
+  for(let a=0;a<len;a+=.02){const q=1-a/len,b=head-a;if(b<from)break;const w=Math.sin(Math.min(1,q*1.15)*Math.PI*.55)*8*q;for(let o=0;o<w;o+=.8){if(q<.35&&(Math.floor(a*11)+(o|0))%2)continue;p(b,R_-o,1,o<1.6?C[0]:o<w*.6?C[1]:C[2])}}});slashC.set(key,c);return c}
+function drawDash(x,y){const d=dashHit;if(!d)return;const u=clamp(1-d.t/DASH_T,0,.999),wp=d.wp,im=slashArt(((Math.round(d.a/TAU*16)%16)+16)%16,u*SLASH_N|0,wp),z=roll>0?rollAt(clamp((rollK()-.12)/.72,0,1)).z*.5:0,cx=x+9,cy=y+13-z;img(im,cx-im.width/2,cy-im.height/2);
+ const thrust=wp.arc>.5,a=thrust?d.a:d.a+((wp.arc===-1?TAU:3.9)*(Math.min(1,u*1.35)-.5));g.save();g.translate(snap(cx),snap(cy));g.rotate(a+Math.PI/4);const o=thrust?Math.sin(u*Math.PI)*7:5;g.drawImage(ui[wp.ic],o*.7,-14-o*.7);g.restore()}
 /* перекид: замах тілом, сальто по дузі, приземлення й випрямлення. За героєм лишаються напівпрозорі сліди й біла дуга */
 const RD=()=>face.y>0?0:face.y<0?1:2;
 function rollAt(q){return{i:clamp(q*ROLL_N|0,0,ROLL_N-1),z:Math.sin(q*Math.PI)*15}}
@@ -23,10 +32,11 @@ function drawHero(){const set=heroSet(),x=S.p.x,y=S.p.y,fr=moving?Math.floor(wal
  const lunge=swing>0?Math.round(Math.sin((1-swing/.26)*Math.PI)*3):0;
  if(face.y<0)tool();
  if(hurt>0&&Math.floor(clock*20)%2)g.globalAlpha=.35;
- if(roll>0||land>0){drawRoll(set,x,y);g.globalAlpha=1;return}
+ if(dashHit&&dashHit.a<-.4&&dashHit.a>-2.7)drawDash(x,y);const over_=()=>{if(dashHit&&!(dashHit.a<-.4&&dashHit.a>-2.7))drawDash(x,y)};
+ if(roll>0||land>0){drawRoll(set,x,y);g.globalAlpha=1;over_();return}
  const hx=x+face.x*lunge,hy=y+face.y*lunge-idle;drawActor(set,hx,hy,face.x,face.y,fr);
  if(face.y>0&&!moving&&clock%3.4<.13){for(const ex of[6,10]){R('#ecbd94',hx+ex,hy+5,2,1);R('#7a4d38',hx+ex,hy+5,2,1)}}g.globalAlpha=1;
- if(face.y>=0)tool()}
+ if(face.y>=0)tool();over_()}
 /* чи ховає об'єкт (прямокутник зображення, base = лінія глибини) героя або ворога */
 const hides=(x,y,w,h,base)=>{const over=(a,b,c,d,feet)=>feet<base&&a+c>x&&a<x+w&&b+d>y&&b<y+h;return over(S.p.x+3,S.p.y+2,12,20,S.p.y+20)||foes.some(f=>over(f.x-8,f.y-10,16,16,f.y+8))};
 const ghost=(on,a,fn)=>{if(on)g.globalAlpha=a;fn();g.globalAlpha=1};

@@ -42,6 +42,7 @@ const SFX={
  creak(){tone(210,.38,'sawtooth',.025,120);tone(260,.3,'sawtooth',.018,150,.12)},
  pick(){const f=[784,880,988,1175][Math.random()*4|0];tone(f,.09,'sine',.055,f*1.5);hiss(3000,.03,.03,'highpass')},
  swing(){hiss(700,.16,.16,'bandpass',.8,2400)},
+ dash(){hiss(900,.22,.22,'bandpass',.9,3600);hiss(4200,.09,.07,'highpass',.7,6500,.05);tone(420,.16,'triangle',.05,1100)},
  heavy(){hiss(320,.26,.26,'bandpass',.8,1100);tone(90,.2,'sine',.08,60)},
  hit(){hiss(1100,.08,.42,'bandpass',.7,260);tone(vary(170),.11,'triangle',.24,65)},
  crit(){SFX.hit();tone(620,.14,'triangle',.08,1240);hiss(3800,.08,.14,'highpass')},

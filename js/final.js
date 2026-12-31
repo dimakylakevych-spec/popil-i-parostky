@@ -81,7 +81,7 @@ function drawFalling(cw,ch,cx,cy){const live=lastLive();if(!live&&stageOf()!==3)
 /* cine = {t, k кадр дерева (-1 паросток), wave радіус цвіту} */
 let cine=null,finSong=false;
 const CINE=[[.6,'Світає. Ніч відступила.'],[3.2,'Паросток тягнеться до світла…'],[8.6,'…і там, де лежав попіл, проростають квіти.'],[13.6,'Після великої пожежі лишився попіл. А тепер тут дім.']],CINE_END=18.5,GROW=[3.4,8.2];
-function startFinale(){if(!$('menu').hidden)close();if(indoors())S.scene='world';cine={t:0,k:-1,wave:0,said:-1};finSong=true;paused=true;placing=null;foes=[];shots=[];falls=[];fishing=null;parts=[];texts=[];msgT=0;hurt=0;shake=0;moving=false;roll=0;swing=0;fade=1;S.t=0;release();
+function startFinale(){if(!$('menu').hidden)close();if(indoors())S.scene='world';cine={t:0,k:-1,wave:0,said:-1};finSong=true;paused=true;placing=null;foes=[];shots=[];falls=[];fishing=null;parts=[];texts=[];msgT=0;hurt=0;shake=0;moving=false;roll=0;dashHit=null;swing=0;fade=1;S.t=0;release();
  /* герой ліворуч від дерева, Марта праворуч */const y=finY()-14,side=[-1,1].find(d=>!solid(finX()+d*34-9,y))||-1;S.p={x:finX()+side*34-9,y};face={x:-side,y:0};if(solid(S.p.x,S.p.y))S.p={x:finX()-9,y:finY()+2};if(S.home>=GUEST){martaPos.x=finX()-side*32-9;martaPos.y=y;Object.assign(martaPos,{d:0,v:1,w:0,wait:4,path:[]})}
  $('app').classList.add('cine');$('cine').hidden=false;$('cine').firstElementChild.textContent='';save()}
 function cineTick(dt){const c=cine;c.t+=dt;/* кадри дерева готуємо наперед, по одному */if(c.t<GROW[0])treeArt(Math.min(TREE_N-1,c.t/3*TREE_N|0));S.t=Math.min(12,c.t*.85);const n=CINE.filter(q=>q[0]<=c.t).length-1;if(n!==c.said){c.said=n;const p=$('cine').firstElementChild;p.textContent=CINE[n][1];p.classList.remove('in');void p.offsetWidth;p.classList.add('in')}
