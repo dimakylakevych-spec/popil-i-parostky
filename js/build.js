@@ -160,11 +160,11 @@ function builtTarget(m){let best=null,bd=25;for(const b of S.built){const d=dist
 
 /* ---------- малюнки ---------- */
 const artC=new Map(),art_=(key,fn)=>{let a=artC.get(key);if(!a)artC.set(key,a=fn());return a};
-function drawBuilt(b,x=b.x*T,y=b.y*T){const near_=o=>{const m=center();return dist(m.x,m.y+2,x+8,y+8)<o};
- if(b.k==='fence'){const w=(a,c)=>isWall(builtAt(b.x+a,b.y+c)),m=(w(0,-1)?1:0)|(w(1,0)?2:0)|(w(0,1)?4:0)|(w(-1,0)?8:0);shadow(x+8,y+14,8,2);return img(art_('f'+m+b.hp+fenceLook(b.x,b.y),()=>fenceArt(m,Math.ceil(b.hp*3/BUILD.fence.hp-.3),fenceLook(b.x,b.y))),x-1,y-12)}
- if(b.k==='gate'){const w=(a,c)=>isWall(builtAt(b.x+a,b.y+c)),v=!!((w(0,-1)||w(0,1))&&!w(-1,0)&&!w(1,0)),o=near_(20);shadow(x+8,y+14,8,2);return img(art_('g'+v+o+b.hp,()=>gateArt(v,o,b.hp)),x-2,y-14)}
- if(b.k==='bench'){shadow(x+9,y+15,12,3);return img(benchArt,x-7,y-13)}
- if(b.k==='chest'){shadow(x+8,y+14,9,3);return img(homeChest,x-3,y-6)}
+/* картинка, зсув і пляма для поставленого */
+function builtArt(b,x=b.x*T,y=b.y*T){if(b.k==='bench')return[benchArt,-7,-13,12];if(b.k==='chest')return[homeChest,-3,-6,9];
+ const w=(a,c)=>isWall(builtAt(b.x+a,b.y+c));if(b.k==='fence'){const m=(w(0,-1)?1:0)|(w(1,0)?2:0)|(w(0,1)?4:0)|(w(-1,0)?8:0),l=fenceLook(b.x,b.y);return[art_('f'+m+b.hp+l,()=>fenceArt(m,Math.ceil(b.hp*3/BUILD.fence.hp-.3),l)),-1,-12,8]}
+ const p=center(),v=!!((w(0,-1)||w(0,1))&&!w(-1,0)&&!w(1,0)),o=dist(p.x,p.y+2,x+8,y+8)<20;return[art_('g'+v+o+b.hp,()=>gateArt(v,o,b.hp)),-2,-14,8]}
+function drawBuilt(b,x=b.x*T,y=b.y*T){if(b.k!=='fire'){const a=builtArt(b,x,y);foot_(x+8,y+14,a[3],2);return img(a[0],x+a[1],y+a[2])}
  if(b.k==='fire'){const fx_=x+8,fy=y+9;drawFire(fx_,fy-2,b.fuel>90?1:0,b.fuel>0)}}
 function drawBuildings(list,vis){for(const b of S.built)if(b.k!=='bed'&&vis(b.x*T,b.y*T))list.push([b.y*T+(isWall(b)?13:14),()=>ghost(placing&&placing.mv===b,.35,()=>drawBuilt(b))]);
  if(!placing)return;

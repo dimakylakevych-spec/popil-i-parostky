@@ -59,9 +59,9 @@ function drawFire(x,y,size,on=true,ring=true){if(ring){shadow(x,y+4,14,5);img(HE
 /* ---------- вода: хвилі набігають на берег, очерет і латаття ---------- */
 const WATER=new Map(),WF=8;let waterMade=false;
 function waterFrame(l,i,f){const key=i*WF+f;let c=WATER.get(key);if(c)return c;if(waterMade){/* не більше одного кадру хвиль за раз */for(let k=1;k<WF;k++)if(c=WATER.get(i*WF+(f+k)%WF))return c;return null}waterMade=true;const x0=Math.floor((l.x-l.rx*1.15)/2)*2,y0=Math.floor((l.y-l.ry*1.15)/2)*2,w=Math.ceil(l.rx*2.3),h=Math.ceil(l.ry*2.3);
- c=make(w,h,r=>{for(let y=0;y<h;y+=2)for(let x=0;x<w;x+=2){const X=x0+x,Y=y0+y,a=(X-l.x)/l.rx,b=(Y-l.y)/l.ry,v=a*a+b*b;if(v>1.06||!lakeAt(l,X,Y)||!lakeAt(l,X,Y-9))continue;const n=noise(X,Y,14);
-   for(const o of[0,.5]){const u=(f/WF+o)%1,ring=.72+u*.26+n*.05;if(Math.abs(v-ring)<.012+u*.01&&hash(X>>1,Y>>1)<.25+u*.75)r(u>.6?'#dff4f4':'#8fd0dc',x,y,2,2)}
-   const q=hash(X>>3,Y>>2);if(v<.75&&q>.965&&((X>>1)&3)!==0){const k=(f/WF+q*40)%1;if(k<.4)r(k<.2?'#e6fbff':'#8fd0dc',x,y,2,1)}}});
+ c=make(w,h,r=>{for(let y=0;y<h;y++)for(let x=0;x<w;x++){const X=x0+x,Y=y0+y,a=(X-l.x)/l.rx,b=(Y-l.y)/l.ry,v=a*a+b*b;if(v>1.06)continue;
+   for(const o of[0,.5]){const u=(f/WF+o)%1,ring=.72+u*.26;if(v<ring-.03||v>ring+.075)continue;const nn=ring+noise(X,Y,14)*.05;if(Math.abs(v-nn)<.009+u*.007&&hash(X>>2,Y>>1)<.3+u*.7&&lakeV(l,X,Y)<1&&lakeV(l,X,Y-9)<1)r(u>.6?'#dff4f4':'#8fd0dc',x,y)}
+   if(v<.75&&(X&7)<6&&(Y&3)===0){const q=hash(X>>3,Y>>2);if(q>.965){const k=(f/WF+q*40)%1;if(k<.4)r(k<.2?'#e6fbff':'#8fd0dc',x,y)}}}});
  c.ox=x0;c.oy=y0;WATER.set(key,c);return c}
 const reedArt=[0,1].map(v=>make(18,28,r=>{for(const[x,h,t]of v?[[4,20,1],[8,24,1],[12,17,0],[14,21,1]]:[[3,16,0],[6,23,1],[10,19,1],[13,24,1]]){r('#2f7458',x,27-h,1,h);r('#78bb57',x+1,29-h,1,h-6);if(t){r('#6e4330',x-1,27-h,2,6);r('#a06c45',x-1,27-h,1,4)}}r('#4c9a4e',1,21,1,6);r('#357a4a',11,18,1,9);r('#78bb57',16,20,1,7);r('#23594a',1,27,15,1)}));
 const lilyArt=[0,1].map(v=>make(18,10,(r,e)=>{e('#2d7a55',7,5,6,3.4);e('#55a75c',6.5,4.5,5,2.5);r('#3786a4',9,4,5,1);if(v){r('#ffd6e4',4,2,4,3);r('#ffffff',5,1,2,3);r('#ffc24d',5,3,2,1)}else{e('#2d7a55',14,7,3,1.8);r('#7cc07c',4,3,3,1)}}));
@@ -84,7 +84,7 @@ const MOOD={meadow:[255,214,130,.05],forest:[16,48,74,.17],mountain:[96,104,170,
 let mood=[...MOOD.meadow];
 function drawMood(reg,cw,ch){const m=MOOD[reg];for(let i=0;i<4;i++)mood[i]+=(m[i]-mood[i])*.07;R('rgba('+(mood[0]|0)+','+(mood[1]|0)+','+(mood[2]|0)+','+mood[3].toFixed(3)+')',0,0,cw,ch)}
 /* тіні хмар повільно пливуть світом */
-const cloudShade=make(300,190,(r,e,x)=>{x.fillStyle='#16204a';for(let y=0;y<190;y+=2)for(let i=0;i<300;i+=2){const d=1-Math.hypot((i-150)/150,(y-95)/95),v=rn(i+40,y,52)*.65+rn(i,y+90,19)*.35;if(v*clamp(d*3.2,0,1)>.42)x.fillRect(i,y,2,2)}});
+const cloudShade=make(300,190,(r,e,x)=>{const m=x.createImageData(300,190),d=new Uint32Array(m.data.buffer),c=rgb('#16204a'),F=[];for(let y=0;y<=48;y++)for(let i=0;i<=75;i++)F.push(rn(i*4+40,y*4,52)*.65+rn(i*4,y*4+90,19)*.35);for(let y=0;y<190;y++)for(let i=0;i<300;i++){const k=1-Math.hypot((i-150)/150,(y-95)/95),a=(y>>2)*76+(i>>2),u=(i&3)/4,v=(y&3)/4,n=(F[a]*(1-u)+F[a+1]*u)*(1-v)+(F[a+76]*(1-u)+F[a+77]*u)*v+fine[(y&255)*TEX+i%256]*.05;if(n*clamp(k*3.2,0,1)>.42)d[y*300+i]=c}x.putImageData(m,0,0)});
 function drawClouds(cx,cy,cw,ch,k){if(lowFx||k<=0)return;g.globalAlpha=.1*k;for(let i=0;i<3;i++){const P=620,x=(((i*230+clock*7-cx)%P)+P)%P-300,y=(((i*170+clock*2-cy)%430)+430)%430-190;if(x<cw&&y<ch)g.drawImage(cloudShade,Math.round(x),Math.round(y))}g.globalAlpha=1}
 /* промені крізь крони */
 const shafts=make(260,240,(r,e,x)=>{for(const[a,w,o]of[[10,26,.5],[62,14,.8],[96,38,.55],[160,20,.75],[204,30,.45]]){const q=x.createLinearGradient(0,0,0,240);q.addColorStop(0,'rgba(255,236,160,'+o+')');q.addColorStop(1,'rgba(255,236,160,0)');x.fillStyle=q;x.beginPath();x.moveTo(a+60,0);x.lineTo(a+60+w,0);x.lineTo(a+w-40,240);x.lineTo(a-40,240);x.fill()}});

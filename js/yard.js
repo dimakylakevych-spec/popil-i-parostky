@@ -5,7 +5,7 @@ const grassy=(c,y,x0,x1,seed,bloom)=>{const x=c.getContext('2d'),r=(col,a,b,w=1,
 const SOIL=['#33222a','#472f30','#5c3f37','#74523f','#8d684c'];
 /* земля городу й притоптане місце біля вогнища; малюється один раз разом із блоком землі */
 function yardGround(r,x0,y0,w,h){const px=plots[0].x,py=plots[0].y,W_=64,H_=48;
- if(fire.x+40>x0&&fire.x-40<x0+w&&fire.y+30>y0&&fire.y-30<y0+h)for(let b=-22;b<24;b+=2)for(let a=-34;a<34;a+=2){const X=fire.x-fire.x%2+a,Y=fire.y+2-fire.y%2+b,d=Math.hypot(a/32,b/20)+(noise(X,Y,9)-.5)*.5,q=BAYER[(X>>1&3)+(Y>>1&3)*4];if(d+q*.35<.82)r(hash(X,Y)>.93?'#bf9262':d<.45?'#b2855a':'#c99e69',X,Y,2,2)}
+ if(fire.x+40>x0&&fire.x-40<x0+w&&fire.y+30>y0&&fire.y-30<y0+h)for(let b=-22;b<24;b++)for(let a=-34;a<34;a++){const X=(fire.x|0)+a,Y=(fire.y|0)+2+b,t=(Y&255)*TEX+(X&255),d=Math.hypot(a/32,b/20)+(noise(X,Y,9)-.5)*.5+fine[t]*.22;if(d<.84)r(fleck[t]<0?'#b2855a':fleck[t]>0?'#d3a873':d<.45?'#bf9262':d>.76?'#b2855a':'#c99e69',X,Y)}
  if(px+W_+14<x0||px-14>x0+w||py+H_+14<y0||py-14>y0+h)return;
  /* тінь рами, колоди по краю, стовпчики на кутах */
  r('#2b4a3a88',px-6,py+H_+5,W_+13,3);r(SOIL[1],px-1,py-1,W_+1,H_+1);
@@ -70,7 +70,7 @@ const scareArt=make(30,40,(r,e)=>{const W=WOOD;r(W[1],14,20,3,19);r(W[4],14,20,1
  birdArt=[0,1,2].map(v=>make(12,10,(r,e)=>{const b='#3e4a5e',l='#64748c';if(!v){e(b,5.5,5.5,3.2,2.6);r(l,3,4,3,2);r(b,7,2,3,3);r('#e4a63a',10,3,1,1);r('#fff',8,3);r(b,1,6,3,1);r('#e4a63a',5,8,1,1)}else{e(b,6,5,2.6,1.6);r(b,8,3,2,2);r('#e4a63a',10,4);if(v===1){r(l,3,1,3,3);r(b,5,0,3,4)}else{r(l,3,6,3,2);r(b,5,6,2,3)}}},true));
 let bird={t:0,gone:0};
 const SCARE={x:plots[0].x+32,y:plots[0].y-8};
-function drawScare(){const x=SCARE.x,y=SCARE.y,sw=Math.sin(clock*1.1)*.6;shadow(x,y+1,9,2.6);img(scareArt,x-15+sw,y-38);
+function drawScare(){const x=SCARE.x,y=SCARE.y,sw=Math.sin(clock*1.1)*.6;foot_(x,y+1,9,2.6);img(scareArt,x-15+sw,y-38);
  if(night())return;const d=dist(S.p.x+9,S.p.y+16,x,y),far=d>70&&!foes.length;if(bird.gone){if(clock<bird.t)bird={t:0,gone:0};const u=clock-bird.t;if(u<2.2)img(birdArt[1+((clock*12|0)%2)],x+8+u*52,y-32-u*34);else if(u>18&&far)bird={t:0,gone:0};return}
  if(d<44){bird={t:clock,gone:1};if(!paused&&!titled)tone(2100,.07,'sine',.02,2700);return}img(birdArt[0],x+6+sw,y-31-(Math.sin(clock*2.3)>.93?1:0))}
 

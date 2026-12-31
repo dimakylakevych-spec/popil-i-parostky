@@ -48,23 +48,40 @@ const C=Object.fromEntries(Object.entries({path:'#d3a873',pe:'#b2855a',pl:'#e4c0
 /* генератор: блок малюється частинами по кілька мілісекунд */
 /* повернутий шум: плями без прямих країв */
 const rn=(x,y,s)=>noise(x*.8+y*.6+(x>>3&1),y*.8-x*.6,s)*.8+noise(y*.7-x*.7,x*.7+y*.7,s*.4)*.2;
-const waterTone=(ls,x,y,b)=>{let v=9;for(const l of ls)v=Math.min(v,((x-l.x)/l.rx)**2+((y-l.y)/l.ry)**2);v+=b*.12;return v<.3?C.deep2:v<.62?C.deep:C.water};
+/* плавний берег для малювання: хід хвилі не рветься сходинками по 8 пікселів, як у швидкій перевірці lakeAt */
+const lakeV=(l,x,y)=>((x-l.x)/l.rx)**2+((y-l.y)/l.ry)**2+(noise(x,y,11)-.5)*.13;
+/* дрібна фактура землі 256×256, замикається сама на себе. blade: травинки стоячи, fleck: риски лежачи, fine: м'який шум −.5…+.5 */
+const TEX=256,blade=new Int8Array(TEX*TEX),fleck=new Int8Array(TEX*TEX),fine=new Float32Array(TEX*TEX);
+{const at=(x,y)=>(y&255)*TEX+(x&255);
+ for(let i=0;i<4200;i++){const x=hash(i,3)*TEX|0,y=hash(3,i)*TEX|0,v=hash(i,8)>.46?1:-1,h=2+(hash(i,12)*2.6|0);if(noise(x,y,23)<.34)continue;for(let k=0;k<h;k++)blade[at(x,y+k)]=v;if(v>0)blade[at(x+1,y+h-1)]=blade[at(x+1,y+h-2)]=-1}
+ for(let i=0;i<1500;i++){const x=hash(i,5)*TEX|0,y=hash(5,i)*TEX|0,v=hash(i,9)>.5?1:-1,w=1+(hash(i,14)*3|0);for(let k=0;k<w;k++)fleck[at(x+k,y)]=v}
+ for(let y=0;y<TEX;y++)for(let x=0;x<TEX;x++){const i=x>>2,j=y>>2,u=(x&3)/4,v=(y&3)/4,q=(a,b)=>hash(a&63,(b&63)+77);fine[y*TEX+x]=(q(i,j)*(1-u)+q(i+1,j)*u)*(1-v)+(q(i,j+1)*(1-u)+q(i+1,j+1)*u)*v-.5}}
+/* Кожен піксель землі рахується окремо, такого ж розміру, як у героя. Повільні шуми беремо раз на 4 пікселі й плавно з'єднуємо */
+const GP=5,GS=4;
 function*paintChunk(x0,y0,w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h),d=new Uint32Array(im.data.buffer);
- const segs=SEG.filter(([ax,ay,bx,by])=>Math.min(ax,bx)<x0+w+24&&Math.max(ax,bx)>x0-24&&Math.min(ay,by)<y0+h+24&&Math.max(ay,by)>y0-24),lakes=LAKES.filter(l=>l.x-l.rx*1.3<x0+w&&l.x+l.rx*1.3>x0&&l.y-l.ry*1.3<y0+h&&l.y+l.ry*1.3>y0);
- const wet=(a,b)=>lakes.some(l=>!l.ice&&lakeAt(l,a,b));
- /* блок цілком в одному регіоні: межу рахувати не треба */
- let one=regionAt(x0,y0);for(let a=-32;a<=h+32&&one;a+=16)for(let b=-32;b<=w+32;b+=16)if(regionAt(x0+b,y0+a)!==one){one='';break}
- for(let py=0;py<h;py+=2){if(py&&py%8===0)yield;for(let px=0;px<w;px+=2){const wx=x0+px,wy=y0+py,jt=one?0:(noise(wx,wy,14)-.5)*30+(BAYER[(px>>1&3)+(py>>1&3)*4])*10,reg=one||regionAt(wx+jt,wy+jt),P=PAL[reg],n=noise(wx,wy,46)*.7+noise(wx+99,wy,13)*.3,hs=hash(wx,wy);
-  /* межі регіонів і плями тонів змішуються дитерингом, а не рвуться сходинками */
-  const by=BAYER[(px>>1&3)+(py>>1&3)*4];
-  let col=P.g[clamp((n-.27)*7.4+by*.9,0,3)|0];if(hs>.985)col=P.dot[0];else if(hs<.012)col=P.dot[1];
-  if(reg==='mountain'){if(wy+rn(wx,wy,34)*130+by*30<33*T)col=by>0?C.snow:C.snow2;else{const q=rn(wx+200,wy,38);if(q+by*.08>.69)col=q>.74&&hs<.7?C.moss2:C.moss}}
-  else if(reg==='forest'){const q=rn(wx+500,wy,44);if(q+by*.1>.68&&hs>.5)col=hs>.86?C.litter2:C.litter}
-  else if(reg==='ruins'){/* рештки бруківки */const q=rn(wx+300,wy,64);if(q+by*.05>.52){const row=Math.floor(wy/12),sx=wx+(row%2?10:0),cl=Math.floor(sx/20),k=hash(cl+3,row);if(k>.2){const a=((sx%20)+20)%20,b=((wy%12)+12)%12;col=a<2||b<2?C.grout:a<4||b<4?C.slab2:k>.72?C.slab2:k<.38?C.slab3:C.slab;if(k>.86&&Math.abs(a-b-4)<2)col=C.grout}else if(k<.1)col=hs>.75?C.moss2:C.moss}else if(rn(wx,wy+700,30)+by*.08>.7)col=hs>.75?C.moss2:C.moss}
-  if(segs.length){const pd=pathDist(wx,wy,segs)+(noise(wx,wy,9)-.5)*8+(noise(wx,wy,31)-.5)*5+by*1.6;if(pd<11.5)col=reg==='snow'?(pd>9?C.spe:pd<5?C.spl:C.sp):pd>10?(reg==='ruins'||reg==='mountain'?C.pe:C.pg):pd>8.4?C.pe:pd<4.6?(hs>.97?C.pd:C.pl):hs<.03?C.pd:C.path}
-  if(lakes.some(l=>l.ice)&&lakeAt(ICE,wx,wy)){/* лід: край, прожилки, відблиски */const e=!lakeAt(ICE,wx-4,wy)||!lakeAt(ICE,wx+4,wy)||!lakeAt(ICE,wx,wy-4)||!lakeAt(ICE,wx,wy+4),q=noise(wx,wy,26),cr=Math.abs(noise(wx+40,wy,38)-.5)<.012;col=e?C.iceE:cr?C.ice3:(wx+wy)%46<5&&q>.5?C.ice3:q>.55?C.ice2:C.ice}
-  else if(lakes.length&&!lakes.every(l=>l.ice)){if(wet(wx,wy))col=wet(wx,wy-7)?(wet(wx-9,wy)&&wet(wx+9,wy)&&wet(wx,wy+9)&&wet(wx,wy-16)?waterTone(lakes,wx,wy,BAYER[(px>>1&3)+(py>>1&3)*4]):C.shal):wet(wx,wy-4)?C.bank2:C.bank;else if(wet(wx+3,wy)||wet(wx-3,wy)||wet(wx,wy+3)||wet(wx,wy-3))col=C.sand;else if(wet(wx+7,wy)||wet(wx-7,wy)||wet(wx,wy+7))col=(px+py)%4?C.sand2:C.sand}
-  const i=py*w+px;d[i]=col;if(px+1<w)d[i+1]=col;if(py+1<h){d[i+w]=col;if(px+1<w)d[i+w+1]=col}}}
+ const segs=SEG.filter(([ax,ay,bx,by])=>Math.min(ax,bx)<x0+w+24&&Math.max(ax,bx)>x0-24&&Math.min(ay,by)<y0+h+24&&Math.max(ay,by)>y0-24),lakes=LAKES.filter(l=>!l.ice&&l.x-l.rx*1.3<x0+w&&l.x+l.rx*1.3>x0&&l.y-l.ry*1.3<y0+h&&l.y+l.ry*1.3>y0),icy=ICE.x-ICE.rx*1.3<x0+w&&ICE.x+ICE.rx*1.3>x0&&ICE.y-ICE.ry*1.3<y0+h&&ICE.y+ICE.ry*1.3>y0;
+ const gw=Math.ceil(w/GS)+GP*2+2,gh=Math.ceil(h/GS)+GP*2+2,has={};
+ function*field(k,fn){const F=has[k]=new Float32Array(gw*gh);for(let j=0;j<gh;j++){if(j%12===11)yield;for(let i=0;i<gw;i++)F[j*gw+i]=fn(x0+(i-GP)*GS,y0+(j-GP)*GS)}}
+ const at=(F,px,py)=>{const i=(px>>2)+GP,j=(py>>2)+GP,u=(px&3)/4,v=(py&3)/4,k=j*gw+i,a=F[k],b=F[k+1],e=F[k+gw];return a+(b-a)*u+(e-a)*v+(a-b-e+F[k+gw+1])*u*v};
+ yield*field('n',(a,b)=>noise(a,b,46)*.7+noise(a+99,b,13)*.3);yield*field('w',(a,b)=>(noise(a,b,90)-.5)*110);yield*field('j',(a,b)=>(noise(a,b,14)-.5)*30);
+ /* які регіони є в блоці: решту шумів не рахуємо */
+ const regs=new Set(),regOf=(a,b,q)=>b+q<26*T?'snow':b+q<44*T?'mountain':a+q<50*T?'forest':a+q>110*T?'ruins':'meadow';for(let j=0;j<=h+24;j+=8)for(let i=0;i<=w+24;i+=8)regs.add(regionAt(x0+i-12,y0+j-12));const one=regs.size===1?[...regs][0]:'';
+ if(regs.has('mountain')){yield*field('line',(a,b)=>rn(a,b,34)*130);yield*field('moss',(a,b)=>rn(a+200,b,38))}
+ if(regs.has('forest'))yield*field('lit',(a,b)=>rn(a+500,b,44));
+ if(regs.has('ruins')){yield*field('slab',(a,b)=>rn(a+300,b,64));yield*field('moss2',(a,b)=>rn(a,b+700,30))}
+ if(segs.length)yield*field('path',(a,b)=>pathDist(a,b,segs)+(noise(a,b,9)-.5)*8+(noise(a,b,31)-.5)*5);
+ if(lakes.length)yield*field('lake',(a,b)=>{let v=9;for(const l of lakes)v=Math.min(v,lakeV(l,a,b));return v});
+ if(icy){yield*field('ice',(a,b)=>lakeV(ICE,a,b));yield*field('crack',(a,b)=>noise(a+40,b,38));yield*field('ice2',(a,b)=>noise(a,b,26))}
+ const{n:Fn,w:Fw,j:Fj,line,moss,lit,slab,moss2,path,lake,ice,crack,ice2}=has;
+ for(let py=0;py<h;py++){if(py&&py%8===0)yield;const wy=y0+py;for(let px=0;px<w;px++){const wx=x0+px,by=BAYER[(px&3)+(py&3)*4],t=(wy&255)*TEX+(wx&255),fn=fine[t],bl=blade[t],fk=fleck[t],jt=one?0:at(Fj,px,py)+fn*22+by*5,reg=one||regOf(wx+jt,wy+jt,at(Fw,px,py)),P=PAL[reg];
+  const soft=reg==='meadow'||reg==='forest',tone=(at(Fn,px,py)-.27)*7.4+fn*.9+by*.28;let col=P.g[clamp(Math.floor(tone)+(soft?bl:0),0,3)];if(soft){if(bl<0&&tone<1.4)col=P.dot[0];else if(bl>0&&tone>2.6)col=P.dot[1]}else if(fk)col=fk>0?P.dot[1]:P.dot[0];
+  if(reg==='mountain'){if(wy+at(line,px,py)+fn*26+by*8<33*T)col=fn>.12?C.snow:C.snow2;else{const q=at(moss,px,py)+fn*.05;if(q>.69)col=q>.735?(bl<0?C.moss:C.moss2):C.moss}}
+  else if(reg==='forest'){if(fk&&at(lit,px,py)+fn*.06>.6)col=fk>0?C.litter2:C.litter}
+  else if(reg==='ruins'){/* рештки бруківки */const q=at(slab,px,py)+fn*.03;if(q>.52){const row=Math.floor(wy/12),sx=wx+(row%2?10:0),cl=Math.floor(sx/20),k=hash(cl+3,row);if(k>.2){const a=((sx%20)+20)%20,b=((wy%12)+12)%12,edge=(a===1||a===19)&&(b===1||b===11);col=a<1||b<1||edge?C.grout:b===1||a===1?C.slab2:b===11||a===19?C.slab3:k>.72?C.slab2:k<.38?C.slab3:C.slab;if(k>.86&&(a-b-4===0||a-b-4===1&&b%3===0))col=C.grout;else if(fk<0&&a>1&&b>1)col=C.slab3}else if(k<.1)col=bl>0?C.moss2:C.moss}else if(at(moss2,px,py)+fn*.06>.7)col=bl>0?C.moss2:C.moss}
+  if(path){const pd=at(path,px,py)+fn*3.4+by*.5;if(pd<11.5)col=reg==='snow'?(pd>9.6?C.spe:pd<5?(fk<0?C.sp:C.spl):fk>0?C.spl:C.sp):pd>10.6?(reg==='ruins'||reg==='mountain'?C.pe:C.pg):pd>9?C.pe:pd<4.6?(fk<0?C.pd:C.pl):fk<0?C.pd:fk>0?C.pl:C.path}
+  if(ice){const v=at(ice,px,py);if(v<1){const q=at(ice2,px,py);col=v>.93+fn*.04?C.iceE:Math.abs(at(crack,px,py)-.5)<.007?C.ice3:(wx+wy)%46<4&&q>.5?C.ice3:q+by*.04>.55?C.ice2:C.ice}}
+  if(lake){const v=at(lake,px,py);if(v<1.9){const W_=(a,b)=>at(lake,px+a,py+b)<1;if(v<1)col=W_(0,-7)?(W_(-9,0)&&W_(9,0)&&W_(0,9)&&W_(0,-16)?(v+by*.06+fn*.06<.3?C.deep2:v+by*.06+fn*.06<.62?C.deep:C.water):C.shal):W_(0,-4)?C.bank2:fk>0?C.sand2:C.bank;else if(W_(3,0)||W_(-3,0)||W_(0,3)||W_(0,-3))col=fk<0?C.sand2:C.sand;else if(W_(7,0)||W_(-7,0)||W_(0,7))col=fk>0||fn>.2?C.sand:C.sand2}}
+  d[py*w+px]=col}}
  yield;
  x.putImageData(im,0,0);x.translate(-x0,-y0);
  const r=(col,a,b,cw=1,ch=1)=>{x.fillStyle=col;x.fillRect(a,b,cw,ch)};

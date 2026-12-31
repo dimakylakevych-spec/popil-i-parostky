@@ -5,8 +5,9 @@ const R=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)}
 const view={w:0,h:0};let SS=1;
 const snap=v=>Math.round(v*SS)/SS,resetView=()=>g.setTransform(SS,0,0,SS,0,0);
 const img=(i,x,y)=>g.drawImage(i,snap(x),snap(y));
-const shadow=(x,y,rx,ry)=>{g.fillStyle='#1a122833';g.beginPath();g.ellipse(x,y,rx,ry,0,0,TAU);g.fill()};
-function drawActor(set,x,y,dx,dy,frame){const d=dy>0?0:dy<0?1:2;shadow(x+9,y+20,6.5,2.6);x-=1;y-=3;
+/* пляма під предметом: теж із пікселів, готова картинка на кожен розмір */
+const blotC=new Map(),shadow=(x,y,rx,ry)=>{rx=Math.max(1,Math.round(rx*2)/2);ry=Math.max(1,Math.round(ry*2)/2);const k=rx*100+ry;let c=blotC.get(k);if(!c)blotC.set(k,c=make(Math.ceil(rx)*2+2,Math.ceil(ry)*2+2,(r,e,x)=>{e('#1b2850',Math.ceil(rx)+1,Math.ceil(ry)+1,rx,ry)}));const a=g.globalAlpha;g.globalAlpha=a*.26;g.drawImage(c,Math.round(x)-(c.width>>1),Math.round(y)-(c.height>>1));g.globalAlpha=a};
+function drawActor(set,x,y,dx,dy,frame){const d=dy>0?0:dy<0?1:2;foot_(x+9,y+20,6.5,2.6);x-=1;y-=3;
  if(d===2&&dx<0){g.save();g.translate(snap(x)+20,snap(y));g.scale(-1,1);g.drawImage(set[d][frame],0,0);g.restore()}else img(set[d][frame],x,y)}
 /* удар у ривку. Кадри дуги малюються один раз на напрямок і зброю: клинок і молот тягнуть серп, спис коле вперед */
 const SLASH_N=7,slashC=new Map();
@@ -40,12 +41,14 @@ function drawHero(){const set=heroSet(),x=S.p.x,y=S.p.y,fr=moving?Math.floor(wal
 /* чи ховає об'єкт (прямокутник зображення, base = лінія глибини) героя або ворога */
 const hides=(x,y,w,h,base)=>{const over=(a,b,c,d,feet)=>feet<base&&a+c>x&&a<x+w&&b+d>y&&b<y+h;return over(S.p.x+3,S.p.y+2,12,20,S.p.y+20)||foes.some(f=>over(f.x-8,f.y-10,16,16,f.y+8))};
 const ghost=(on,a,fn)=>{if(on)g.globalAlpha=a;fn();g.globalAlpha=1};
+/* картинка й зсув для всього, крім дерев */
+const nodeArt=n=>n.k==='wreck'?[scrapS,-3,-3]:ORE[n.k]?[oreImg[n.k],-3,-3]:{rock:[n.k==='rock'?rockOf(n):rock,-3,-3],bush:[bush,-2,0],scrap:[scrapS,-3,-3],crate:[crate,-1,-2]}[n.k];
 function drawNode(n){if(n.back){if(n.k==='tree'||n.k==='resin')img(stump,n.x,n.y+3);if(n.k==='bush')img(bushEmpty,n.x-2,n.y);return}
  const sh=n.hit>0?Math.sin(n.hit*70)*2:0;
  if(n.k==='herb'){const s=Math.round(Math.sin(clock*2+n.x));img(icon.herb,n.x+1+s,n.y+2);if(Math.sin(clock*3+n.y)>.85)R('#fff',n.x+8,n.y,1,3);return}
- if(n.k==='wreck'){shadow(n.x+8,n.y+14,10,3);img(scrapS,n.x-3+sh,n.y-3);img(icon.parts,n.x+1+sh,n.y-6);return}
- if(n.k==='tree'||n.k==='resin'){shadow(n.x+12,n.y+13,15,5);shadow(n.x+9,n.y+13,8,3);const sway=Math.round(Math.sin(clock*1.3+n.x*.1)*1.2+sh),t=treeOf(n),X=n.x+8-TX,Y=n.y+14-TY;img(t.trunk,X+Math.round(sh/2),Y);const cover=hides(X+9,Y+4,30,36,n.y+14);n.fade=(n.fade??1)+((cover?.3:1)-(n.fade??1))*.2;ghost(true,n.fade,()=>img(t.crown,X+sway,Y));if(n.k==='resin'){R('#c9722a',n.x+5,n.y-3,4,9);R('#f0a03a',n.x+6,n.y-3,2,8);R('#ffe08a',n.x+6,n.y-2,1,3)}}
- else{shadow(n.x+8,n.y+14,10,3);const s=ORE[n.k]?[oreImg[n.k],-3,-3]:{rock:[n.k==='rock'?rockOf(n):rock,-3,-3],bush:[bush,-2,0],scrap:[scrapS,-3,-3],crate:[crate,-1,-2]}[n.k];img(s[0],n.x+s[1]+sh,n.y+s[2]);if(ORE[n.k]&&Math.sin(clock*3+n.x)>.85){R('#fff',n.x+11,n.y,1,5);R('#fff',n.x+9,n.y+2,5,1)}if(n.k==='crate'&&Math.sin(clock*4+n.x)>.7)R('#fff',n.x+13,n.y-3,2,2)}}
+ if(n.k==='wreck'){foot_(n.x+8,n.y+14,10,3);img(scrapS,n.x-3+sh,n.y-3);img(icon.parts,n.x+1+sh,n.y-6);return}
+ if(n.k==='tree'||n.k==='resin'){foot_(n.x+12,n.y+13,15,5);const sway=Math.round(Math.sin(clock*1.3+n.x*.1)*1.2+sh),t=treeOf(n),X=n.x+8-TX,Y=n.y+14-TY;img(t.trunk,X+Math.round(sh/2),Y);const cover=hides(X+9,Y+4,30,36,n.y+14);n.fade=(n.fade??1)+((cover?.3:1)-(n.fade??1))*.2;ghost(true,n.fade,()=>img(t.crown,X+sway,Y));if(n.k==='resin'){R('#c9722a',n.x+5,n.y-3,4,9);R('#f0a03a',n.x+6,n.y-3,2,8);R('#ffe08a',n.x+6,n.y-2,1,3)}}
+ else{foot_(n.x+8,n.y+14,10,3);const s=nodeArt(n);img(s[0],n.x+s[1]+sh,n.y+s[2]);if(ORE[n.k]&&Math.sin(clock*3+n.x)>.85){R('#fff',n.x+11,n.y,1,5);R('#fff',n.x+9,n.y+2,5,1)}if(n.k==='crate'&&Math.sin(clock*4+n.x)>.7)R('#fff',n.x+13,n.y-3,2,2)}}
 const duskK=()=>clamp((S.t-DAY+35)/35,0,1),shade=document.createElement('canvas');
 function drawFx(){for(const f of fx){const L=FX[f.k],im=L[Math.min(L.length-1,f.t/f.T*L.length|0)];g.save();g.translate(Math.round(f.x),Math.round(f.y));if(f.flip)g.scale(-1,1);g.drawImage(im,f.k==='kick'?-44:-im.width/2,f.k==='puff'?-12:-23);g.restore()}for(const p of parts){const s=p.puff?Math.ceil(p.s*Math.min(1,p.t*4)):p.s;R(p.c,p.x-(p.puff?s/2:0),p.y-(p.puff?s/2:0),s,s)}g.font='bold 9px ui-monospace,Menlo,monospace';g.textAlign='center';
  for(const t of texts){g.globalAlpha=Math.min(1,t.t*2);const w=g.measureText(t.s).width;if(t.img)g.drawImage(t.img,Math.round(t.x-w/2-14),Math.round(t.y-11));g.fillStyle='#171320';g.fillText(t.s,t.x+1,t.y+1);g.fillStyle=t.c;g.fillText(t.s,t.x,t.y)}g.globalAlpha=1}
@@ -56,7 +59,7 @@ function drawWorld(cw,ch,jx,jy){const C_=cine?cineCam():S.p,/* камера зс
   drawBloom(cx,cy,cw,ch);const plots_=beds();for(const q of plots_)drawPlot(q,q.i);
   const vis=(x,y)=>x>cx-60&&x<cx+cw+60&&y>cy-70&&y<cy+ch+70,list=[],{nodes,deco}=inArea(cx-60,cy-70,cx+cw+60,cy+ch+70);
   for(const q of plots_)if(q.o[q.i]&&vis(q.x,q.y))list.push([q.y+13,()=>drawCrop(q)]);if(vis(SCARE.x,SCARE.y)&&!builtAt(SCARE.x/T|0,SCARE.y/T|0))list.push([SCARE.y+1,drawScare]);
-  drawFelled(list);drawReeds(list,vis);drawFinal(list,vis);
+  drawShades(cx,cy,cw,ch,nodes,vis);drawFelled(list);drawReeds(list,vis);drawFinal(list,vis);
   for(const d of deco)if(vis(d.x,d.y))list.push([d.y+d.img.height-6,()=>img(d.img,d.x+Math.sin(clock*1.6+d.p)*.8,d.y)]);
   for(const n of nodes)if(vis(n.x,n.y))list.push([n.y+14,()=>drawNode(n)]);
   for(const b of ruins)if(b.x<cx+cw&&b.x+b.w>cx&&b.y-30<cy+ch&&b.y+b.h>cy)list.push([b.y+b.h,()=>ghost(hides(b.x,b.y-14,b.w,b.h+14,b.y+b.h),.45,()=>img(b.img,b.x-2,b.y-22))]);

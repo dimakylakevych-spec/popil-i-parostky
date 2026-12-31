@@ -58,7 +58,7 @@ function treeArt(k){if(treeC[k])return treeC[k];const s=(k+1)/TREE_N,W_=152,H_=1
   for(const[x,y,q]of B)for(let i=0;i<q*6;i++){const a=h()*TAU,d=Math.sqrt(h())*q,u=Math.cos(a)*d,v=Math.sin(a)*d*.9;r(c[clamp((-u*.5-v)/q*1.6+1.8+h()*1.2,0,4)|0],Math.round(x+u),Math.round(y+v),2,1)}
   /* цвіт */if(k>=5)for(const[x,y,q]of B)for(let i=0;i<q*(k-4)*.34;i++){const a=h()*TAU,d=Math.sqrt(h())*q*.92,X=Math.round(x+Math.cos(a)*d),Y=Math.round(y+Math.sin(a)*d*.9),p=h();r(p<.5?'#ffd3e0':p<.8?'#fff6e0':'#ffc24d',X-1,Y,3,1);r(p<.5?'#fff0f5':'#ffffff',X,Y-1,1,3);r('#ffb02e',X,Y)}},true);
  return treeC[k]={trunk,crown}}
-const drawTree=(k,x,y)=>{const a=treeArt(k),s=(k+1)/TREE_N;shadow(x,y+1,46*s+4,9*s+2);img(a.trunk,x-76,y-106);ghost(!cine&&hides(x-64,y-104,128,68,y+4),.4,()=>img(a.crown,x-76+Math.round(Math.sin(clock*.9)*1.3*s),y-106))};
+const drawTree=(k,x,y)=>{const a=treeArt(k),s=(k+1)/TREE_N;shadow(x+12*s,y+1,46*s+4,9*s+2);img(a.trunk,x-76,y-106);ghost(!cine&&hides(x-64,y-104,128,68,y+4),.4,()=>img(a.crown,x-76+Math.round(Math.sin(clock*.9)*1.3*s),y-106))};
 /* квіти на місці попелу: сталі місця навколо дерева */
 const ASH_N=300,ASH_R=360,bloom=PETAL.map(([c,d])=>[posyArt(c,d,1,false),posyArt(c,d,2,true),posyArt(c,d,3,true)]);
 const ashArt=[0,1].map(v=>make(16,8,(r,e)=>{e('#77707c',8,4.6,v?7:5,2.6);e('#a39ca6',7,4,v?5:3.4,1.6);r('#c9c2ca',5,3,3,1);if(v)r('#ff9a5a',10,5,1,1)}));

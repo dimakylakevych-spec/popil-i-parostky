@@ -44,7 +44,7 @@ function houseArt(lv){return make(132,126,(r,e)=>{const P=lv>1?WOOD:OLDWOOD,R_=R
   leafy(r,30,121,30,12,3,31,POSY);leafy(r,92,121,24,9,3,33,POSY.slice(1))}
  if(lv>2){r('#2c2430',48,88,1,3);r('#2c2430',46,90,5,2);r('#ffd889',46,92,5,5);r('#fff4cf',47,93,2,2);r('#2c2430',46,97,5,1)}},true)}
 const houseC=[],houseImg=lv=>houseC[lv]||(houseC[lv]=houseArt(lv));
-function drawHouse(){const x=house.x,y=house.y,dk=duskK(),lv=S.home;shadow(x+56,y+94,64,8);ghost(hides(x-4,y-20,116,108,y+94),.45,()=>{img(houseImg(lv),x+HX,y+HY);
+function drawHouse(){const x=house.x,y=house.y,dk=duskK(),lv=S.home;foot_(x+56,y+94,64,8);ghost(hides(x-4,y-20,116,108,y+94),.45,()=>{img(houseImg(lv),x+HX,y+HY);
   if(dk&&lv>1){const a=g.globalAlpha;g.globalAlpha=a*dk;const lit=(X,Y,w,h)=>{R('#f2a54a',X,Y,w,h);R('#ffd889',X+1,Y+1,w-2,h-3)};for(const X of[28,92])for(const o of[0,7])lit(x+HX+X+o,y+HY+88,5,4),lit(x+HX+X+o,y+HY+93,5,5);if(lv>3)for(const o of[60,67])lit(x+HX+o,y+HY+45,5,4),lit(x+HX+o,y+HY+50,5,4);lit(x+HX+63,y+HY+95,5,5);g.globalAlpha=a}});
  if(lv>=3)for(let i=0;i<4;i++){const k=(clock*.22+i/4)%1,f=FX.puff[Math.min(6,1+k*6|0)];g.globalAlpha=.5*(1-k);img(f,x+76+Math.sin(k*5+i)*3+k*14,y-36-k*36)}g.globalAlpha=1}
 /* світло хати вночі: [x, y, радіус, сила] від кута хати */
@@ -133,7 +133,7 @@ function props(lv){if(propC[lv])return propC[lv];const W=WOOD,O=[];
  return propC[lv]=O}
 /* навколо хати видно справжній двір, пригашений, ніби дах зняли */
 let roomBg=null;
-function drawSurround(cw,ch){const cx=Math.round(house.x+54-cw/2),cy=Math.round(house.y+66-ch/2),dk=duskK();g.save();g.translate(-cx,-cy);drawGround(cx,cy,cw,ch);drawWater(cx,cy,cw,ch);drawBloom(cx,cy,cw,ch);
+function drawSurround(cw,ch){castOn=false;const cx=Math.round(house.x+54-cw/2),cy=Math.round(house.y+66-ch/2),dk=duskK();g.save();g.translate(-cx,-cy);drawGround(cx,cy,cw,ch);drawWater(cx,cy,cw,ch);drawBloom(cx,cy,cw,ch);
  const{nodes}=inArea(cx-40,cy-20,cx+cw+40,cy+ch+50);nodes.filter(n=>n.x>cx-40&&n.x<cx+cw+40&&n.y>cy-20&&n.y<cy+ch+50).sort((a,b)=>a.y-b.y).forEach(drawNode);g.restore();
  R('rgba(24,16,40,'+(.42+.3*dk)+')',0,0,cw,ch);
  if(!roomBg||roomBg.width!==cw||roomBg.height!==ch)roomBg=make(cw,ch,(r,e,x)=>{const X=(cw-ROOM_W)/2|0,Y=(ch-ROOM_H)/2|0;for(let i=14;i>0;i-=2){x.fillStyle='rgba(16,9,24,.11)';x.fillRect(X-i,Y-i+3,ROOM_W+i*2,ROOM_H+i*2)}
