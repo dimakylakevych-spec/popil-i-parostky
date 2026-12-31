@@ -58,7 +58,7 @@ const near_=()=>{const m=center();return dist(guide.x,guide.y+16,m.x,m.y)<26};
 /* де намалювати стрілку: [x, y, напрямок] або null */
 function guideSpot(cw,ch){if(guideQuiet())return null;
  const o=indoors()?{x:-Math.round((cw-ROOM_W)/2),y:-Math.round((ch-ROOM_H)/2)}:cam,x=guide.x-o.x,y=guide.y-o.y,hx=S.p.x+9-o.x,hy=S.p.y+10-o.y,b=Math.sin(clock*5)*2;
- const ui_=uiCovers(),hero=[hx-10,hy-14,20,30],free=(X,Y)=>X>10&&X<cw-10&&Y>10&&Y<ch-10&&!ui_.some(q=>boxHit(X,Y,q))&&!boxHit(X,Y,hero,7);
+ const ui_=uiCovers(),hero=[hx-10,hy-18,20,34],free=(X,Y)=>X>10&&X<cw-10&&Y>10&&Y<ch-10&&!ui_.some(q=>boxHit(X,Y,q))&&!boxHit(X,Y,hero,7);
  if(free(x,y-12)&&free(x,y))return[x,y-12+b,4];
  const a=Math.atan2(y-hy,x-hx),k=(Math.round(a/TAU*16)+16)%16;
  /* біля героя, але не поверх Марти, скринь і вогнищ */
@@ -126,7 +126,7 @@ function martaLine(){if(!S.marta.met)return'Яка гарна кімната! Я
  if(hurtWalls().length)return'Паркан погризли. Полагодь, доки вовки не вернулися.';
  const T_=TALK.filter(t=>typeof t==='string'||t[0]()).map(t=>typeof t==='string'?t:t[1]);return T_[(S.day*3+(S.marta.n||0))%T_.length]}
 const martaAt=()=>indoors()?{in:'marta'}:{x:martaPos.x+9,y:martaPos.y-6};
-const martaFace=make(18,16,(r,e,x)=>{x.drawImage(marta[0][0],0,0)});
+const martaFace=make(18,16,(r,e,x)=>{x.drawImage(marta[0][0],-2,-1)});
 function giftText(q){return[...Object.entries(q.give||{}).map(([k,n])=>NAMES[k]+' ×'+n),...Object.entries(q.seeds||{}).map(([k,n])=>'насіння: '+CROPS[k].n.toLowerCase()+' ×'+n),q.xp+' досвіду'].join(', ')}
 function talk(said){const line=said||martaLine(),q=askNow(),ready=askReady();S.marta.met=1;sfx('talk');const items=[];
  if(ready&&S.marta.asked){const[k,v]=q.need;items.push({n:'Віддати: '+NAMES[k],d:'Подяка: '+giftText(q),img:icon[k],cost:{[k]:v},off:have(k)<v,f:giveMarta})}
@@ -136,7 +136,7 @@ function talk(said){const line=said||martaLine(),q=askNow(),ready=askReady();S.m
 function giveMarta(){const q=askNow();if(!q||!canGive())return talk();pay({[q.need[0]]:q.need[1]});for(const[k,n]of Object.entries(q.give||{}))S.items[k]+=n;for(const[k,n]of Object.entries(q.seeds||{}))S.seeds[k]+=n;S.marta.n=(S.marta.n||0)+1;S.marta.day=S.day;S.marta.asked=0;addXp(q.xp);jingle([659,784,1047]);save();talk(q.a)}
 /* значок над головою: є прохання або можна віддати */
 const bubble=[0,1].map(v=>make(13,14,(r,e)=>{e(v?'#ffd36b':'#fbeccb',6.5,5.5,5,4.5);r(v?'#ffd36b':'#fbeccb',5,9,3,2);const c='#4a2a2e';if(v){r(c,6,3,1,4);r(c,6,8,1,1)}else for(const x of[4,6,8])r(c,x,5,1,1)},true));
-function drawBubble(x,y){if(S.home<GUEST||paused)return;const v=canGive()&&askReady()||!S.marta.met?1:askReady()&&!S.marta.asked?1:S.marta.asked?0:-1;if(v>=0)img(bubble[v],x+3,y-15+Math.sin(clock*3)*1.5)}
+function drawBubble(x,y){if(S.home<GUEST||paused)return;const v=canGive()&&askReady()||!S.marta.met?1:askReady()&&!S.marta.asked?1:S.marta.asked?0:-1;if(v>=0)img(bubble[v],x+3,y-20+Math.sin(clock*3)*1.5)}
 
 /* ---------- стартовий екран: жива картинка двору в сутінках ---------- */
 let titled=false;

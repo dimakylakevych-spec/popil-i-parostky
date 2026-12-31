@@ -3,15 +3,15 @@
 const R=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)};
 const img=(i,x,y)=>g.drawImage(i,Math.round(x),Math.round(y));
 const shadow=(x,y,rx,ry)=>{g.fillStyle='#1a122833';g.beginPath();g.ellipse(x,y,rx,ry,0,0,TAU);g.fill()};
-function drawActor(set,x,y,dx,dy,frame){const d=dy>0?0:dy<0?1:2;shadow(x+9,y+20,6,2.5);y-=2;
- if(d===2&&dx<0){g.save();g.translate(Math.round(x)+18,Math.round(y));g.scale(-1,1);g.drawImage(set[d][frame],0,0);g.restore()}else img(set[d][frame],x,y)}
+function drawActor(set,x,y,dx,dy,frame){const d=dy>0?0:dy<0?1:2;shadow(x+9,y+20,7,2.8);x-=2;y-=7;
+ if(d===2&&dx<0){g.save();g.translate(Math.round(x)+22,Math.round(y));g.scale(-1,1);g.drawImage(set[d][frame],0,0);g.restore()}else img(set[d][frame],x,y)}
 /* перекид: замах тілом, сальто по дузі, приземлення й випрямлення. За героєм лишаються напівпрозорі сліди й біла дуга */
 const RD=()=>face.y>0?0:face.y<0?1:2;
 function rollAt(q){return{i:clamp(q*ROLL_N|0,0,ROLL_N-1),z:Math.sin(q*Math.PI)*15}}
 function drawRoll(set,x,y){const k=roll>0?rollK():1,d=RD(),air=k>=.12&&k<.84,q=clamp((k-.12)/.72,0,1),{i,z}=rollAt(q),flip=d===2&&face.x<0;
  const at=(im,px,py)=>{g.save();g.translate(Math.round(px),Math.round(py));if(flip)g.scale(-1,1);g.drawImage(im,-im.width/2,-im.height/2);g.restore()};
  shadow(x+9,y+20,6-z*.18,2.5-z*.07);
- if(!air)return at(set.crouch[d][k<.06||roll<=0&&land<.07?0:1],x+9,y+10);
+ if(!air)return at(set.crouch[d][k<.06||roll<=0&&land<.07?0:1],x+9,y+7.5);
  for(const b of[3,2,1]){const p=q-b*.1;if(p<0)continue;const o=rollAt(p);g.globalAlpha=.34-b*.08;at(set.ghost[d][o.i],x+9-rollV.x*b*6.5,y+11-o.z-rollV.y*b*6.5)}
  g.globalAlpha=.85;at(WHIRL[d][i],x+9,y+11-z);g.globalAlpha=1;at(set.roll[d][i],x+9,y+11-z)}
 function drawHero(){const set=heroSet(),x=S.p.x,y=S.p.y,fr=moving?Math.floor(walk)%4:0,idle=!moving&&Math.sin(clock*3)>.6?1:0;
@@ -22,7 +22,7 @@ function drawHero(){const set=heroSet(),x=S.p.x,y=S.p.y,fr=moving?Math.floor(wal
  if(hurt>0&&Math.floor(clock*20)%2)g.globalAlpha=.35;
  if(roll>0||land>0){drawRoll(set,x,y);g.globalAlpha=1;return}
  const hx=x+face.x*lunge,hy=y+face.y*lunge-idle;drawActor(set,hx,hy,face.x,face.y,fr);
- if(face.y>0&&!moving&&clock%3.4<.13){for(const ex of[6,10]){R('#f4c29a',hx+ex,hy+5,2,2);R('#2a1a2e',hx+ex,hy+6,2,1)}}g.globalAlpha=1;
+ if(face.y>0&&!moving&&clock%3.4<.13){for(const ex of[6,10]){R('#ecbd94',hx+ex,hy+2,2,2);R('#7a4d38',hx+ex,hy+3,2,1)}}g.globalAlpha=1;
  if(face.y>=0)tool()}
 /* чи ховає об'єкт (прямокутник зображення, base = лінія глибини) героя або ворога */
 const hides=(x,y,w,h,base)=>{const over=(a,b,c,d,feet)=>feet<base&&a+c>x&&a<x+w&&b+d>y&&b<y+h;return over(S.p.x+3,S.p.y+2,12,20,S.p.y+20)||foes.some(f=>over(f.x-8,f.y-10,16,16,f.y+8))};
