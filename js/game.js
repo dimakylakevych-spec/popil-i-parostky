@@ -27,6 +27,7 @@ let openedAt=0;
 /* пункт меню: {n назва, d опис, img, cost ціна, off, f дія} */
 const safeTap=f=>()=>{if(performance.now()-openedAt>350)f()};
 const pic=i=>make(14,14,(r,e,x)=>x.drawImage(i,0,0));
+const VERSION='7.1.2';
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
 function itemButton(it){const b=el('button','item');if(it.img)b.append(pic(it.img));const s=el('span','',it.n);if(it.d)s.append(el('small','',it.d));
  if(it.cost){const c=el('span','cost');for(const[k,v]of Object.entries(it.cost)){const i=el('i',have(k)>=v?'':'no'),im=el('img');im.src=iconURL[k];im.alt='';i.append(im,NAMES[k]+' '+have(k)+'/'+v);c.append(i)}s.append(c)}
@@ -36,7 +37,7 @@ function openTab(t){picked='';armed='';resetArm=false;({bag,hero:heroMenu,gear:g
 /* o: tab = активна вкладка, cls = розкладка вмісту. Повертає вміст меню */
 function open(title,text,items,o={}){const m=$('menu'),old=m.querySelector('.body'),top=!m.hidden&&old&&m.dataset.t===title?old.scrollTop:0;if(m.hidden)openedAt=performance.now();$('app').classList.add('menu');paused=true;m.hidden=false;m.dataset.t=title;m.classList.toggle('dlg',o.cls==='talk');$('app').classList.toggle('glass',o.cls!=='talk');if(typeof release==='function')release();m.innerHTML='';dir={x:0,y:0};
  const head=el('div','head');head.append(el('h2','',title),el('p','',text||''));const x=el('button','x','✕');x.setAttribute('aria-label','Закрити');x.onclick=safeTap(close);head.append(x);m.append(head);
- if(o.tab){const nav=el('div','tabs');for(const[id,n,ic]of TABS){const b=el('button',id===o.tab?'sel':''),i=el('img');i.src=uiURL[ic];i.alt='';b.append(i,n);if(id==='hero'&&S.pts)b.append(el('em','',S.pts));b.onclick=safeTap(()=>openTab(id));nav.append(b)}m.append(nav)}
+ if(o.tab){const nav=el('div','tabs');for(const[id,n,ic]of TABS){const b=el('button',id===o.tab?'sel':''),i=el('img');i.src=tabURL[ic];i.alt='';b.append(i);b.setAttribute('aria-label',n);b.title=n;if(id==='hero'&&S.pts)b.append(el('em','',S.pts));b.onclick=safeTap(()=>openTab(id));nav.append(b)}m.append(nav)}
  const body=el('div','body '+(o.cls||''));body.append(...items.map(itemButton));m.append(body);body.scrollTop=top;return body}
 function close(){$('menu').hidden=true;$('app').classList.remove('menu','glass');paused=false;if(document.activeElement)document.activeElement.blur();if(typeof kd==='function')kd();save()}
 /* удома, у дворі та біля поставленої скрині матеріали беруться і з торби, і зі скрині */
@@ -130,7 +131,7 @@ function heroMenu(){const b=open('Герой','Рівень '+S.lvl+' · дос�
 function settings(){const b=open('Меню','Гра зберігається сама.',[{n:'Збереження',d:'Резервні копії, експорт та імпорт',f:()=>{armed='';saveMenu()}},{n:'Звук: '+(sound?'увімкнено':'вимкнено'),f:()=>{setSound(!sound);settings()}},
  {n:'Підказки навчання: '+(S.tutOff?'вимкнено':'увімкнено'),d:'З’являються, коли потрібні, і зникають, щойно все вийшло',f:()=>{setHints(S.tutOff);settings()}},{n:'Стрілка до цілі: '+(guideOn()?'увімкнено':'вимкнено'),f:()=>{store.set('popil-guide',guideOn()?'0':'1');settings()}},{n:'На стартовий екран',f:()=>{close();showTitle()}},
  ...(sideways()?[{n:'Режим «боком»: увімкнено',d:'Натисни, щоб знову повертати екран разом із телефоном',f:()=>{setSide(false);close()}}]:[]),
- {n:resetArm?'Натисни ще раз: почати спочатку':'Почати спочатку',d:'Ця гра лишиться в копіях: Збереження → «Попередня гра»',f:()=>{if(!resetArm){resetArm=true;return settings()}resetArm=false;if(!newGame()){close();return say(NO_COPY,8)}close();walked=0;hello(true)}}],{tab:'set'});b.prepend(volRow('Музика','music',volMu),volRow('Звуки гри','fx',volFx));b.append(el('claude-share'))}
+ {n:resetArm?'Натисни ще раз: почати спочатку':'Почати спочатку',d:'Ця гра лишиться в копіях: Збереження → «Попередня гра»',f:()=>{if(!resetArm){resetArm=true;return settings()}resetArm=false;if(!newGame()){close();return say(NO_COPY,8)}close();walked=0;hello(true)}}],{tab:'set'});b.prepend(volRow('Музика','music',volMu),volRow('Звуки гри','fx',volFx));b.append(el('claude-share'),el('div','ver','Версія '+VERSION))}
 /* гучність: 0 вимикає */
 function volRow(name,kind,v){const row=el('div','vol'),bar=el('span','pips');for(let i=1;i<=10;i++)bar.append(el('i',i<=v?'on':''));const btn=(t,d,l)=>{const q=el('button','',t);q.setAttribute('aria-label',name+': '+l);q.disabled=!sound||v+d<0||v+d>10;q.onclick=safeTap(()=>{setVol(kind,v+d);sfx(kind==='fx'?'chop':'tap');settings()});return q};const off=el('button','mute',v?'Вимкнути':'Увімкнути');off.setAttribute('aria-label',(v?'Вимкнути: ':'Увімкнути: ')+name);off.disabled=!sound;off.onclick=safeTap(()=>{muteBus(kind);settings()});row.append(el('b','',name),btn('−',-1,'тихіше'),bar,btn('+',1,'гучніше'),el('em','',v*10+'%'),off);return row}
 

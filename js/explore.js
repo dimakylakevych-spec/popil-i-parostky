@@ -33,13 +33,36 @@ function explore(m){reveal(m.x,m.y);for(const p of POIS)if(!S.found[p.id]&&dist(
  const reg=regionAt(m.x,m.y);if(!S.found['r_'+reg]){S.found['r_'+reg]=1;if(reg!=='meadow'){addXp(25);say(reg==='snow'?coldRes()>=.5?'Зимовий край! Стеж за синьою смугою тепла':'Зимовий край! Без теплої куртки тут замерзнеш за півхвилини':'Новий регіон: '+REGIONS[reg].n,6)}}}
 const nearFire=m=>POIS.find(p=>p.kind==='camp'&&S.found[p.id]&&dist(m.x,m.y,p.x,p.y)<48)||(dist(m.x,m.y,fire.x,fire.y)<48?{id:'home'}:null);
 let mapBase=null;
+/* земля мапи: барви краю, берег, дороги пунктиром, ліси, гори й руїни. Малюється один раз */
+const MAP_INK={meadow:['#b4c975','#a3bb67','#c2d484'],forest:['#7fa565','#6f9759','#8db272'],mountain:['#bcaea8','#aa9b98','#cbbfb7'],snow:['#e6edf0','#d3dfe6','#f6f9fa'],ruins:['#b5a09c','#a38e8d','#c4b1aa']};
+function paintMap(){return make(W,H,(r,e,x)=>{const P_=(i,j)=>[i*T+8,j*T+8],wet=(i,j)=>inWater(...P_(i,j)),ice=(i,j)=>onIce(...P_(i,j)),near_=(f,i,j)=>f(i-1,j)||f(i+1,j)||f(i,j-1)||f(i,j+1);
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++){const[px,py]=P_(i,j),q=MAP_INK[regionAt(px,py)],n=noise(px,py,70)+BAYER[(j&3)*4+(i&3)]*.16;let c=q[n>.6?2:n<.4?1:0];
+  if(wet(i,j))c=!wet(i,j-1)||!wet(i-1,j)?'#2f6f9e':near_((a,b)=>!wet(a,b),i,j)?'#79c3dd':hash(i>>1,j)>.86?'#8ad4ea':'#4f9cc8';else if(ice(i,j))c=(i+j*2)%9===0?'#ffffff':'#b4dcec';else if(near_((a,b)=>wet(a,b)||ice(a,b),i,j))c='#8a6a48';
+  else{const d=pathDist(px,py);if(d<9)c=(i+j)%5<4?'#8f5f3c':'#c99a66';else if(d<20)c=q[2]}
+  r(c,i,j)}
+ const spots=[[door.x,door.y],[fire.x,fire.y],...POIS.map(p=>[p.x,p.y]),[HUT.x,HUT.y],[FORGE.x,FORGE.y]].map(([a,b])=>[a/T,b/T]),L=[];
+ const clear=(a,b,w,h)=>!spots.some(([u,v])=>u>a-6&&u<a+w+6&&v>b-6&&v<b+h+6)&&[[0,h],[w,h],[w/2,h],[0,h/2],[w,h/2],[w/2,0]].every(([u,v])=>{const[px,py]=P_(a+u,b+v);return!inWater(px,py)&&!onIce(px,py)&&pathDist(px,py)>22});
+ for(let j=3;j<H-8;j+=6)for(let i=2;i<W-9;i+=7){const a=i+(hash(i,j)*5|0),b=j+(hash(j,i+3)*4|0),reg=regionAt(...P_(a+3,b+4)),h=hash(i+7,j+1),k=reg==='forest'?(h<.72?'pine':h<.9?'oak':''):reg==='mountain'?(h<.42?'peak':h<.7?'hill':''):reg==='snow'?(h<.3?'snowpine':h<.42?'peak':''):reg==='ruins'?(h<.3?'wreck':h<.42?'hill':''):h<.14?'oak':h<.5?'tuft':'';if(k&&clear(a,b,LAND[k].width,LAND[k].height))L.push([b+LAND[k].height,a,b,LAND[k]])}
+ for(const b of ruins)L.push([b.y/T+4,b.x/T|0,b.y/T|0,LAND.wreck]);
+ L.sort((a,b)=>a[0]-b[0]).forEach(([,a,b,im])=>{x.globalAlpha=.25;r('#2a2036',a+1,b+im.height,im.width,1);x.globalAlpha=1;x.drawImage(im,a,b)})})}
+/* невідоме: чистий пергамент із рідкою штриховкою, край розтає крапками */
+function mapSheet(){if(!mapBase)mapBase=paintMap();return make(W,H,(r,e,x)=>{x.drawImage(mapBase,0,0);const S_=(a,b)=>S.seen[clamp(b,0,FH-1)*FW+clamp(a,0,FW-1)]==='1'?1:0;
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++){const u=(i-1.5)/4,v=(j-1.5)/4,a=Math.floor(u),b=Math.floor(v),p=u-a,q=v-b,k=(S_(a,b)*(1-p)+S_(a+1,b)*p)*(1-q)+(S_(a,b+1)*(1-p)+S_(a+1,b+1)*p)*q;if(k<.52+BAYER[(j&3)*4+(i&3)]*.5)r(k>.12?'#c29a63':(i+j)%12===0&&(i>>2)%2?'#cfab74':noise(i*9,j*9,60)>.6?'#e0c28e':'#dab984',i,j)}
+ /* береги аркуша */for(let i=0;i<W;i++)for(const[y,c]of[[0,'#8a5f3a'],[1,'#b98d58'],[H-2,'#b98d58'],[H-1,'#8a5f3a']])r(c,i,y);for(let j=0;j<H;j++)for(const[X,c]of[[0,'#8a5f3a'],[1,'#b98d58'],[W-2,'#b98d58'],[W-1,'#8a5f3a']])r(c,X,j);
+ /* роза вітрів */const X=W-37,Y=H-13;for(let k=-8;k<=8;k++){r('#8a5f3a',X+k,Y);r('#8a5f3a',X,Y+k)}for(let k=0;k<6;k++){r('#b93a48',X-(k>3?1:0),Y-7+k,k>3?3:1,1);r('#5e3424',X-(k<2?1:0),Y+2+k,k<2?3:1,1)}for(let k=-3;k<=3;k++){r('#5e3424',X+k,Y+k);r('#5e3424',X+k,Y-k)}r('#f5ead2',X-1,Y-1,3,3);
+ /* знаки: сусідні розсуваються, щоб не закривати одне одного */
+ const L=[],put=(k,a,b)=>L.push({k,x:a/T,y:b/T});put('home',house.x+54,house.y+66);if(hutUp())put('fisher',HUT.x,HUT.y);if(forgeUp())put('smith',FORGE.x,FORGE.y);
+ for(const p of POIS)if(S.found[p.id])put(p.kind==='camp'||p.kind==='mark'?p.kind:S.opened[p.id]?'open':p.kind==='relic'?'relic':'chest',p.x,p.y);for(const b of S.bags)put(b.d?'drop':'lost',b.x,b.y);
+ for(let n=0;n<12;n++)for(let i=0;i<L.length;i++)for(let j=0;j<i;j++){const a=L[i],b=L[j],dx=a.x-b.x||.1,dy=a.y-b.y,o=12-Math.max(Math.abs(dx),Math.abs(dy));if(o<=0)continue;if(Math.abs(dx)>=Math.abs(dy)){a.x+=Math.sign(dx)*o/(j?2:1);if(j)b.x-=Math.sign(dx)*o/2}else{a.y+=Math.sign(dy)*o/(j?2:1);if(j)b.y-=Math.sign(dy)*o/2}}
+ for(const q of L.sort((a,b)=>a.y-b.y))x.drawImage(MAP_SIGN[q.k],Math.round(clamp(q.x,8,W-8))-5,Math.round(clamp(q.y,9,H-8))-6)})}
+/* назви країв, де вже були */
+const MAP_NAMES=[['meadow',86,106],['forest',25,64],['mountain',118,35],['ruins',136,70],['snow',60,19]];
 function openMap(){const m=center(),at=!indoors()&&nearFire(m),danger=foes.some(f=>dist(f.x,f.y,m.x,m.y)<170),travel=[];
  if(at&&!danger)for(const p of[{id:'home',n:'Дім',x:fire.x-20,y:fire.y+18},...POIS.filter(p=>p.kind==='camp'&&S.found[p.id])])if(p.id!==at.id)travel.push({n:'Перейти: '+p.n,f:()=>{goScene('world',{x:p.x-9,y:p.y+(p.id==='home'?-16:8)},{x:0,y:1});foes=[];shots=[];close()}});
  const box=open('Мапа',at?(danger?'Поруч вороги: перехід неможливий.':'Біля вогнища можна перейти до відкритого табору.'):'Перехід між таборами доступний біля вогнища.',travel,{tab:'map',cls:'map'});
- if(!mapBase){mapBase=document.createElement('canvas');mapBase.width=W;mapBase.height=H;const x=mapBase.getContext('2d');for(let j=0;j<H;j++)for(let i=0;i<W;i++){const px=i*T+8,py=j*T+8;x.fillStyle=inWater(px,py)?'#4ba4c8':onIce(px,py)?'#a9d6ea':pathDist(px,py)<12?'#dcb377':REGIONS[regionAt(px,py)].map;x.fillRect(i,j,1,1)}}
- const c=make(W,H,(r,e,x)=>{x.drawImage(mapBase,0,0);for(let i=0;i<FW*FH;i++)if(S.seen[i]!=='1')r('#1a1526',(i%FW)*4,(i/FW|0)*4,4,4);
-  for(const p of POIS)if(S.found[p.id]){const col=p.kind==='camp'?'#ff8a2e':p.kind==='mark'?'#fff':S.opened[p.id]?'#8a8a8a':'#ffc24d';r('#000',p.x/T-2,p.y/T-2,5,5);r(col,p.x/T-1,p.y/T-1,3,3)}
-  r('#000',door.x/T-3,door.y/T-3,6,6);r('#9bd45a',door.x/T-2,door.y/T-2,4,4);if(hutUp()){r('#000',HUT.x/T-3,HUT.y/T-3,5,5);r('#8fd0e8',HUT.x/T-2,HUT.y/T-2,3,3)}if(forgeUp()){r('#000',FORGE.x/T-3,FORGE.y/T-3,5,5);r('#e8703a',FORGE.x/T-2,FORGE.y/T-2,3,3)}for(const b of S.bags){r('#000',b.x/T-2,b.y/T-2,5,5);r(b.d?'#c49263':'#c98bff',b.x/T-1,b.y/T-1,3,3)}
-  const q=indoors()?door:{x:m.x,y:m.y};r('#000',q.x/T-3,q.y/T-3,7,7);r('#ef5d60',q.x/T-2,q.y/T-2,5,5)});
- c.id='mapview';const aside=el('div','aside');for(const[col,n]of[['#ef5d60','ти'],['#9bd45a','дім'],['#ff8a2e','табір'],['#fff','орієнтир'],['#ffc24d','скриня'],...(hutUp()?[['#8fd0e8','рибалка']]:[]),...(forgeUp()?[['#e8703a','коваль']]:[]),...(S.bags.some(b=>!b.d)?[['#c98bff','втрачені речі']]:[]),...(S.bags.some(b=>b.d)?[['#c49263','викинуте']]:[])]){const r=el('span'),d=el('s');d.style.background=col;r.append(d,n);aside.append(r)}
+ const c=el('div'),q=indoors()?door:{x:m.x,y:m.y},me=el('i','me'),at_=(n,a,b)=>{n.style.left=a/W*100+'%';n.style.top=b/H*100+'%'};c.id='mapview';c.append(mapSheet());
+ for(const[k,a,b]of MAP_NAMES)if(k==='meadow'||S.found['r_'+k]){const n=el('span','',REGIONS[k].n);at_(n,a,b);c.append(n)}
+ me.append(pic11(MAP_SIGN.me));at_(me,q.x/T,q.y/T);c.append(me);
+ const aside=el('div','aside'),any=k=>POIS.some(p=>p.kind===k&&S.found[p.id]&&(k==='camp'||k==='mark'||!S.opened[p.id]));for(const[k,n,on]of[['me','ти',1],['home','дім',1],['camp','табір',any('camp')],['mark','орієнтир',any('mark')],['chest','скриня',any('chest')],['relic','реліквія',any('relic')],['open','порожньо',POIS.some(p=>S.opened[p.id])],['fisher','рибалка',hutUp()],['smith','коваль',forgeUp()],['lost','втрачені речі',S.bags.some(b=>!b.d)],['drop','викинуте',S.bags.some(b=>b.d)]])if(on){const r=el('span');r.append(pic11(MAP_SIGN[k]),n);aside.append(r)}
  aside.prepend(...box.children);box.append(c,aside)}
+const pic11=i=>make(11,11,(r,e,x)=>x.drawImage(i,0,0));

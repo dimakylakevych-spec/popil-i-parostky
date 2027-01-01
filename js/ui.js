@@ -3,8 +3,9 @@
 const iconURL=Object.fromEntries(ITEMS.map(k=>[k,icon[k].toDataURL()]));
 /* за склом вікна світ малюється втричі рідше: гра на паузі, телефон менше гріється */
 let behind=0,pageBg='',hudT=0,invKey='',invSeen=null,invAt={};
+const tabURL=Object.fromEntries(Object.entries(TAB_ART).map(([k,c])=>[k,c.toDataURL()]));
 const uiURL=Object.fromEntries(Object.entries(ui).map(([k,c])=>[k,c.toDataURL()])),actURL=Object.fromEntries(Object.entries(actArt).map(([k,c])=>[k,c.toDataURL()]));
-function setIcon(btn,k){const i=btn.firstElementChild;if(i.dataset.k!==k){i.dataset.k=k;i.src=(btn.id==='act'&&actURL[k])||uiURL[k]}}
+function setIcon(btn,k){const i=btn.firstElementChild;if(i.dataset.k!==k){i.dataset.k=k;i.src=((btn.id==='act'||btn.id==='roll')&&actURL[k])||uiURL[k]}}
 setIcon($('bag'),'bag');setIcon($('map'),'map');setIcon($('full'),'full');setIcon($('roll'),'dash');setIcon($('stop'),'door');setIcon($('scrap'),'hammer');
 $('stats').innerHTML='<div id="lvl"><span></span></div><div><div class="bar hp"><b style="background:var(--red)"></b><em></em></div><div class="bar st"><b style="background:var(--paper)"></b></div></div><div id="needs"><img alt="Ситість" src="'+mini.meal.toDataURL()+'"><div class="bar"><b style="background:var(--green)"></b></div><img alt="Тепло" src="'+mini.flame.toDataURL()+'"><div class="bar"><b style="background:var(--blue)"></b></div></div><div id="xp" class="bar"><b style="background:var(--gold)"></b></div>';
 /* колір землі з тим самим вечірнім відтінком, що й у грі */
@@ -24,12 +25,12 @@ function hud(){const bars=$('stats').querySelectorAll('.bar b'),icons=$('needs')
  storyTick();
  $('msg').textContent=msg;$('msg').hidden=msgT<=0;
  const t=target(),a=$('act');let ic='hand',lb='Дія';
- if(t){lb=t.label;ic=t.type==='foe'?'sword':t.type==='enter'||t.type==='door'?'door':t.type==='fire'||t.type==='stove'?'flame':t.type==='cast'||t.type==='fish'?'rod':t.type==='bench'?'hammer':t.type==='chest'?'bag':t.type==='bed'?'bed':t.type==='marta'?'heart':t.type==='folk'?t.ic:t.type==='poi'?(t.o.kind==='camp'?'flame':'bag'):t.type==='plot'?'sprout':t.type==='fix'?'hammer':t.type==='seed'?'hand':t.type==='sow'?'sprout':t.type==='tree'?'heart':t.type==='node'?(t.o.k==='tree'?'axe':t.o.k==='rock'||ORE[t.o.k]?'pick':'hand'):'hand';
+ if(t){lb=t.label;ic=t.type==='foe'?'sword':t.type==='enter'||t.type==='door'?'door':t.type==='fire'||t.type==='stove'?'flame':t.type==='cast'||t.type==='fish'?'rod':t.type==='bench'?'hammer':t.type==='chest'?'bag':t.type==='bed'?'bed':t.type==='marta'?'talk':t.type==='folk'?(t.ic==='heart'?'talk':t.ic):t.type==='poi'?(t.o.kind==='camp'?'flame':'bag'):t.type==='plot'?'sprout':t.type==='fix'?'hammer':t.type==='loot'?'bag':t.type==='seed'?'hand':t.type==='sow'?'sprout':t.type==='tree'?'heart':t.type==='node'?(t.o.k==='tree'?'axe':t.o.k==='rock'||ORE[t.o.k]?'pick':'hand'):'hand';
   lb=lb.replace('Садити: ','Садити ').replace('Добути ','').replace(' у вогонь',' в огонь').replace('Увійти в хату','У хату').replace('Закинути вудку','Вудка').replace('Посадити насіння','Посадити').replace('Узяти насіння','Узяти').replace('Потрібна вудка','Без вудки')}
  if(roll>0&&dashReady()){ic='sword';lb='Удар!'}
  if(placing){ic='hammer';lb=placing.edit?'Переставити':placing.why?'Не можна':'Поставити'}
  $('stop').hidden=!placing;$('scrap').hidden=!(placing&&placing.edit);$('roll').hidden=!!(placing&&placing.edit);if(placing)$('stop').lastElementChild.textContent=placing.edit?'Готово':'Скасувати';
- a.classList.toggle('hot',!!fishing&&(fishing.st==='bite'||fishing.st==='fight'&&fishing.mode!=='calm'));a.lastElementChild.textContent=lb;setIcon(a,ic);a.classList.toggle('off',placing?!!placing.why||placing.edit&&!editPick():!t&&!(roll>0&&dashReady()));
+ a.classList.toggle('hot',!!fishing&&(fishing.st==='bite'||fishing.st==='fight'&&fishing.mode!=='calm'));if(a.lastElementChild.textContent!==lb){a.lastElementChild.textContent=lb;a.setAttribute('aria-label',lb)}/* підпис лише там, де малюнка замало: відсоток росту, риболовля, насіння, будова */a.classList.toggle('told',!!placing||!!fishing||/%|!|^Садити|^Без/.test(lb)&&lb!=='Удар!');setIcon(a,ic);a.classList.toggle('off',placing?!!placing.why||placing.edit&&!editPick():!t&&!(roll>0&&dashReady()));
  const food=autoFood();const e=$('eat');e.hidden=!!placing||!((S.food<60||lowHp()||tooCold())&&food);if(food){const img=e.firstElementChild;if(img.src!==iconURL[food])img.src=iconURL[food];e.lastElementChild.textContent=food==='bandage'||food==='tonic'?'Лікувати':food==='tea'||tooCold()&&!lowHp()?'Грітися':'Їсти'}
  $('roll').lastElementChild.style.setProperty('--cd',Math.round(clamp(rollCd/cdMax()*100,0,100)/4)*4+'%')}
 let last=0;
