@@ -26,7 +26,7 @@ function drawShades(cx,cy,cw,ch,nodes,vis){castOn=!lowFx;if(!castOn)return;const
  if(vis(SCARE.x,SCARE.y)&&!builtAt(SCARE.x/T|0,SCARE.y/T|0))cast(scareArt,SCARE.x-15,SCARE.y-38,38);
  for(const f of foes)if(f.st!=='spawn'){const sp=foeFrame(f),left=f.st==='lunge'||f.st==='windup'||f.raid&&raid?f.dx<0:f.x>S.p.x+9;cast(sp,f.x+(-sp.width/2|0),f.y+(-sp.height*.65|0),sp.height-2,left)}
  const actor=(set,x,y,dx,dy,fr)=>{const d=dy>0?0:dy<0?1:2;cast(set[d][fr],x-1,y-3,23,d===2&&dx<0)};
- folkShade(cast,put,actor,vis);
+ folkShade(cast,put,actor,vis);smithShade(cast,put,actor,vis);
  if(S.home>=GUEST){const M=martaPos;actor(marta,M.x,M.y,M.d,M.v,M.w?Math.floor(M.s/5)%4:0)}
  if(roll<=0&&land<=0)actor(heroSet(),S.p.x,S.p.y,face.x,face.y,moving?Math.floor(walk)%4:0);
  g.globalAlpha=.34*(1-.6*duskK());g.drawImage(shLayer,ox,oy);g.globalAlpha=1}

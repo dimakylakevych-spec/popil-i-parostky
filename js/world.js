@@ -119,7 +119,7 @@ function objects(i,j){const key=i+','+j;let o=objCache.get(key);if(o){objCache.d
   const x=ci*CELL+2+(hash(ci,cj+11)*12|0),y=cj*CELL+6+(hash(ci+13,cj)*12|0);if(x<6||y<30||x>W*T-22||y>H*T-20)continue;
   const fx=x+8,fy=y+12;if(inZone(fx,fy)||pathDist(fx,fy)<18||inWater(fx,y+16)||inWater(fx,y-4)||onIce(fx,fy)||onIce(fx,fy+10)||onIce(fx,fy-10)||solids.some(b=>x+18>b.x&&x<b.x+b.w+4&&y+18>b.y-22&&y<b.y+b.h+8)||POIS.some(p=>Math.abs(p.x-fx)<40&&Math.abs(p.y-fy)<36))continue;
   const reg=regionAt(fx,fy),k=pickKind(reg,x,y,hash(ci+101,cj+57));
-  /* галявина рибалки біля ставка */if(k&&Math.abs(fx-pond.x)<72&&fy>1060&&fy<1235)continue;
+  /* галявина рибалки біля ставка */if(k&&(Math.abs(fx-pond.x)<72&&fy>1060&&fy<1235||/* і коваля */Math.abs(fx-1516)<82&&fy>1060&&fy<1215))continue;
   if(k)o.nodes.push(new WorldNode(ci+'.'+cj,k[0],x,y,k[1]||0));
   else{const q=hash(ci+3,cj+29);if(q<.6){const h2=hash(ci,cj+71);o.deco.push({x,y:y+6,p:q*9,img:reg==='meadow'?(q<.14?flower[h2*3|0]:tuft[h2<.08?1:0]):reg==='forest'?(q<.4?fern:tuft[0]):reg==='snow'?frostTuft:pebble})}}}
  objCache.set(key,o);if(objCache.size>OBJ_MAX)objCache.delete(objCache.keys().next().value);return o}

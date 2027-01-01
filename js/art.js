@@ -54,6 +54,11 @@ hat:[[
 '.WW......WW.','.WxW.ww.WxW.','.WWWwwwwWWW.','WWWwwwwwwWWx','WWWGwwwwGWWx','WWWWwxxwWWWx','WHHeHxxHeHHx','WdSeoSSoeSdx','WxlSSSSSSlxx','WxSSSmmSSsxx','Wx.ssssss.xx'],[
 '.WW......WW.','.WWW.ww.WWW.','.WWWwwwwWWW.','WWWwwwwwwWWx','WWWWwwwwWWWx','WWWWwwwwWWWx','WWWWWwwWWWWx','WWWWWwwWWWxx','WWWWWwwWWWxx','WxWWWwwWWxxx','Wx.xWwwWx.xx'],[
 '..WWW.......','..WxWW.WW...','.WWWWwwwWWW.','WWWWwwwwwWWW','WWWWwwwwGWWWx','WWWWWWWWWWxx','WWWWHHHHSeS.','WWWdSsSSoeS.','WWWxdSSSSeSS','WWxxdSSSSSS.','.Wx...sssms.']],
+/* коваль: хустка, чорна борода */
+smith:[[
+'...RRRRRR...','..RrrRRRRq..','.RrrRRRRRRq.','.RRRRRRRRRq.','.qqqqqqqqqq.','.HSSSSSSSSH.','.HSeSSSSeSH.','.HSeoSSoeSH.','.HHHSSSSHHH.','.HhHHmmHHHd.','..HHHHHHHd..'],[
+'...RRRRRR...','..RrrRRRRq..','.RrrRRRRRRq.','.RRRRRRRRRq.','.qqqRRqqqqq.','.HHqRRqHHHd.','.HhHqqHHHHd.','.HhHHHHHHHd.','.HHHHHHHHdd.','..HHHHHHdd..','...sssss....'],[
+'...RRRRRR...','..RrrRRRRq..','.RrrRRRRRRq.','.RRRRRRRRRq.','RqqqqqqqqqqS','RqHHHSSSSSS.','.qHHSsSSeSS.','..HHSsSSoeS.','..HHHSSSSSSs','..HHHHHHHHH.','...dHHHHHH..']],
 /* рибалка: солом'яний бриль і сива борода */
 old:[[
 '...WWWWWW...','..WwwwWWWx..','..WwWWWWxx..','..RRRRRRRR..','WwwwwwwWWWWx','xxxxxxxxxxxx','.HSeSSSSeSH.','.HSeoSSoeSH.','.NNSSmmSSNN.','.NNNNNNNNNn.','..nNNNNNNn..'],[
@@ -67,6 +72,11 @@ girl:[[
 'H.RrrRRRRq.d','HhRrRRRRqqJD','hHjRRqqRRJDD','dHhjNnNNjJDD','*GHJNNNNJJDD','gHdBBBBBBBvg','.JjNnNNNnJD.','JJjNNNNnNJDD','JjJNNNNNNJJD'],[
 'H.RRrrRRRq.d','.HhRRRRRqqD.','JHhRRRRqqJDD','jJHhRRqJJJDD','jJJHhJJJJJDD','gJJBBNnBBBDv','.JjJJNNJJDD.','JjJJJnNJJJDD','JjJJJJJJDJJD'],[
 'HH.RrrRRq...','HhRrRRRqq...','.HhJRRqJJ...','.HhjJJJNn...','..HhJJJNN...','..dBBBBBB...','..JjJJJNnN..','.JJjJJJNNN..','.JjJJJJNNNn.']]};
+/* шкіряний фартух коваля, дужі плечі */
+const APRON=[[
+'..jJJssJJD..','.jjJPssPJJD.','jjJPppppPJDD','jJJPpPPpPJDD','SSJPpPPPPJss','SSBBBGGBBBss','.sPppPPPPPs.','.JPpPPPPPPD.'],[
+'..jJJJJJJD..','.jjJPJJPJJD.','jjJJPJJPJJDD','jJJJJPPJJJDD','SSJJJPPJJJss','SSBBBBBBBBss','.sJJJJJJDDs.','.DJJJJJJDDD.'],[
+'...jJJJPP...','..jJJJPpP...','..jJJJPpPP..','..JJJDPpPP..','..JJJDPpPP..','..BBBBBBGB..','..JJJPpPPP..','..JJDPpPPP..']];
 const stamp=(r,m,x,y,pal)=>m.forEach((l,j)=>{for(let i=0;i<l.length;i++)if(pal[l[i]])r(pal[l[i]],x+i,y+j)});
 /* c: shirt/light/dk куртка, cape [тон, світло, тінь], under сорочка, plate обладунок, fur хутро, big рюкзак, hat шапка, girl Марта */
 function person(dir,f,c){return make(20,25,(r,e)=>{const st=[0,1,0,-1][f],b=f%2,J=c.shirt,L=c.light,D=c.dk,K=c.cape||[J,L,D],pants=c.pants||'#4c5a50',pl='#66776a',pd=c.pd||'#333f39',boot=c.boot||'#5d4030',bl=c.bl||'#8d6446',bd='#3c2a22',pc=c.pc||'#7f6a4a',pk=c.pl||TINT.sand,pq=c.pq||'#5c4b36',big=c.big||0,P=c.plate,y=11+b,hat=c.hat||[],
@@ -77,6 +87,7 @@ function person(dir,f,c){return make(20,25,(r,e)=>{const st=[0,1,0,-1][f],b=f%2,
  if(dir===0&&big){r(pq,3,y+1,14,4);r(pk,3,y+1,14,1);if(c.roll){r(TINT.sage,4,y-1,12,2);r('#97a588',4,y-1,12,1)}}
  if(dir===2){leg(st?9+st*3:9,st<0?1:0,true);r(pd,8,18,5,2);leg(st?9-st*3:9,st>0?1:0)}else{leg(6,st>0?1:0);leg(11,st<0?1:0,true)}
  if(c.girl){stamp(r,BODY.girl[dir],4,y,pal);if(dir===2){r(L,10-st*2,y+2,2,3);r(D,11-st*2,y+3,1,2);r(pal.S,10-st*2+(st<0),y+5,2,1)}}
+ else if(c.body){stamp(r,APRON[dir],4,y,pal);if(dir===2&&!c.bare){const a=9-st*2;r(L,a,y+1,2,4);r(J,a+1,y+1,2,4);r(D,a+2,y+2,1,3);r(pal.S,a+(st<0?1:0),y+5-b,3,2);r(pal.s,a+(st<0?1:0),y+6-b,3,1)}}
  else{stamp(r,BODY.hero[dir],4,y,pal);
   if(dir===2){/* край плаща й кінець шарфа майорять позаду */if(st){r(K[2],3,y+4,2,3);r(K[0],3,y+3,1,2)}r(pal.R,4-b,y+1,3,1);r(pal.r,3-b,y+1,1,1);r(pal.q,3-b,y+2,2,1);
    if(P){r(P[0],10,y+2,3,3);r(P[1],10,y+2,2,1);r(P[2],12,y+3,1,2)}

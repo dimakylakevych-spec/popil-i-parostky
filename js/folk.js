@@ -68,7 +68,7 @@ function drawFolk(list,vis){if(!fisherHere())return;const dk=duskK();
    for(let i=0;i<3;i++){const k=(clock*.2+i/3)%1,f=FX.puff[Math.min(6,1+k*6|0)];g.globalAlpha=.42*(1-k);img(f,x+74+Math.sin(k*5+i)*3+k*12,y-4-k*30)}g.globalAlpha=1}]);
   else list.push([HUT.y,()=>{foot_(HUT.x,HUT.y-2,18,5);img(tent,HUT.x-17,HUT.y-28)}])}
  if(hutUp()&&vis(PIER.x,PIER.y+30)){const y=PIER.y+PIER.h;list.push([y+4,()=>img(pierLamp,PIER.x+PIER.W/2-8,y-21)]);list.push([y+17,()=>img(bucketArt,PIER.x-9,y+3)])}
- const M=fisherPos;if(!M||M.in||!vis(M.x,M.y))return;list.push([M.y+20,()=>{drawActor(fisherSet,M.x,M.y,M.d,M.v,fisherFrame(M));folkBubble(M.x,M.y);fisherRod(M)}])}
+ const M=fisherPos;if(!M||M.in||!vis(M.x,M.y))return;list.push([M.y+20,()=>{drawActor(fisherSet,M.x,M.y,M.d,M.v,fisherFrame(M));nBubble(FISHER,M.x,M.y);fisherRod(M)}])}
 function fisherRod(M){if(M.w)return;const q=fisherSpot();if(dist(M.x,M.y,q.x,q.y)>1)return;const c=M.c,side=!!q.d,hx=M.x+(side?4:14),hy=M.y+14,mix=(a,b,k)=>({x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k}),up={x:hx+(side?-5:3),y:hy-23},fwd=side?{x:hx-21,y:hy-11}:{x:hx+12,y:hy-3},back=side?{x:hx+12,y:hy-15}:{x:hx+4,y:hy-17},f=floatAt(M);
  let tip=fwd,b=.1,line=0;if(M.near||c>12.6){tip=M.near?up:mix(fwd,up,clamp((c-12.6)*2,0,1));if(!M.near&&c>CATCH-.5)tip=mix(up,back,(c-CATCH+.5)*2)}else if(c<.6){tip=mix(back,fwd,clamp(c/.22,0,1));b=c<.22?-.4:.2;line=1}else if(c<10.5){line=2;if(c>9.3&&c<9.5||c>10&&c<10.2)tip={x:fwd.x,y:fwd.y+2}}else if(c<11.6){line=3;b=.8;tip={x:fwd.x,y:fwd.y+6+Math.round(Math.sin(clock*30))}}else{tip=mix({x:fwd.x,y:fwd.y+4},up,clamp((c-11.6)*3,0,1));line=4}
  rodLine(hx,hy,tip.x,tip.y,b);if(!line)return;let x=f.x,y=f.y;if(line===1){const k=clamp((c-.12)/.46,0,1);x=tip.x+(f.x-tip.x)*k;y=tip.y+(f.y-tip.y)*k-Math.sin(k*Math.PI)*16}else if(line===4){const k=clamp((c-11.6)/.9,0,1),e=side?{x:PIER.x-3,y:PIER.y+PIER.h+6}:{x:M.x+20,y:M.y+18};x=f.x+(e.x-f.x)*k;y=f.y+(e.y-f.y)*k-Math.sin(k*Math.PI)*24}
@@ -85,28 +85,32 @@ const FISHER_ASKS=[
  {album:4,perk:'line',xp:20,t:'чотири види риб',q:'Покажи, що в тебе є хист. Злови чотири різні риби й принеси альбом.',a:'Оце я розумію! Бери мою міцну волосінь. Довше витримає ривок.'},
  {sp:'shchuka',give:{tonic:3},xp:25,t:'щука з Темного лісу',q:'У Темному лісі живе щука. Виходить увечері та вночі. Впораєшся?',a:'Глянь, які зуби! Три відвари твої, у лісі знадобляться.'},
  {album:8,perk:'rod',xp:50,t:'усі вісім видів',q:'Я за життя впіймав сім видів. Знайди всі вісім, і в мене буде для тебе дещо особливе.',a:'Усі вісім… Моя майстрова вудка тепер твоя. Рідкісна риба її любить.'}];
-const PERKS={line:'міцна волосінь: рветься пізніше',rod:'майстрова вудка: рідкісні клюють частіше'};
+const PERKS={line:'міцна волосінь: рветься пізніше',rod:'майстрова вудка: рідкісні клюють частіше',mark:'клеймо майстра: +10% шкоди будь-якою зброєю'};
 const albumN=()=>Object.keys(FISHES).filter(k=>S.album[k]).length;
-const fAsk=()=>hutUp()?FISHER_ASKS[S.fisher.n||0]:null,fReady=()=>!!fAsk()&&(S.fisher.day||0)<S.day;
-const askState=q=>q.album?[Math.min(q.album,albumN()),q.album]:q.sp?[S.album[q.sp]?1:0,1]:(([k,v])=>[Math.min(v,have(k)),v])(Object.entries(q.need)[0]);
-const askDone=q=>{const[a,b]=askState(q);return a>=b},fCan=()=>!!(fReady()&&S.fisher.asked&&askDone(fAsk()));
-const fGift=q=>[q.perk?PERKS[q.perk]:giftText(q).replace(/(, )?\d+ досвіду$/,''),q.xp+' досвіду'].filter(Boolean).join(', ');
+/* спільне для всіх сусідів. N: опис сусіда (FISHER, SMITH) */
+const nAsk=N=>N.up()?N.asks[N.s().n||0]:null,nReady=N=>!!nAsk(N)&&(N.s().day||0)<S.day;
+const askState=q=>q.album?[Math.min(q.album,albumN()),q.album]:q.sp?[S.album[q.sp]?1:0,1]:q.kill?[Math.min(1,stat(q.kill)),1]:(([k,v])=>[Math.min(v,have(k)),v])(Object.entries(q.need)[0]);
+const askDone=q=>{const[a,b]=askState(q);return a>=b},nCan=N=>!!(nReady(N)&&N.s().asked&&askDone(nAsk(N)));
+const nGift=q=>[q.perk?PERKS[q.perk]:giftText(q).replace(/(, )?\d+ досвіду$/,''),q.xp+' досвіду'].filter(Boolean).join(', ');
+const pickLine=(list,i)=>{const L=list.filter(t=>typeof t==='string'||t[0]()).map(t=>typeof t==='string'?t:t[1]);return L[i%L.length]};
+function nTalk(N,said){const w=N.s(),line=said||N.line(),q=nAsk(N),ready=nReady(N),items=[];w.met=1;sfx('talk');
+ if(!N.up())items.push({n:N.build,d:N.gives,cost:N.cost,img:ui.hut,off:!can(N.cost),f:N.raise});
+ else if(ready&&w.asked){const[a,b]=askState(q),[k]=Object.keys(q.need||{});items.push({n:q.need?'Віддати: '+NAMES[k]:q.did||'Показати альбом: '+a+'/'+b,d:'Подяка: '+nGift(q),img:q.need?icon[k]:q.kill?ui.sword:fishIcon,cost:q.need,off:!askDone(q),f:()=>nGive(N)})}
+ else if(ready)items.push({n:'Чим допомогти?',d:'У '+N.to+' є прохання',img:ui.heart,f:()=>{w.asked=1;save();nTalk(N,q.q)}});
+ if(N.up())items.push(...N.extra());items.push({n:said?'Гаразд':'Бувай',f:close});
+ const b=open(N.n,!N.up()||ready?'':q?'Нове прохання буде завтра':'Усі прохання виконано',[],{cls:'talk'}),s=el('div','says wide'),c=el('canvas');c.width=18;c.height=16;c.getContext('2d').drawImage(N.face,0,0);s.append(c,el('p','',line));b.append(s,...items.map(itemButton))}
+function nGive(N){const w=N.s(),q=nAsk(N);if(!q||!nCan(N))return nTalk(N);if(q.need)pay(q.need);for(const[k,n]of Object.entries(q.give||{}))S.items[k]+=n;if(q.perk)w[q.perk]=1;w.n=(w.n||0)+1;w.day=S.day;w.asked=0;addXp(q.xp);jingle([523,659,880]);save();nTalk(N,q.a)}
+function nBubble(N,x,y){if(paused)return;const w=N.s(),v=!w.met||nCan(N)?1:!N.up()?can(N.cost)?1:-1:nReady(N)?w.asked?0:1:-1;if(v>=0)img(bubble[v],x+3,y-17+Math.sin(clock*3)*1.5)}
+const nAt=N=>{const M=N.pos();return!M?null:M.in?{x:N.door.x,y:N.door.y-18}:{x:M.x+9,y:M.y-20}};
 const FISHER_TALK=['Ранок біля води лікує краще за будь-який відвар.','Тінь у воді не бреше: велика тінь, велика риба.','Не смикай рано. Поплавець сам скаже, коли час.','Коли рветься, відпусти. Так і з людьми буває.','Сом виходить лише вночі, у великому озері на півдні.','У Зимовому краї є ополонка. Одягнися тепло, бо риба почекає, а мороз ні.','Марта приносила пиріг. Добра сусідка, бережи її.',
  'Колись по цьому ставку плавали човни з ліхтарями. Може, ще попливуть.',[()=>S.album.som,'Сома впіймав? Руки трусилися, зізнавайся.'],[()=>stageOf()===3,'Пелюстки на воді… Риба думає, що то мушки. Клює, як навіжена.']];
 function fisherLine(){const w=S.fisher;if(!w.met)return'Доброго дня! Тихий у вас ставок. Дозволиш поставити хатину на березі? Рибою віддячу.';if(raid&&raid.live)return'Вовки! Іди до своїх, я двері підіпру.';if(!hutUp())return'Під наметом зимно. Була б хатина, ловив би тут щоранку й на твою долю.';
- if(night())return'Хто там? А, це ти. Заходь завтра, на світанку клює найкраще.';if(lowHp())return'Та на тобі живого місця нема! Сядь, перепочинь.';const L=FISHER_TALK.filter(t=>typeof t==='string'||t[0]()).map(t=>typeof t==='string'?t:t[1]);return L[(S.day*2+(w.n||0))%L.length]}
-function fisherTalk(said){const w=S.fisher,line=said||fisherLine(),q=fAsk(),ready=fReady(),items=[];w.met=1;sfx('talk');
- if(!hutUp())items.push({n:'Збудувати хатину',d:'Рибалка щоранку носитиме дві риби у скриню',cost:HUT.cost,img:ui.hut,off:!can(HUT.cost),f:raiseHut});
- else if(ready&&w.asked){const[a,b]=askState(q),[k]=Object.keys(q.need||{});items.push({n:q.need?'Віддати: '+NAMES[k]:'Показати альбом: '+a+'/'+b,d:'Подяка: '+fGift(q),img:q.need?icon[k]:fishIcon,cost:q.need,off:!askDone(q),f:giveFisher})}
- else if(ready)items.push({n:'Чим допомогти?',d:'У рибалки є прохання',img:ui.heart,f:()=>{w.asked=1;save();fisherTalk(q.q)}});
- if(hutUp())items.push({n:'Що зараз клює?',d:'Де яка риба і в який час',img:fishIcon,f:album});items.push({n:said?'Гаразд':'Бувай',f:close});
- const b=open('Рибалка',!hutUp()?'':ready?'':q?'Нове прохання буде завтра':'Усі прохання виконано',[],{cls:'talk'}),s=el('div','says wide'),c=el('canvas');c.width=18;c.height=16;c.getContext('2d').drawImage(fisherFace,0,0);s.append(c,el('p','',line));b.append(s,...items.map(itemButton))}
+ if(night())return'Хто там? А, це ти. Заходь завтра, на світанку клює найкраще.';if(lowHp())return'Та на тобі живого місця нема! Сядь, перепочинь.';return pickLine(FISHER_TALK,S.day*2+(w.n||0))}
+const FISHER={id:'fisher',n:'Рибалка',to:'рибалки',dat:'рибалці',ins:'рибалкою',here:fisherHere,up:hutUp,s:()=>S.fisher,pos:()=>fisherPos,cost:HUT.cost,build:'Збудувати хатину',gives:'Рибалка щоранку носитиме дві риби у скриню',goal:'Хатина для рибалки',meet:'Познайомся з рибалкою біля ставка',asks:FISHER_ASKS,face:fisherFace,line:fisherLine,door:{x:HUT.x,y:HUT.y+4},raise:()=>raiseHut(),extra:()=>[{n:'Що зараз клює?',d:'Де яка риба і в який час',img:fishIcon,f:album}]};
+const fisherTalk=said=>nTalk(FISHER,said),fAsk=()=>nAsk(FISHER),fReady=()=>nReady(FISHER),fCan=()=>nCan(FISHER),NEIGH=()=>[FISHER,SMITH];
 function raiseHut(){if(hutUp()||!can(HUT.cost))return;pay(HUT.cost);S.fisher.hut=1;S.fisher.day=S.day-1;raidBase=null;close();if(solid(S.p.x,S.p.y))S.p={x:HUT.x-9,y:HUT.y+4};fisherPut();if(fisherDay()){fisherPos.x=HUT.x-9;fisherPos.y=HUT.y+8;fisherPos.c=0}fade=1;jingle();addXp(15);burst(HUT.x,HUT.y-30,['#e3aa6c','#ffc24d','#fbeccb'],40,110);say('Хатина готова! Рибалка щоранку носитиме дві риби у скриню',5);save()}
-function giveFisher(){const w=S.fisher,q=fAsk();if(!q||!fCan())return fisherTalk();if(q.need)pay(q.need);for(const[k,n]of Object.entries(q.give||{}))S.items[k]+=n;if(q.perk)w[q.perk]=1;w.n=(w.n||0)+1;w.day=S.day;w.asked=0;addXp(q.xp);jingle([523,659,880]);save();fisherTalk(q.a)}
-function folkBubble(x,y){if(paused)return;const w=S.fisher,v=!w.met||fCan()?1:!hutUp()?can(HUT.cost)?1:-1:fReady()?w.asked?0:1:-1;if(v>=0)img(bubble[v],x+3,y-17+Math.sin(clock*3)*1.5)}
-function folkTarget(m){const M=fisherPos;if(!fisherHere()||!M||raid&&raid.live)return null;if(M.in)return dist(m.x,m.y,HUT.x,HUT.y+4)<18?{type:'folk',label:'Постукати',ic:'door'}:null;return dist(m.x,m.y,M.x+9,M.y+16)<23?{type:'folk',label:'Поговорити',ic:'heart'}:null}
-const fisherAt=()=>{const M=fisherPos;return!M?null:M.in?{x:HUT.x,y:HUT.y-14}:{x:M.x+9,y:M.y-20}};
+function folkTarget(m){if(raid&&raid.live)return null;for(const N of NEIGH()){const M=N.pos();if(!N.here()||!M)continue;if(M.in?dist(m.x,m.y,N.door.x,N.door.y)<18:dist(m.x,m.y,M.x+9,M.y+16)<23)return{type:'folk',who:N,label:M.in?'Постукати':'Поговорити',ic:M.in?'door':'heart'}}return null}
 /* після головних завдань: рядок цілі вгорі */
-function folkGoal(){if(!fisherHere())return null;const w=S.fisher;if(!w.met)return{t:'Познайомся з рибалкою біля ставка',n:0,of:1,sub:'',to:fisherAt};
- if(!hutUp())return{t:'Хатина для рибалки',n:0,of:1,sub:lackText(HUT.cost)||'матеріали є, йди до рибалки',to:()=>lacking(HUT.cost).length?seek(HUT.cost):fisherAt()};
- const q=w.asked&&fAsk();if(!q)return null;const[n,of]=askState(q),k=Object.keys(q.need||{})[0];return{t:'Прохання рибалки: '+q.t,n,of,sub:n>=of?'віднеси рибалці':'',to:()=>n>=of?fisherAt():SOURCE[k]?nearestNode(SOURCE[k]):null}}
+function folkGoal(){for(const N of NEIGH()){if(!N.here())continue;const w=N.s(),at=()=>nAt(N);if(!w.met)return{t:N.meet,n:0,of:1,sub:'',to:at};
+ if(!N.up())return{t:N.goal,n:0,of:1,sub:lackText(N.cost)||'матеріали є, йди до '+N.to,to:()=>lacking(N.cost).length?seek(N.cost):at()};
+ const q=w.asked&&nAsk(N);if(!q)continue;const[n,of]=askState(q),k=Object.keys(q.need||{})[0];return{t:'Прохання '+N.to+': '+q.t,n,of,sub:n>=of?'повернись до '+N.to:'',to:()=>n>=of?at():SOURCE[k]?nearestNode(SOURCE[k]):null}}return null}

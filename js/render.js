@@ -65,7 +65,7 @@ function drawWorld(cw,ch,jx,jy){const C_=cine?cineCam():S.p,/* камера зс
   for(const b of walls)if(vis(b.x+b.w/2,b.y+b.h/2))list.push([b.y+b.h,()=>img(b.img,b.x-1,b.y-10)]);
   for(const p of POIS)if(p.x>cx-50&&p.x<cx+cw+50&&p.y>cy-20&&p.y<cy+ch+90)list.push([p.y+6,()=>drawPoi(p)]);
   foeTelegraphs(list);drawBuildings(list,vis);
-  list.push([house.y+94,drawHouse]);drawFolk(list,vis);
+  list.push([house.y+94,drawHouse]);drawFolk(list,vis);drawSmith(list,vis);
   list.push([fire.y+6,()=>{drawFire(fire.x,fire.y,S.fuel>110?2:S.fuel>40?1:0,S.fuel>0)}]);
   if(S.kf){const q=S.kf;list.push([q.y+4,()=>{drawFire(q.x,q.y,q.t>15?1:0)}])}
   if(S.home>=GUEST){const M=martaPos;list.push([M.y+20,()=>{drawActor(marta,M.x,M.y,M.d,M.v,M.w?Math.floor(M.s/5)%4:0);drawBubble(M.x,M.y)}])}
@@ -84,7 +84,7 @@ function drawWorld(cw,ch,jx,jy){const C_=cine?cineCam():S.p,/* камера зс
   if(dusk){/* пелена прив'язана до світу, тому сходинки не повзуть за камерою */const ox=Math.floor(cx),oy=Math.floor(cy),L=[],add=(x,y,r,s,c,q)=>L.push([x-ox,y-oy,r,s,c,q&&q*dusk]);
    add(S.p.x+9,S.p.y+12,S.lamp?98:46,S.lamp?.9:.5,S.lamp?'150,205,190':'',.12);const fl_=finLight(ox,oy);if(fl_)L.push([fl_[0],fl_[1],fl_[2],fl_[3],'255,206,110',.3*dusk]);
    if(S.fuel>0)add(fire.x,fire.y-4,96+flick(0),.95,FIRELIGHT,.36);if(S.kf)add(S.kf.x,S.kf.y-3,74+flick(1),.92,FIRELIGHT,.36);for(const q of builtFires())add(q.x,q.y-3,84+flick(q.x),.92,FIRELIGHT,.36);for(const p of POIS)if(p.kind==='camp'&&S.found[p.id])add(p.x,p.y-3,80+flick(p.x),.92,FIRELIGHT,.36);
-   for(const[a,b,c,d]of folkLights())add(a,b,c,d,'255,184,92',.3);
+   for(const[a,b,c,d,e='255,184,92']of[...folkLights(),...smithLights()])add(a,b,c,d,e,.3);
    for(const[a,b,c,d]of houseLights())add(house.x+a,house.y+b,c,Math.max(d,.9),'255,184,92',.3);
    for(const n of inArea(cx,cy,cx+cw,cy+ch).nodes)if(n.k==='crystal'&&!n.back)add(n.x+8,n.y+7,24,.5,'70,205,220',.42);
    g.drawImage(veil(cw+1,ch+1,snowy?'26,36,92':reg_==='ruins'?'30,14,58':'16,18,66',(snowy?.6:.7)*dusk,L),ox-cx,oy-cy);g.globalCompositeOperation='lighter';

@@ -5,7 +5,7 @@
 const INSIDE={bench:1,stove:1,bed:1,chest:1};                          // цілі всередині хати
 const nearestNode=(kinds,r=230)=>{const m=center();let b=null,bd=1e9;for(const n of near(m.x-8,m.y-12,r))if(!n.back&&kinds.includes(n.k)){const d=dist(m.x,m.y,n.x+8,n.y+12);if(d<bd){bd=d;b=n}}return b&&{x:b.x+8,y:b.y-(n_tall(b)?26:4)}};
 const n_tall=n=>n.k==='tree'||n.k==='resin';
-const SOURCE={wood:['tree'],stone:['rock'],scrap:['scrap','wreck'],copper:['copper'],iron:['iron'],herb:['herb'],berry:['bush']};
+const SOURCE={wood:['tree'],stone:['rock'],scrap:['scrap','wreck'],copper:['copper'],iron:['iron'],coal:['coal'],crystal:['crystal'],resin:['resin'],herb:['herb'],berry:['bush']};
 const lacking=c=>Object.entries(c||{}).filter(([k,v])=>have(k)<v);
 const lackText=c=>{const l=lacking(c);return l.length?'бракує: '+l.map(([k,v])=>NAMES[k]+' '+have(k)+'/'+v).join(', '):''};
 /* найближче джерело того, чого бракує */
@@ -63,7 +63,7 @@ function guideSpot(cw,ch){if(guideQuiet())return null;
  if(free(x,y-12)&&free(x,y))return[x,y-12+b,4];
  const a=Math.atan2(y-hy,x-hx),k=(Math.round(a/TAU*16)+16)%16;
  /* біля героя, але не поверх Марти, скринь і вогнищ */
- const things=[...(indoors()?[]:[...POIS.map(p=>[p.x,p.y]),[fire.x,fire.y],...S.bags.map(q=>[q.x,q.y])]),...(S.home>=GUEST?[indoors()?[MARTA_IN.x+9,MARTA_IN.y+10]:[martaPos.x+9,martaPos.y+10]]:[]),...(!indoors()&&fisherPos&&!fisherPos.in?[[fisherPos.x+9,fisherPos.y+10]]:[])].map(([X,Y])=>[X-o.x-10,Y-o.y-14,20,24]),tg=target();
+ const things=[...(indoors()?[]:[...POIS.map(p=>[p.x,p.y]),[fire.x,fire.y],...S.bags.map(q=>[q.x,q.y])]),...(S.home>=GUEST?[indoors()?[MARTA_IN.x+9,MARTA_IN.y+10]:[martaPos.x+9,martaPos.y+10]]:[]),...(indoors()?[]:NEIGH().map(N=>N.pos()).filter(M=>M&&!M.in).map(M=>[M.x+9,M.y+10]))].map(([X,Y])=>[X-o.x-10,Y-o.y-14,20,24]),tg=target();
  if(tg&&tg.o&&Number.isFinite(tg.o.x)){const u=tg.o.k&&BUILD[tg.o.k]&&tg.type!=='node'?T:1;things.push([tg.o.x*u-o.x-4,tg.o.y*u-o.y-6,24,28])}
  for(const d of[34,46,58]){const X=hx+Math.cos(a)*d,Y=hy+Math.sin(a)*d;if(free(X,Y)&&!things.some(q=>boxHit(X,Y,q)))return[X+Math.cos(a)*b,Y+Math.sin(a)*b,k]}return null}
 function drawGuide(cw,ch){const q=guideSpot(cw,ch);if(q){g.globalAlpha=.9;img(guideArt[q[2]],q[0]-8,q[1]-8);g.globalAlpha=1}}
@@ -101,7 +101,7 @@ function storyTick(){if(moving&&!paused)walked+=.1;const G_=goal();guide=guidePo
 /* решта корисних напрямків: загублені речі, вовки, знахідки */
 function questExtra(){if(indoors())return'';const o=[],m=center(),arrow=b=>['→','↘','↓','↙','←','↖','↑','↗'][(Math.round(Math.atan2(b.y-m.y,b.x-m.x)/(Math.PI/4))+8)%8];
  {const q=S.marta.asked&&QUESTS[S.quest]&&!lastLive()&&askNow();if(q)o.push('Марті: '+NAMES[q.need[0]]+' '+Math.min(q.need[1],have(q.need[0]))+'/'+q.need[1])}
- {const q=S.fisher.asked&&QUESTS[S.quest]&&!lastLive()&&fAsk();if(q){const[a,b]=askState(q);o.push('Рибалці: '+q.t+' '+a+'/'+b)}}
+ for(const N of NEIGH()){const q=N.s().asked&&QUESTS[S.quest]&&!lastLive()&&nAsk(N);if(q){const[a,b]=askState(q);o.push(N.n+': '+q.t+' '+a+'/'+b)}}
  if(S.bags.length)o.push('речі '+arrow(S.bags[S.bags.length-1]));if(raid&&raid.live){const w=raiders()[0];if(w)o.push('вовки '+arrow(w))}
  if(S.compass){const p=POIS.filter(p=>p.kind!=='mark'&&p.kind!=='camp'&&!S.opened[p.id]).sort((a,b)=>dist(m.x,m.y,a.x,a.y)-dist(m.x,m.y,b.x,b.y))[0];if(p)o.push('✦'+arrow(p))}return o.join(' · ')}
 
