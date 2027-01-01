@@ -27,7 +27,7 @@ let openedAt=0;
 /* пункт меню: {n назва, d опис, img, cost ціна, off, f дія} */
 const safeTap=f=>()=>{if(performance.now()-openedAt>350)f()};
 const pic=i=>make(14,14,(r,e,x)=>x.drawImage(i,0,0));
-const VERSION='7.1.3';
+const VERSION='7.1.4';
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
 function itemButton(it){const b=el('button','item');if(it.img)b.append(pic(it.img));const s=el('span','',it.n);if(it.d)s.append(el('small','',it.d));
  if(it.cost){const c=el('span','cost');for(const[k,v]of Object.entries(it.cost)){const i=el('i',have(k)>=v?'':'no'),im=el('img');im.src=iconURL[k];im.alt='';i.append(im,NAMES[k]+' '+have(k)+'/'+v);c.append(i)}s.append(c)}

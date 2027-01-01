@@ -2,16 +2,17 @@
 /* ---------- інтерфейс і цикл ---------- */
 const iconURL=Object.fromEntries(ITEMS.map(k=>[k,icon[k].toDataURL()]));
 /* за склом вікна світ малюється втричі рідше: гра на паузі, телефон менше гріється */
-let behind=0,pageBg='',hudT=0,invKey='',invSeen=null,invAt={};
+let chilly=false,behind=0,pageBg='',hudT=0,invKey='',invSeen=null,invAt={};
 const tabURL=Object.fromEntries(Object.entries(TAB_ART).map(([k,c])=>[k,c.toDataURL()]));
 const uiURL=Object.fromEntries(Object.entries(ui).map(([k,c])=>[k,c.toDataURL()])),actURL=Object.fromEntries(Object.entries(actArt).map(([k,c])=>[k,c.toDataURL()]));
 function setIcon(btn,k){const i=btn.firstElementChild;if(i.dataset.k!==k){i.dataset.k=k;i.src=((btn.id==='act'||btn.id==='roll')&&actURL[k])||uiURL[k]}}
 setIcon($('bag'),'bag');setIcon($('map'),'map');setIcon($('full'),'full');setIcon($('roll'),'dash');setIcon($('stop'),'door');setIcon($('scrap'),'hammer');
-$('stats').innerHTML='<div id="lvl"><span></span></div><div><div class="bar hp"><b style="background:var(--red)"></b><em></em></div><div class="bar st"><b style="background:var(--paper)"></b></div></div><div id="needs"><img alt="Ситість" src="'+mini.meal.toDataURL()+'"><div class="bar"><b style="background:var(--green)"></b></div><img alt="Тепло" src="'+mini.flame.toDataURL()+'"><div class="bar"><b style="background:var(--blue)"></b></div></div><div id="xp" class="bar"><b style="background:var(--gold)"></b></div>';
+$('stats').innerHTML='<div id="lvl"><span></span></div><div><div class="bar hp"><b style="background:var(--red)"></b><em></em></div></div><div id="needs"><img alt="Ситість" src="'+mini.meal.toDataURL()+'"><div class="bar"><b style="background:var(--green)"></b></div><img alt="Тепло" src="'+mini.cold.toDataURL()+'"><div class="bar"><b style="background:var(--blue)"></b></div></div><div id="xp" class="bar"><b style="background:var(--gold)"></b></div>';
 /* колір землі з тим самим вечірнім відтінком, що й у грі */
 function skyTint(hex){let c=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));const mix=(o,a)=>c=c.map((v,i)=>v+(o[i]-v)*a),k=duskK();if(k>0&&k<1)mix([255,120,50],.22*Math.sin(k*Math.PI));if(k)mix([22,20,74],.6*k);return'#'+c.map(v=>Math.round(v/4)*4).map(v=>Math.min(255,v).toString(16).padStart(2,'0')).join('')}
 function hud(){const bars=$('stats').querySelectorAll('.bar b'),icons=$('needs').querySelectorAll('img'),w=v=>clamp(v,0,100)+'%';
- bars[0].style.width=w(S.hp/maxHp()*100);bars[1].style.width=w(stam/maxStam()*100);bars[2].style.width=w(S.food);bars[3].style.width=w(S.warm);
+ bars[0].style.width=w(S.hp/maxHp()*100);bars[1].style.width=w(S.food);bars[2].style.width=w(S.warm);
+ /* тепло видно лише тоді, коли холодно; межі різні, щоб шкала не блимала */chilly=inSnow()||S.warm<(chilly?95:80);$('needs').classList.toggle('cold',chilly);
  icons[0].classList.toggle('low',S.food<25);icons[1].classList.toggle('low',S.warm<35);
  $('stats').querySelector('em').textContent=Math.ceil(Math.max(0,S.hp))+'/'+maxHp();
  $('xp').firstElementChild.style.width=w(S.xp/(30+S.lvl*25)*100);$('lvl').firstElementChild.textContent=S.lvl;

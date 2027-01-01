@@ -29,6 +29,11 @@ function drawRoll(set,x,y){const k=roll>0?rollK():1,d=RD(),air=k>=.12&&k<.84,q=c
  if(!air)return at(set.crouch[d][k<.06||roll<=0&&land<.07?0:1],x+9,y+9.5);
  for(const b of[3,2,1]){const p=q-b*.1;if(p<0)continue;const o=rollAt(p);g.globalAlpha=.34-b*.08;at(set.ghost[d][o.i],x+9-rollV.x*b*6.5,y+11-o.z-rollV.y*b*6.5)}
  g.globalAlpha=.85;at(WHIRL[d][i],x+9,y+11-z);g.globalAlpha=1;at(set.roll[d][i],x+9,y+11-z)}
+/* сили: смужка над героєм, лише поки вони витрачені; коли повні, тане */
+let stamK=0,stamAt=0;
+function drawStam(){const k=clamp(stam/maxStam(),0,1),dt=clamp(clock-stamAt,0,.1);stamAt=clock;stamK=clamp(stamK+(k<.995?dt*8:-dt*2.5),0,1);if(!stamK||cine||fishing)return;
+ const z=roll>0?rollAt(clamp((rollK()-.12)/.72,0,1)).z*.6:0,x=Math.round(S.p.x+9)-11,y=Math.round(S.p.y-12-z),w=Math.round(k*20),low=k<.25;g.globalAlpha=stamK;R('#1d1119',x,y,22,5);R('#4a3440',x+1,y+1,20,3);
+ if(w){R(low?'#ef5d60':'#ffc24d',x+1,y+1,w,3);R(low?'#ffaa9c':'#fff1a8',x+1,y+1,w,1);R(low?'#b93a48':'#d08a30',x+1,y+3,w,1)}g.globalAlpha=1}
 function drawHero(){const set=heroSet(),x=S.p.x,y=S.p.y,fr=moving?Math.floor(walk)%4:0,idle=!moving&&Math.sin(clock*3)>.6?1:0;
  const tool=()=>{if(swing<=0||!tk)return;const k=1-swing/.26,ease=1-(1-k)**3,base=Math.atan2(face.y,face.x),a=base-1.7+ease*3,cx=x+9,cy=y+13,im=swipeArt(((Math.round(base/TAU*16)%16)+16)%16,Math.min(SWIPE_N-1,k*SWIPE_N|0));g.globalAlpha=.8*(1-k*.6);img(im,cx-21,cy-21);g.globalAlpha=1;held(tk,cx,cy,a,3)};
  const lunge=swing>0?Math.round(Math.sin((1-swing/.26)*Math.PI)*3):0;
@@ -52,6 +57,7 @@ function drawNode(n){if(n.back){if(n.k==='tree'||n.k==='resin')img(stump,n.x,n.y
  else{foot_(n.x+8,n.y+14,10,3);const s=nodeArt(n);img(s[0],n.x+s[1]+sh,n.y+s[2]);if(ORE[n.k]&&Math.sin(clock*3+n.x)>.85){R('#fff',n.x+11,n.y,1,5);R('#fff',n.x+9,n.y+2,5,1)}if(n.k==='crate'&&Math.sin(clock*4+n.x)>.7)R('#fff',n.x+13,n.y-3,2,2)}}
 const duskK=()=>clamp((S.t-DAY+35)/35,0,1);
 function drawFx(){for(const f of fx){const L=FX[f.k],im=L[Math.min(L.length-1,f.t/f.T*L.length|0)];g.save();g.translate(Math.round(f.x),Math.round(f.y));if(f.flip)g.scale(-1,1);g.drawImage(im,f.k==='kick'?-44:-im.width/2,f.k==='puff'?-12:-23);g.restore()}for(const p of parts){const s=p.puff?Math.ceil(p.s*Math.min(1,p.t*4)):p.s;R(p.c,p.x-(p.puff?s/2:0),p.y-(p.puff?s/2:0),s,s)}g.font=TEXT_FONT;g.textAlign='center';
+ drawStam();
  for(const t of texts){g.globalAlpha=Math.min(1,t.t*2);const w=g.measureText(t.s).width;if(t.img)g.drawImage(t.img,Math.round(t.x-w/2-14),Math.round(t.y-11));g.fillStyle='#171320';g.fillText(t.s,t.x+1,t.y+1);g.fillStyle=t.c;g.fillText(t.s,t.x,t.y)}g.globalAlpha=1}
 function drawWorld(cw,ch,jx,jy){const C_=cine?cineCam():S.p,/* камера зсунута від героя на ціле число: округлюються разом, герой не тремтить */cx=clamp(snap(C_.x)+9-(cw>>1),0,W*T-cw),cy=clamp(snap(C_.y)+11-(ch>>1)-(titled?ch*.2|0:0)+talkLift(ch),-80,H*T-ch+90);cam.x=cx;cam.y=cy;R('#31543a',0,0,cw,ch);g.translate(-cx+jx,-cy+jy);drawGround(cx,cy,cw,ch);
   if(cy<0)for(let row=0;row<4;row++)for(let x=(cx/24|0)*24-24+(row%2)*12;x<cx+cw+24;x+=24){const y=-78+row*17+hash(x,row)*7;img(TREES[3][(x/24+row)%3|0].crown,x-12,y-12)}
