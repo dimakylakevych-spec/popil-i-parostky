@@ -27,7 +27,7 @@ let openedAt=0;
 /* пункт меню: {n назва, d опис, img, cost ціна, off, f дія} */
 const safeTap=f=>()=>{if(performance.now()-openedAt>350)f()};
 const pic=i=>make(14,14,(r,e,x)=>x.drawImage(i,0,0));
-const VERSION='7.1.2';
+const VERSION='7.1.3';
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
 function itemButton(it){const b=el('button','item');if(it.img)b.append(pic(it.img));const s=el('span','',it.n);if(it.d)s.append(el('small','',it.d));
  if(it.cost){const c=el('span','cost');for(const[k,v]of Object.entries(it.cost)){const i=el('i',have(k)>=v?'':'no'),im=el('img');im.src=iconURL[k];im.alt='';i.append(im,NAMES[k]+' '+have(k)+'/'+v);c.append(i)}s.append(c)}
@@ -289,7 +289,7 @@ function update(dt){if(stopT>0&&!paused){stopT-=dt;dt*=.2}clock+=dt;land-=dt;if(
  if(S.food<=0)S.hp-=dt*1.5;if(S.warm<=0)S.hp-=dt*3;
  if(S.food>60&&S.warm>60&&calm>7&&!foes.some(f=>dist(f.x,f.y,m.x,m.y)<170))S.hp=Math.min(maxHp(),S.hp+dt*(S.attr.vit>=5?1.8:.6));
  for(const n of near(m.x,m.y,240))n.hit=Math.max(0,n.hit-dt);
- if((respawnT-=dt)<=0){respawnT=1;for(const id in S.gone)if(S.gone[id]<=S.played){const[ci,cj]=id.split('.').map(Number);if(indoors()||Math.hypot(ci*32+16-m.x,cj*32+16-m.y)>48)delete S.gone[id]}}
+ if((respawnT-=dt)<=0){respawnT=1;for(const id in S.gone)if(S.gone[id]<=S.played){const[ci,cj]=id.split('.').map(Number);if((indoors()||Math.hypot(ci*32+16-m.x,cj*32+16-m.y)>48)&&!(S.built.length&&(wallBy(ci*32+8,cj*32+10)||wallBy(ci*32+24,cj*32+10)||wallBy(ci*32+8,cj*32+26)||wallBy(ci*32+24,cj*32+26))))delete S.gone[id]}}
  for(const q of crops()){const c=q.o[q.i],before=c.g;c.g=Math.min(1,c.g+dt/CROPS[c.k].t*(1+(S.home>=GUEST?.3:0)));if(before<1&&c.g>=1)tone(880,.1,'sine',.04,1320)}
  if(!indoors())fishTick(dt);
  if(!indoors()){explore(m);updateShots(dt,m);spawnT-=dt;

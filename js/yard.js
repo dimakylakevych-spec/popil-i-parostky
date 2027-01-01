@@ -35,7 +35,8 @@ function drawCrop(q,i){const c=q.o[q.i];if(!c)return;const s=cropStage(c.g),k=CR
 
 /* ---------- паркан: стовпи-кругляки й дві жердини ----------
    m: сусіди 1 північ, 2 схід, 4 південь, 8 захід; hp вигляд: 3 цілий … 0 уламки; v оздоба */
-function fenceArt(m,hp,v=0){return grassy(make(18,28,(r,e)=>{const W=WOOD,X=1,
+/* v=9: стовп у воді, без трави, з колами на воді */
+function fenceArt(m,hp,v=0){return(v===9?c=>{const q=c.getContext('2d');q.fillStyle='#2f6f9e';q.fillRect(5,26,9,2);q.fillStyle='#bfe9f5';q.fillRect(4,25,3,1);q.fillRect(12,26,3,1);return c}:grassy)(make(18,28,(r,e)=>{const W=WOOD,X=1,
  post=(x,h,cut)=>{const y=26-h;r(W[1],x,y,5,h);r(W[3],x,y,4,h);r(W[4],x,y,2,h);r(W[5],x,y+1,1,h-2);r(W[2],x+3,y+3,1,h-4);if(cut){r(W[6],x,y-1,1,2);r(W[5],x+2,y-2,1,2);r(W[4],x+3,y,1,1)}else{r(W[1],x,y-1,5,2);r(W[5],x,y-2,4,2);r(W[6],x,y-2,3,1);r(W[4],x+1,y-1,2,1)}},
  rail=(a,b,y)=>{r(W[1],a,y+2,b-a,1);r(W[4],a,y,b-a,2);r(W[6],a,y,b-a,1);for(let i=a+2;i<b-2;i+=5)r(W[3],i,y+1,2,1)};
  if(!hp){post(1,4,1);r(W[1],5,24,10,2);r(W[4],5,23,9,2);r(W[5],5,23,8,1);r(W[3],8,20,7,2);r(W[5],8,20,6,1);r(W[2],13,25,3,1);return}
