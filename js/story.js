@@ -102,7 +102,7 @@ function storyTick(){if(moving&&!paused)walked+=.1;const G_=goal();guide=guidePo
 function questExtra(){if(indoors())return'';const o=[],m=center(),arrow=b=>['→','↘','↓','↙','←','↖','↑','↗'][(Math.round(Math.atan2(b.y-m.y,b.x-m.x)/(Math.PI/4))+8)%8];
  {const q=S.marta.asked&&QUESTS[S.quest]&&!lastLive()&&askNow();if(q)o.push('Марті: '+NAMES[q.need[0]]+' '+Math.min(q.need[1],have(q.need[0]))+'/'+q.need[1])}
  for(const N of NEIGH()){const q=N.s().asked&&QUESTS[S.quest]&&!lastLive()&&nAsk(N);if(q){const[a,b]=askState(q);o.push(N.n+': '+q.t+' '+a+'/'+b)}}
- if(S.bags.length)o.push('речі '+arrow(S.bags[S.bags.length-1]));if(raid&&raid.live){const w=raiders()[0];if(w)o.push('вовки '+arrow(w))}
+ const lost_=S.bags.filter(b=>!b.d);if(lost_.length)o.push('речі '+arrow(lost_[lost_.length-1]));if(raid&&raid.live){const w=raiders()[0];if(w)o.push('вовки '+arrow(w))}
  if(S.compass){const p=POIS.filter(p=>p.kind!=='mark'&&p.kind!=='camp'&&!S.opened[p.id]).sort((a,b)=>dist(m.x,m.y,a.x,a.y)-dist(m.x,m.y,b.x,b.y))[0];if(p)o.push('✦'+arrow(p))}return o.join(' · ')}
 
 /* ---------- Марта ---------- */
@@ -144,13 +144,12 @@ function martaWalk(dt){const M=martaPos,far=indoors()?999:dist(M.x,M.y,S.p.x,S.p
  if(d>.01)martaTurn(M,q.x-M.x,q.y-M.y);
  if(d<=step){M.x=q.x;M.y=q.y;M.path.shift();if(!M.path.length){M.w=0;M.wait=3+Math.random()*4;if(M.v<0){M.v=1}}return}
  const x=M.x+(q.x-M.x)/d*step,y=M.y+(q.y-M.y)/d*step;if(!martaFree(x,y)&&martaFree(M.x,M.y)){M.path=[];M.w=0;M.wait=1;return}M.x=x;M.y=y;M.s+=step}
-const martaFace=make(18,16,(r,e,x)=>{x.drawImage(marta[0][0],-1,-1)});
 function giftText(q){return[...Object.entries(q.give||{}).map(([k,n])=>NAMES[k]+' ×'+n),...Object.entries(q.seeds||{}).map(([k,n])=>'насіння: '+CROPS[k].n.toLowerCase()+' ×'+n),q.xp+' досвіду'].join(', ')}
 function talk(said){const line=said||martaLine(),q=askNow(),ready=askReady();S.marta.met=1;sfx('talk');const items=[];
  if(ready&&S.marta.asked){const[k,v]=q.need;items.push({n:'Віддати: '+NAMES[k],d:'Подяка: '+giftText(q),img:icon[k],cost:{[k]:v},off:have(k)<v,f:giveMarta})}
  else if(ready)items.push({n:'Чим допомогти?',d:'У Марти є прохання',img:ui.heart,f:()=>{S.marta.asked=1;save();talk(q.q)}});
  items.push({n:said?'Гаразд':'Бувай',f:close});
- const b=open('Марта',ready?'':askNow()?'Нове прохання буде завтра':'Усі прохання виконано',[],{cls:'talk'}),w=el('div','says wide'),c=el('canvas');c.width=18;c.height=16;c.getContext('2d').drawImage(martaFace,0,0);w.append(c,el('p','',line));b.append(w,...items.map(itemButton))}
+ speak('marta','Марта',line,ready?'':askNow()?'Нове прохання буде завтра':'Усі прохання виконано',items)}
 function giveMarta(){const q=askNow();if(!q||!canGive())return talk();pay({[q.need[0]]:q.need[1]});for(const[k,n]of Object.entries(q.give||{}))S.items[k]+=n;for(const[k,n]of Object.entries(q.seeds||{}))S.seeds[k]+=n;S.marta.n=(S.marta.n||0)+1;S.marta.day=S.day;S.marta.asked=0;addXp(q.xp);jingle([659,784,1047]);save();talk(q.a)}
 /* значок над головою: є прохання або можна віддати */
 const bubble=[0,1].map(v=>make(13,14,(r,e)=>{e(v?'#ffd36b':'#fbeccb',6.5,5.5,5,4.5);r(v?'#ffd36b':'#fbeccb',5,9,3,2);const c='#4a2a2e';if(v){r(c,6,3,1,4);r(c,6,8,1,1)}else for(const x of[4,6,8])r(c,x,5,1,1)},true));

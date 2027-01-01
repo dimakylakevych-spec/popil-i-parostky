@@ -34,7 +34,7 @@ function sanitize(d){const f=fresh(),o={...f,...d};
   .map(b=>({k:b.k,x:b.x,y:b.y,...(BUILD[b.k].hp?{hp:Math.round(num(b.hp,BUILD[b.k].hp,0,BUILD[b.k].hp))}:{}),...(b.k==='fire'?{fuel:num(b.fuel,0,0,180)}:{}),...(b.k==='bed'?{c:b.c&&CROPS[b.c.k]?{k:b.c.k,g:num(b.c.g,0,0,1)}:null}:{})}));
  o.p=d.p&&Number.isFinite(d.p.x)&&Number.isFinite(d.p.y)?{x:d.p.x,y:d.p.y}:f.p;
  o.seen=typeof d.seen==='string'&&/^[01]{1200}$/.test(d.seen)?d.seen:f.seen;o.scene=d.scene==='house'?'house':'world';if(!CROPS[o.seedType])o.seedType='potato';
- o.bags=(Array.isArray(d.bags)?d.bags:[]).filter(b=>b&&Number.isFinite(b.x)&&Number.isFinite(b.y)).map(b=>({x:b.x,y:b.y,items:counts(b.items)}));
+ o.bags=(Array.isArray(d.bags)?d.bags:[]).filter(b=>b&&Number.isFinite(b.x)&&Number.isFinite(b.y)).map(b=>({x:b.x,y:b.y,items:counts(b.items),...(b.d?{d:1}:{})}));
  o.village={...f.village,...d.village};return o}
 const checksum=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return(h>>>0).toString(36)};
 const pack=state=>{const body=JSON.stringify(state);return JSON.stringify({v:SAVE_VERSION,at:Date.now(),sum:checksum(body),body})};

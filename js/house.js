@@ -133,7 +133,7 @@ function props(lv){if(propC[lv])return propC[lv];const W=WOOD,O=[];
  return propC[lv]=O}
 /* навколо хати видно справжній двір, пригашений, ніби дах зняли */
 let roomBg=null;
-function drawSurround(cw,ch){castOn=false;const cx=Math.round(house.x+54-cw/2),cy=Math.round(house.y+66-ch/2),dk=duskK();g.save();g.translate(-cx,-cy);drawGround(cx,cy,cw,ch);drawWater(cx,cy,cw,ch);drawBloom(cx,cy,cw,ch);
+function drawSurround(cw,ch){castOn=false;const cx=Math.round(house.x+54-cw/2),cy=Math.round(house.y+66-ch/2)+talkLift(ch),dk=duskK();g.save();g.translate(-cx,-cy);drawGround(cx,cy,cw,ch);drawWater(cx,cy,cw,ch);drawBloom(cx,cy,cw,ch);
  const{nodes}=inArea(cx-40,cy-20,cx+cw+40,cy+ch+50);nodes.filter(n=>n.x>cx-40&&n.x<cx+cw+40&&n.y>cy-20&&n.y<cy+ch+50).sort((a,b)=>a.y-b.y).forEach(drawNode);g.restore();
  R('rgba(24,16,40,'+(.42+.3*dk)+')',0,0,cw,ch);
  if(!roomBg||roomBg.width!==cw||roomBg.height!==ch)roomBg=make(cw,ch,(r,e,x)=>{const X=(cw-ROOM_W)/2|0,Y=(ch-ROOM_H)/2|0;for(let i=14;i>0;i-=2){x.fillStyle='rgba(16,9,24,.11)';x.fillRect(X-i,Y-i+3,ROOM_W+i*2,ROOM_H+i*2)}
@@ -141,7 +141,7 @@ function drawSurround(cw,ch){castOn=false;const cx=Math.round(house.x+54-cw/2),c
 /* промінь із вікна: дві сходинки яскравості з точковим краєм, а не гладкий градієнт */
 const shaftArt=c=>make(80,86,(r,e,x)=>{for(let y=0;y<84;y++){const u=y/84,a=2+u*18,b=34+u*36;for(let i=a|0;i<b;i++){const d=Math.min(i-a,b-i),o=d<3?(i+y)%2:1;if(!o||u>.8&&(i+y)%2)continue;x.fillStyle=c+(d<7||u>.6?.07:.12)+')';x.fillRect(i,y,1,1)}}});
 const SHAFT=[shaftArt('rgba(255,226,160,'),shaftArt('rgba(130,160,255,')];
-function drawRoom(cw,ch,jx,jy){const lv=S.home;drawSurround(cw,ch);const ox=Math.round((cw-ROOM_W)/2)+jx,oy=Math.round((ch-ROOM_H)/2)+jy,dk=duskK(),fl=Math.sin(clock*11)*1.5+Math.sin(clock*7);g.translate(ox,oy);img(roomImg(lv),0,0);
+function drawRoom(cw,ch,jx,jy){const lv=S.home;drawSurround(cw,ch);const ox=Math.round((cw-ROOM_W)/2)+jx,oy=Math.round((ch-ROOM_H)/2)+jy-talkLift(ch),dk=duskK(),fl=Math.sin(clock*11)*1.5+Math.sin(clock*7);g.translate(ox,oy);img(roomImg(lv),0,0);
  if(lv>1){img(VIEW[0],77,15);if(dk){g.globalAlpha=dk;img(VIEW[1],77,15);g.globalAlpha=1}R(WOOD[4],91,15,2,24);R(WOOD[4],77,26,30,1);R(WOOD[1],77,27,30,1)}
  if(lv<3){const k=clock%1.4;R('#6fb0c4',137,14+Math.min(1,k)*88,2,4);R('#554d5f',131,104,14,7);R('#8d8595',131,104,14,2);R('#5f91a3',133,104,10,1)}
  const list=props(lv).map((p,i)=>[p.base,()=>{shadow(p.x+p.w/2+1,p.base,p.w/2,4);img(p.img,p.x,p.y);

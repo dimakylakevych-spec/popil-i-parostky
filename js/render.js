@@ -2,6 +2,8 @@
 /* ---------- малювання ---------- */
 const R=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)};
 /* view: розмір поля в ігрових пікселях; полотно щільніше в SS разів, тому рух плавний, а пікселі на вигляд ті самі */
+/* під час розмови камера підіймає співрозмовників над вікном */
+let talkK=0;const talkLift=ch=>Math.round(talkK*ch*.13),talkEase=dt=>{const v=!$('menu').hidden&&$('menu').classList.contains('dlg')?1:0;talkK+=(v-talkK)*Math.min(1,dt*9);if(Math.abs(v-talkK)<.01)talkK=v};
 const view={w:0,h:0};let SS=1;
 const snap=v=>Math.round(v*SS)/SS,resetView=()=>g.setTransform(SS,0,0,SS,0,0);
 const img=(i,x,y)=>g.drawImage(i,snap(x),snap(y));
@@ -49,9 +51,9 @@ function drawNode(n){if(n.back){if(n.k==='tree'||n.k==='resin')img(stump,n.x,n.y
  if(n.k==='tree'||n.k==='resin'){foot_(n.x+12,n.y+13,15,5);const sway=Math.round(Math.sin(clock*1.3+n.x*.1)*1.2+sh),t=treeOf(n),X=n.x+8-TX,Y=n.y+14-TY;img(t.trunk,X+Math.round(sh/2),Y);const cover=hides(X+9,Y+4,30,36,n.y+14);n.fade=(n.fade??1)+((cover?.3:1)-(n.fade??1))*.2;ghost(true,n.fade,()=>img(t.crown,X+sway,Y));if(n.k==='resin'){R('#c9722a',n.x+5,n.y-3,4,9);R('#f0a03a',n.x+6,n.y-3,2,8);R('#ffe08a',n.x+6,n.y-2,1,3)}}
  else{foot_(n.x+8,n.y+14,10,3);const s=nodeArt(n);img(s[0],n.x+s[1]+sh,n.y+s[2]);if(ORE[n.k]&&Math.sin(clock*3+n.x)>.85){R('#fff',n.x+11,n.y,1,5);R('#fff',n.x+9,n.y+2,5,1)}if(n.k==='crate'&&Math.sin(clock*4+n.x)>.7)R('#fff',n.x+13,n.y-3,2,2)}}
 const duskK=()=>clamp((S.t-DAY+35)/35,0,1);
-function drawFx(){for(const f of fx){const L=FX[f.k],im=L[Math.min(L.length-1,f.t/f.T*L.length|0)];g.save();g.translate(Math.round(f.x),Math.round(f.y));if(f.flip)g.scale(-1,1);g.drawImage(im,f.k==='kick'?-44:-im.width/2,f.k==='puff'?-12:-23);g.restore()}for(const p of parts){const s=p.puff?Math.ceil(p.s*Math.min(1,p.t*4)):p.s;R(p.c,p.x-(p.puff?s/2:0),p.y-(p.puff?s/2:0),s,s)}g.font='bold 9px ui-monospace,Menlo,monospace';g.textAlign='center';
+function drawFx(){for(const f of fx){const L=FX[f.k],im=L[Math.min(L.length-1,f.t/f.T*L.length|0)];g.save();g.translate(Math.round(f.x),Math.round(f.y));if(f.flip)g.scale(-1,1);g.drawImage(im,f.k==='kick'?-44:-im.width/2,f.k==='puff'?-12:-23);g.restore()}for(const p of parts){const s=p.puff?Math.ceil(p.s*Math.min(1,p.t*4)):p.s;R(p.c,p.x-(p.puff?s/2:0),p.y-(p.puff?s/2:0),s,s)}g.font=TEXT_FONT;g.textAlign='center';
  for(const t of texts){g.globalAlpha=Math.min(1,t.t*2);const w=g.measureText(t.s).width;if(t.img)g.drawImage(t.img,Math.round(t.x-w/2-14),Math.round(t.y-11));g.fillStyle='#171320';g.fillText(t.s,t.x+1,t.y+1);g.fillStyle=t.c;g.fillText(t.s,t.x,t.y)}g.globalAlpha=1}
-function drawWorld(cw,ch,jx,jy){const C_=cine?cineCam():S.p,/* камера зсунута від героя на ціле число: округлюються разом, герой не тремтить */cx=clamp(snap(C_.x)+9-(cw>>1),0,W*T-cw),cy=clamp(snap(C_.y)+11-(ch>>1)-(titled?ch*.2|0:0),-80,H*T-ch+90);cam.x=cx;cam.y=cy;R('#31543a',0,0,cw,ch);g.translate(-cx+jx,-cy+jy);drawGround(cx,cy,cw,ch);
+function drawWorld(cw,ch,jx,jy){const C_=cine?cineCam():S.p,/* камера зсунута від героя на ціле число: округлюються разом, герой не тремтить */cx=clamp(snap(C_.x)+9-(cw>>1),0,W*T-cw),cy=clamp(snap(C_.y)+11-(ch>>1)-(titled?ch*.2|0:0)+talkLift(ch),-80,H*T-ch+90);cam.x=cx;cam.y=cy;R('#31543a',0,0,cw,ch);g.translate(-cx+jx,-cy+jy);drawGround(cx,cy,cw,ch);
   if(cy<0)for(let row=0;row<4;row++)for(let x=(cx/24|0)*24-24+(row%2)*12;x<cx+cw+24;x+=24){const y=-78+row*17+hash(x,row)*7;img(TREES[3][(x/24+row)%3|0].crown,x-12,y-12)}
   for(const p of prints){g.globalAlpha=Math.min(.55,p.t/5);R('#9fb0c9',p.x-1,p.y-1,3,2)}g.globalAlpha=1;
   drawWater(cx,cy,cw,ch);
@@ -70,7 +72,7 @@ function drawWorld(cw,ch,jx,jy){const C_=cine?cineCam():S.p,/* камера зс
   if(S.kf){const q=S.kf;list.push([q.y+4,()=>{drawFire(q.x,q.y,q.t>15?1:0)}])}
   if(S.home>=GUEST){const M=martaPos;list.push([M.y+20,()=>{drawActor(marta,M.x,M.y,M.d,M.v,M.w?Math.floor(M.s/5)%4:0);drawBubble(M.x,M.y)}])}
   for(const f of foes)list.push([f.y+8,()=>drawFoe(f)]);
-  for(const b of S.bags)list.push([b.y+6,()=>{shadow(b.x,b.y+5,8,3);img(ui.bag,b.x-7,b.y-8+Math.round(Math.sin(clock*4)));if(Math.sin(clock*5)>.5){R('#fff',b.x+5,b.y-11,1,5);R('#fff',b.x+3,b.y-9,5,1)}}]);
+  for(const b of S.bags)if(b.d){if(vis(b.x,b.y))list.push([b.y+2,()=>{const L=Object.keys(b.items).filter(k=>b.items[k]).slice(-3);shadow(b.x,b.y+3,L.length>1?10:7,3);L.forEach((k,i)=>img(icon[k],b.x-7+(L.length>1?[-5,5,0][i]:0),b.y-9+(i===2?4:0)))}])}else list.push([b.y+6,()=>{shadow(b.x,b.y+5,8,3);img(ui.bag,b.x-7,b.y-8+Math.round(Math.sin(clock*4)));if(Math.sin(clock*5)>.5){R('#fff',b.x+5,b.y-11,1,5);R('#fff',b.x+3,b.y-9,5,1)}}]);
   list.push([S.p.y+20,drawHero]);
   list.sort((a,b)=>a[0]-b[0]).forEach(o=>o[1]());
   drawLine();

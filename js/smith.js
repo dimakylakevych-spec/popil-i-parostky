@@ -11,7 +11,7 @@ function smithFix(){if(!forgeUp())return 0;const l=hurtWalls().sort((a,b)=>a.hp/
 
 /* ---------- картинки ---------- */
 const SMITHY={shirt:'#7a3f38',light:'#a8604c',dk:'#532a2c',cape:['#7a3f38','#a8604c','#532a2c'],hair:'#33272c',shine:'#57424a',hairD:'#231a20',scarf:'#8a3f36',scarfL:'#c2684e',scarfD:'#5c2a2c',head:'smith',body:'smith',pants:'#4a4650',pd:'#35323c',boot:'#3f2e2c',bl:'#6b4d40'};
-const smithSet=look(SMITHY),smithBare=person(2,0,{...SMITHY,bare:1}),smithFace=make(18,16,(r,e,x)=>{x.drawImage(smithSet[0][0],-1,-1)});
+const smithSet=look(SMITHY),smithBare=person(2,0,{...SMITHY,bare:1});
 /* удар молотом: замах, політ, удар, відскок. Рука й молот окремо від тіла, контур спільний */
 const smithHit=[[13,6,11,0,0],[17,7,19,2,0],[18,12,21,10,1],[17,9,20,5,0]].map(([hx,hy,mx,my,low])=>make(32,29,(r,e,x)=>{x.drawImage(smithBare,0,4);const ln=(c,a,b,d,f,w)=>{for(let i=0;i<=12;i++)r(c,Math.round(a+(d-a)*i/12),Math.round(b+(f-b)*i/12),w,w)};
  ln('#7a5237',hx+1,hy+5,mx+2,my+6,1);ln('#532a2c',10,17+low,hx,hy+5,3);ln('#a8604c',10,16+low,hx,hy+4,2);r('#ecbd94',hx,hy+4,3,3);r('#c98f69',hx,hy+6,3,1);
@@ -81,6 +81,6 @@ const SMITH_TALK=['Метал не любить поспіху. Люди теж.
  [()=>stat('brute')>0,'Велетень був із металу? Шкода. Тобто добре, що нема. Але шкода.'],[()=>S.smith.mark,'Клеймо бачу здалеку. Добре лягло.'],[()=>S.eq.weapon==='maul','Оце молот! З таким я б і сам на голема пішов.'],[()=>stageOf()===3,'Пелюстка впала в горно й не згоріла. Сорок років кую, такого не бачив.']];
 function smithLine(){const w=S.smith;if(!w.met)return'Мир дому! Почув, що тут знову живуть. Мені б кузню поставити, а я твій двір залізом підіпру.';if(raid&&raid.live)return'Вовки біля паркана! Молот напоготові.';if(!forgeUp())return'На ковадлі під небом багато не накуєш. Поставмо кузню.';
  if(night())return'Горно вже спить, і я майже. Приходь зранку.';if(lowHp())return'Тебе наче під молот поклали. Перев’яжись.';return pickLine(SMITH_TALK,(S.day*2+(w.n||0)))}
-const SMITH={id:'smith',n:'Коваль',to:'коваля',dat:'ковалю',ins:'ковалем',here:smithHere,up:forgeUp,s:()=>S.smith,pos:()=>smithPos,cost:FORGE.cost,build:'Збудувати кузню',gives:'Щоранку лагодить 3 секції паркана, речі з міді й заліза дешевші на 20%',goal:'Кузня для коваля',meet:'Познайомся з ковалем',asks:SMITH_ASKS,face:smithFace,line:smithLine,door:{x:FORGE.x-17,y:FORGE.y+4},raise:()=>raiseForge(),extra:()=>[{n:'Майстерня',d:'Речі з міді й заліза дешевші на 20%',img:ui.hammer,f:bench}]};
+const SMITH={id:'smith',n:'Коваль',to:'коваля',dat:'ковалю',ins:'ковалем',here:smithHere,up:forgeUp,s:()=>S.smith,pos:()=>smithPos,cost:FORGE.cost,build:'Збудувати кузню',gives:'Щоранку лагодить 3 секції паркана, речі з міді й заліза дешевші на 20%',goal:'Кузня для коваля',meet:'Познайомся з ковалем',asks:SMITH_ASKS,line:smithLine,door:{x:FORGE.x-17,y:FORGE.y+4},raise:()=>raiseForge(),extra:()=>[{n:'Майстерня',d:'Речі з міді й заліза дешевші на 20%',img:ui.hammer,f:bench}]};
 const smithTalk=said=>nTalk(SMITH,said);
 function raiseForge(){if(forgeUp()||!can(FORGE.cost))return;pay(FORGE.cost);S.smith.hut=1;S.smith.day=S.day-1;raidBase=null;close();smithPut();if(solid(S.p.x,S.p.y))S.p={x:FORGE.x-12,y:FORGE.y+14};fade=1;jingle();addXp(15);burst(FORGE.x,FORGE.y-30,['#e3aa6c','#ffc24d','#fbeccb'],40,110);say('Кузня готова! Коваль щоранку лагодитиме паркан, речі з металу дешевші',5);save()}
