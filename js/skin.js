@@ -2,26 +2,29 @@
 /* ---------- вигляд керування: дошки, залізо й пергамент з тих самих пікселів, що й світ ---------- */
 /* картинку збільшуємо заздалегідь, тоді жоден браузер не розмиє її краї */
 const SKIN_K=6,skinURL=c=>'url('+make(c.width*SKIN_K,c.height*SKIN_K,(r,e,x)=>{x.imageSmoothingEnabled=false;x.drawImage(c,0,0,c.width*SKIN_K,c.height*SKIN_K)}).toDataURL()+')';
-/* o контур, h відблиск, m лице, d тінь, l нижнє ребро */
-const SKINS={wood:{o:'#1d1119',h:'#a8744d',m:'#74493a',d:'#5f3a33',l:'#3f2630'},gold:{o:'#1d1119',h:'#ffe08a',m:'#8a5a3a',d:'#74493a',l:'#4a2c30',g:'#ffc24d'},red:{o:'#1d1119',h:'#f0905c',m:'#b84a38',d:'#983a36',l:'#5c2230'},
- green:{o:'#1d1119',h:'#a9d468',m:'#4f8a42',d:'#3f7340',l:'#254838'},steel:{o:'#1d1119',h:'#9aa6c0',m:'#4f5a78',d:'#424b67',l:'#2a3048'},stone:{o:'#1d1119',h:'#8d8595',m:'#5b5366',d:'#4c4558',l:'#322c40'}};
-/* дошка-кнопка: ребро знизу, волокна всередині; натиснута осідає на два пікселі */
-const plank=(q,down)=>make(50,34,r=>{const H=down?32:34;r(q.o,1,0,48,H);r(q.o,0,1,50,H-2);r(q.l,1,1,48,H-2);r(down?q.d:q.m,1,1,48,H-(down?2:4));r(down?q.l:q.h,1,1,48,1);const g=down?q.l:q.d;for(const[x,y,w]of[[7,6,8],[17,7,2],[31,10,6],[12,15,5],[19,16,2],[38,19,5],[24,23,7],[8,25,3]])r(g,x,y,w,1);
- if(!down){r(q.h,1,1,1,3);r(q.d,48,2,1,28);r(q.d,2,30,46,1)}else r(q.l,1,1,1,28);
- if(q.g){r(q.g,1,1,48,1);r(q.g,1,1,1,30);r(q.g,48,1,1,30);r(q.g,1,30,48,1)}});
-/* заглибина для речей: світло згори, тому темний верхній край */
-const slot=(a,b,c,o='#1d1119',g)=>make(10,10,r=>{r(o,1,0,8,10);r(o,0,1,10,8);r(c,1,1,8,8);r(b,1,1,8,1);r(b,1,1,1,8);r(a,2,8,7,1);r(a,8,2,1,7);if(g){r(g,1,1,8,1);r(g,1,8,8,1);r(g,1,1,1,8);r(g,8,1,1,8)}});
-/* рамка вікна: балки з волокнами й залізні кутики з цвяхами */
-const windowArt=make(28,28,r=>{const W_=WOOD;r('#1d1119',0,0,28,28);r(W_[2],1,1,26,26);r(W_[4],1,1,26,1);r(W_[3],1,2,26,1);r(W_[1],1,26,26,1);r(W_[3],1,2,1,24);r(W_[1],26,2,1,24);r(W_[1],10,3,5,1);r(W_[3],16,4,3,1);r(W_[1],12,24,4,1);r(W_[3],9,25,4,1);r(W_[1],3,11,1,4);r(W_[3],4,16,1,3);r(W_[1],24,10,1,4);r(W_[3],25,15,1,3);
- r('#1d1119',5,5,18,18);r('#2a1f2b',6,6,16,16);r('#170f19',6,6,16,1);r('#170f19',6,6,1,16);
- for(const[x,y]of[[0,0],[21,0],[0,21],[21,21]]){r('#1d1119',x,y,7,7);r('#6d6878',x+1,y+1,5,5);r('#a9a5b2',x+1,y+1,5,1);r('#8d8595',x+1,y+2,1,4);r('#4b4658',x+2,y+5,4,1);r('#1d1119',x+3,y+3,2,2);r('#cfccd6',x+3,y+3,1,1)}});
+/* скло: малюємо щільними кольорами, а потім кожному кольору даємо прозорість. Пікселі лишаються чіткими, крізь них видно світ */
+const glassy=(c,A,base=1)=>{const x=c.getContext('2d'),d=x.getImageData(0,0,c.width,c.height),T_={};for(const k in A)T_[parseInt(k.slice(1),16)]=A[k];for(let i=0;i<d.data.length;i+=4)if(d.data[i+3]){const a=T_[d.data[i]<<16|d.data[i+1]<<8|d.data[i+2]];d.data[i+3]=Math.round(255*(a??base))}x.putImageData(d,0,0);return c};
+/* o контур, h світлий край, m скло, d тінь у склі, l нижнє ребро */
+const SKINS={wood:{o:'#1d1119',h:'#f4d3a8',m:'#9a6a4c',d:'#7d5342',l:'#50323a'},gold:{o:'#1d1119',h:'#fff1b8',m:'#d99a3c',d:'#b87a34',l:'#6e4230',g:'#ffc24d'},red:{o:'#1d1119',h:'#ffc0a0',m:'#d2503f',d:'#a83a3a',l:'#642434'},
+ green:{o:'#1d1119',h:'#d6f5a0',m:'#5fa84c',d:'#478a48',l:'#28503c'},steel:{o:'#1d1119',h:'#d4e2ff',m:'#5f74a4',d:'#4c5d88',l:'#2e3858'},stone:{o:'#1d1119',h:'#d8d2e2',m:'#77708a',d:'#625c74',l:'#3c364c'}};
+const SHINE='#fffdf6',clear_=(q,a)=>({[q.o]:.8,[q.h]:.85,[q.m]:a,[q.d]:a+.1,[q.l]:.72,[SHINE]:.95});
+/* скляна кнопка: світло по верхньому краю, відблиск у кутику, товсте ребро знизу; натиснута осідає */
+const plank=(q,down)=>glassy(make(20,20,r=>{const H=down?18:20;r(q.o,1,0,18,H);r(q.o,0,1,20,H-2);r(q.l,1,1,18,H-2);r(down?q.d:q.m,1,1,18,H-(down?2:4));r(down?q.l:q.h,1,1,18,1);
+ if(!down){r(q.h,1,1,1,3);r(SHINE,2,1,2,1);r(SHINE,1,2);r(SHINE,2,3);r(q.d,18,3,1,13);r(q.d,2,16,17,1);r(q.h,17,15,1,1)}else r(q.l,1,1,1,14);
+ if(q.g){r(q.g,1,1,18,1);r(q.g,1,1,1,16);r(q.g,18,1,1,16);r(q.g,1,16,18,1);r(SHINE,2,1,2,1)}}),{...clear_(q,.5),...(q.g?{[q.g]:1}:{})});
+/* шибка для речі: ледь темніша за вікно, світло знизу */
+const slot=(a,b,c,al,g)=>glassy(make(10,10,r=>{r(b,1,0,8,10);r(b,0,1,10,8);r(c,1,1,8,8);r(a,2,8,7,1);r(a,8,2,1,7);if(g){r(g,1,1,8,1);r(g,1,8,8,1);r(g,1,1,1,8);r(g,8,1,1,8)}}),{[a]:al+.1,[b]:.5,[c]:al,...(g?{[g]:1}:{})});
+/* вікно: дерев'яна рама, а в ній скло */
+const PANE='#221829',windowArt=glassy(make(28,28,r=>{const W_=WOOD;r('#1d1119',0,0,28,28);r(W_[2],1,1,26,26);r(W_[4],1,1,26,1);r(W_[3],1,2,26,1);r(W_[1],1,26,26,1);r(W_[3],1,2,1,24);r(W_[1],26,2,1,24);r(W_[1],10,3,5,1);r(W_[3],16,4,3,1);r(W_[1],12,24,4,1);r(W_[3],9,25,4,1);r(W_[1],3,11,1,4);r(W_[3],4,16,1,3);r(W_[1],24,10,1,4);r(W_[3],25,15,1,3);
+ r('#1d1119',5,5,18,18);r(PANE,6,6,16,16);r('#cbb6d8',6,6,16,1);r('#9c88ac',6,7,1,15);
+ for(const[x,y]of[[0,0],[21,0],[0,21],[21,21]]){r('#1d1119',x,y,7,7);r('#6d6878',x+1,y+1,5,5);r('#a9a5b2',x+1,y+1,5,1);r('#8d8595',x+1,y+2,1,4);r('#4b4658',x+2,y+5,4,1);r('#1d1119',x+3,y+3,2,2);r('#cfccd6',x+3,y+3,1,1)}}),{[PANE]:.56,'#cbb6d8':.4,'#9c88ac':.25});
 /* пергамент для слів: рвані світлі краї */
 const paperArt=make(24,24,r=>{r('#1d1119',1,0,22,24);r('#1d1119',0,1,24,22);r('#c79a62',1,1,22,22);r('#f2dfb4',2,2,20,19);r('#fff1cf',2,2,20,1);r('#e2c690',2,20,20,1);r('#e2c690',21,3,1,18);for(const[x,y]of[[9,2],[14,20],[2,13],[21,10]])r('#c79a62',x,y,x===2||x===21?1:2,x===2||x===21?2:1);r('#a8744d',1,22,22,1)});
-/* напівпрозора табличка на полі */
-const plateArt=c=>make(8,8,r=>{r('#1d1119',1,0,6,8);r('#1d1119',0,1,8,6);r(c,1,1,6,6);r('#1b131fe6',2,2,4,4)}),plateOf=c=>{const a=plateArt(c);return make(8,8,(r,e,x)=>{x.drawImage(a,0,0);x.clearRect(2,2,4,4);r('#1b131fd9',2,2,4,4)})};
+/* скляна табличка на полі */
+const plateOf=(c,a)=>glassy(make(8,8,r=>{r('#1d1119',1,0,6,8);r('#1d1119',0,1,8,6);r(c,1,1,6,6);r('#1b1320',2,2,4,4);r(SHINE,1,1,2,1);r(SHINE,1,2)}),{'#1d1119':.7,[c]:a,'#1b1320':.5,[SHINE]:.8});
 /* круглі кнопки: стільки ігрових пікселів, скільки вміщується на екрані */
-const roundBtn=(n,q,down)=>make(n,n,(r,e)=>{const c=n/2,y=down?2:0,R_=c-1.5,lip=down?1:3;e(q.o,c,c+y/2,c,c-y/2);e(q.l,c,c+y/2,c-1,c-1-y/2);e(down?q.l:q.h,c,c-lip/2+y/2,c-1,c-1-lip/2-y/2);e(q.d,c,c-lip/2+1+y/2,c-1.5,c-2-lip/2-y/2);e(q.m,c-.5,c-lip/2+y/2,R_-1.5,R_-1.5-lip/2-y/2);
- /* тонке врізане кільце */e(q.d,c,c-lip/2+y/2,R_-3.5,R_-3.5-lip/2-y/2);e(q.m,c,c-lip/2+y/2,R_-4.5,R_-4.5-lip/2-y/2)});
+const roundBtn=(n,q,down,al=.55)=>glassy(make(n,n,(r,e)=>{const c=n/2,y=down?2:0,lip=down?1:3,Y=c-lip/2+y/2,V=k=>k-lip/2-y/2;e(q.o,c,c+y/2,c,c-y/2);e(q.l,c,c+y/2,c-1,c-1-y/2);e(down?q.l:q.h,c,Y,c-1,V(c-1));e(q.d,c,Y+.5,c-2,V(c-2));e(q.m,c,Y-.5,c-3,V(c-3.5));
+ /* півмісяць світла вгорі ліворуч */if(!down&&n>24){const R_=c-4;for(let a=3.5;a<5;a+=.03)r(SHINE,Math.round(c+Math.cos(a)*R_-.5),Math.round(Y+Math.sin(a)*(R_-1.5)-.5));}}),{...clear_(q,al),[SHINE]:.75});
 const padArt=n=>make(n,n,(r,e,x)=>{const c=n/2;e('#1d1119',c,c,c);e('#a8744d',c,c,c-1);e('#74493a',c,c+.5,c-1.5);e('#553539',c,c+.5,c-3.5);e('#1d1119',c,c,c-5);x.globalCompositeOperation='destination-out';e('#000',c,c,c-6);x.globalCompositeOperation='source-over';e('#1b131f99',c,c,c-6);for(const[a,b]of[[0,-1],[0,1],[-1,0],[1,0]]){const X=Math.round(c+a*(c-3)-1),Y=Math.round(c+b*(c-3)-1);r('#1d1119',X,Y,2,2);r('#cfccd6',X,Y,1,1)}});
 /* стрілка напрямку засвічується, коли веде джойстик */
 const tickArt=make(7,4,r=>{r('#fff',3,0);r('#fff',2,1,3,1);r('#fff',1,2,5,1);r('#fff',0,3,7,1)}),crossArt=make(11,11,r=>{for(let i=0;i<7;i++){r('#fbeccb',2+i,2+i,2,2);r('#fbeccb',8-i,2+i,2,2)}},true);
@@ -29,12 +32,12 @@ const tickArt=make(7,4,r=>{r('#fff',3,0);r('#fff',2,1,3,1);r('#fff',1,2,5,1);r('
 const TEXT_FONT='700 11px Handjet,ui-monospace,Menlo,monospace';
 const skinVar=(k,v)=>document.documentElement.style.setProperty('--'+k,v);
 for(const k in SKINS){skinVar('b-'+k,skinURL(plank(SKINS[k])));skinVar('b-'+k+'-d',skinURL(plank(SKINS[k],true)))}
-skinVar('slot',skinURL(slot('#5f4250','#150d16','#33252f')));skinVar('slot-sel',skinURL(slot('#5f4250','#150d16','#4a3230','#1d1119','#ffc24d')));skinVar('slot-off',skinURL(slot('#2f2330','#1b121c','#241a26')));
-skinVar('win',skinURL(windowArt));skinVar('parch',skinURL(paperArt));skinVar('plate',skinURL(plateOf('#74493a')));skinVar('plate-gold',skinURL(plateOf('#c98f45')));skinVar('tick',skinURL(tickArt));skinVar('cross',skinURL(crossArt));
+skinVar('slot',skinURL(slot('#f0dcff','#120a16','#5b4668',.34)));skinVar('slot-sel',skinURL(slot('#fff1a8','#120a16','#a8743c',.5,'#ffc24d')));skinVar('slot-off',skinURL(slot('#8d7a9c','#120a16','#1b1222',.24)));
+skinVar('win',skinURL(windowArt));skinVar('parch',skinURL(paperArt));skinVar('plate',skinURL(plateOf('#d9b48c',.45)));skinVar('plate-gold',skinURL(plateOf('#ffc24d',.8)));skinVar('tick',skinURL(tickArt));skinVar('cross',skinURL(crossArt));
 let skinPx=0;
 function skinDiscs(px){if(px===skinPx)return;skinPx=px;const n=s=>Math.round(s/px);
  for(const[k,s,c]of[['act',92,'wood'],['hot',92,'red'],['idle',92,'stone'],['roll',68,'steel'],['scrap',68,'wood'],['eat',62,'green'],['stop',62,'red']]){skinVar('o-'+k,skinURL(roundBtn(n(s),SKINS[c])));skinVar('o-'+k+'-d',skinURL(roundBtn(n(s),SKINS[c],true)))}
- skinVar('o-pad',skinURL(padArt(n(112))));skinVar('o-knob',skinURL(roundBtn(n(46),{o:'#1d1119',h:'#ffe9bd',m:'#dbb27a',d:'#c49263',l:'#8c5c42'})));skinVar('o-lvl',skinURL(roundBtn(n(34),SKINS.wood)))}
+ skinVar('o-pad',skinURL(padArt(n(112))));skinVar('o-knob',skinURL(roundBtn(n(46),{o:'#1d1119',h:'#ffe9bd',m:'#dbb27a',d:'#c49263',l:'#8c5c42'},false,.8)));skinVar('o-lvl',skinURL(roundBtn(n(34),SKINS.wood)))}
 skinDiscs(2);
 
 /* ---------- портрети для розмов: 34×34, ті самі пікселі; m рот, b повіки ---------- */

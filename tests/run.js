@@ -6,7 +6,7 @@ const tests=[],test=(name,opt,fn)=>tests.push({name,opt,fn});
 const eq=(a,b,m='')=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(m+' очікував '+JSON.stringify(b)+', отримав '+JSON.stringify(a))},ok=(v,m)=>{if(!v)throw Error(m)};
 /* допоміжне всередині сторінки: чистий стан і прискорений час */
 const helpers=()=>{window.T_={
- reset(o={}){S=Object.assign(fresh(),o);resetRuntime();$('menu').hidden=true;$('app').classList.remove('menu');paused=false;dir={x:0,y:0};fade=0},
+ reset(o={}){S=Object.assign(fresh(),o);resetRuntime();$('menu').hidden=true;$('app').classList.remove('menu','glass');paused=false;dir={x:0,y:0};fade=0},
  run(s,cb){for(let i=0;i<s*30;i++){update(1/30);if(cb&&cb(i/30))return i/30}return s},
  click(i=0){openedAt=-1e9;$('menu').querySelectorAll('.body button')[i].click()},x(){openedAt=-1e9;$('menu').querySelector('.x').click()},title(){return $('menu').hidden?'':$('menu').querySelector('h2').textContent}}};
 
@@ -181,6 +181,8 @@ for(const[w,h]of SIZES)test('7.1: розмови й дії в торбі '+w+'×
  T_.reset();for(const k of ITEMS)S.items[k]=250;for(const k of['tea','wolf','wood'].filter(k=>S.items[k])){picked=k;bag();see('торба '+k);if(innerHeight===390&&$('menu').querySelector('.body').scrollHeight>$('menu').querySelector('.body').clientHeight+1)o.push('прокрутка')}return o});eq(bad,[])});
 test('7.1: слова з’являються по літері, дотик показує все, текст доступний одразу',PHONE,async p=>{await p.evaluate(()=>{T_.reset({quest:99,home:4});talk('Це досить довга фраза, щоб побачити, як вона друкується на пергаменті.')});await p.waitForTimeout(250);const a=await p.evaluate(()=>{const q=$('menu').querySelector('.says p');return[q.firstChild.textContent.length>2,q.lastChild.textContent.length>5,q.textContent.length]});await p.tap('.says');const b=await p.evaluate(()=>{const q=$('menu').querySelector('.says p');return[q.firstChild.textContent.length,!!$('menu').querySelector('.all')]});await p.evaluate(()=>close());eq([...a,...b,await p.evaluate(()=>$('menu').hidden)],[true,true,70,70,true,true])});
 test('7.1: кнопки натискаються видно, джойстик показує напрямок, вигляд готовий',PHONE,async p=>{const b=await p.locator('#roll').boundingBox(),z=await p.locator('#pad').boundingBox();await p.mouse.move(b.x+30,b.y+30);await p.mouse.down();const a=await p.evaluate(()=>$('roll').classList.contains('down'));await p.mouse.up();const c=await p.evaluate(()=>$('roll').classList.contains('down'));await p.mouse.move(z.x+56,z.y+56);await p.mouse.down();await p.mouse.move(z.x+96,z.y+56);const d=await p.evaluate(()=>[...document.querySelectorAll('#pad>i')].map(i=>i.classList.contains('on')));await p.mouse.up();eq([a,c,d,await p.evaluate(()=>[document.querySelectorAll('#pad>i.on').length,['b-wood','win','parch','o-act','o-pad'].every(k=>getComputedStyle($('app')).getPropertyValue('--'+k).includes('data:image')),document.fonts.check('15px Handjet','Їжа')])],[true,false,[false,true,false,false],[0,true,true]])});
+
+for(const[w,h]of SIZES)test('7.1: іконки вкладок із запасом усередині кнопки '+w+'×'+h,{...PHONE,viewport:{width:w,height:h}},async p=>eq(await p.evaluate(()=>{T_.reset();openTab('bag');return[...document.querySelectorAll('#menu .tabs button')].filter(b=>{const q=b.getBoundingClientRect(),i=b.querySelector('img').getBoundingClientRect();return i.top-q.top<3||q.bottom-i.bottom<3||i.left-q.left<5||q.right-i.right<5}).map(b=>b.textContent)}),[]));
 
 /* ---------- 6.6Б ---------- */
 const TITLE={...PHONE,init:()=>{if(location.hash)location.hash=''}};

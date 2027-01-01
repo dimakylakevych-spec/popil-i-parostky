@@ -31,14 +31,14 @@ const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className
 function itemButton(it){const b=el('button','item');if(it.img)b.append(pic(it.img));const s=el('span','',it.n);if(it.d)s.append(el('small','',it.d));
  if(it.cost){const c=el('span','cost');for(const[k,v]of Object.entries(it.cost)){const i=el('i',have(k)>=v?'':'no'),im=el('img');im.src=iconURL[k];im.alt='';i.append(im,NAMES[k]+' '+have(k)+'/'+v);c.append(i)}s.append(c)}
  b.append(s);if(it.sel)b.classList.add('sel');b.disabled=!!it.off;b.onclick=safeTap(()=>{sfx('tap');it.f()});return b}
-const TABS=[['bag','Речі','bag'],['hero','Герой','heart'],['gear','Амуніція','sword'],['build','Будова','hut'],['map','Мапа','map'],['set','Меню','gear']];
+const TABS=[['bag','Речі','bag'],['hero','Герой','face'],['gear','Амуніція','gearup'],['build','Будова','hut'],['map','Мапа','map'],['set','Меню','gear']];
 function openTab(t){picked='';armed='';resetArm=false;({bag,hero:heroMenu,gear:gearMenu,build:buildMenu,map:openMap,set:settings})[t]()}
 /* o: tab = активна вкладка, cls = розкладка вмісту. Повертає вміст меню */
-function open(title,text,items,o={}){const m=$('menu'),old=m.querySelector('.body'),top=!m.hidden&&old&&m.dataset.t===title?old.scrollTop:0;if(m.hidden)openedAt=performance.now();$('app').classList.add('menu');paused=true;m.hidden=false;m.dataset.t=title;m.classList.toggle('dlg',o.cls==='talk');if(typeof release==='function')release();m.innerHTML='';dir={x:0,y:0};
+function open(title,text,items,o={}){const m=$('menu'),old=m.querySelector('.body'),top=!m.hidden&&old&&m.dataset.t===title?old.scrollTop:0;if(m.hidden)openedAt=performance.now();$('app').classList.add('menu');paused=true;m.hidden=false;m.dataset.t=title;m.classList.toggle('dlg',o.cls==='talk');$('app').classList.toggle('glass',o.cls!=='talk');if(typeof release==='function')release();m.innerHTML='';dir={x:0,y:0};
  const head=el('div','head');head.append(el('h2','',title),el('p','',text||''));const x=el('button','x','✕');x.setAttribute('aria-label','Закрити');x.onclick=safeTap(close);head.append(x);m.append(head);
  if(o.tab){const nav=el('div','tabs');for(const[id,n,ic]of TABS){const b=el('button',id===o.tab?'sel':''),i=el('img');i.src=uiURL[ic];i.alt='';b.append(i,n);if(id==='hero'&&S.pts)b.append(el('em','',S.pts));b.onclick=safeTap(()=>openTab(id));nav.append(b)}m.append(nav)}
  const body=el('div','body '+(o.cls||''));body.append(...items.map(itemButton));m.append(body);body.scrollTop=top;return body}
-function close(){$('menu').hidden=true;$('app').classList.remove('menu');paused=false;if(document.activeElement)document.activeElement.blur();if(typeof kd==='function')kd();save()}
+function close(){$('menu').hidden=true;$('app').classList.remove('menu','glass');paused=false;if(document.activeElement)document.activeElement.blur();if(typeof kd==='function')kd();save()}
 /* удома, у дворі та біля поставленої скрині матеріали беруться і з торби, і зі скрині */
 /* хатина рибалки за кілька кроків від двору, тож скриня доступна й там */
 const nearStore=()=>safe()||!indoors()&&fisherHere()&&dist(HUT.x,HUT.y+30,S.p.x+9,S.p.y+16)<90||!indoors()&&smithHere()&&dist(FORGE.x+15,FORGE.y+12,S.p.x+9,S.p.y+16)<90||S.built.some(b=>b.k==='chest'&&dist(b.x*T+8,b.y*T+8,S.p.x+9,S.p.y+16)<70);

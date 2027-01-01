@@ -164,7 +164,7 @@ const logo=()=>make(204,76,(r,e)=>{const a='ПОПІЛ',b='ПАРОСТКИ';wor
  word(r,'І',(204+wordW(a,4))/2+4,11,3,['#ffe6a0','#ffd36b','#f0a03a']);word(r,b,(204-wordW(b,4))/2,42,4,['#c9ec84','#9ddc62','#74c455','#4c9a4e','#357a4a']);
  /* паросток на літері та іскри над попелом */r('#4c9a4e',185,33,2,9);e('#74c455',181,33,4,2.4);e('#9ddc62',191,31,4,2.4);for(const[x,y]of[[40,6],[33,14],[30,2],[176,14],[186,20]])r('#ff9a4e',x,y,2,2)},true);
 const hasGame=()=>S.played>5||S.day>1||S.quest>0;
-function showTitle(){titled=true;paused=true;if(!$('menu').hidden){$('menu').hidden=true;$('app').classList.remove('menu')}$('app').classList.add('titled');const t=$('title');t.hidden=false;t.textContent='';const L=logo();L.setAttribute('role','img');L.setAttribute('aria-label','Попіл і паростки');t.append(L);
+function showTitle(){titled=true;paused=true;if(!$('menu').hidden){$('menu').hidden=true;$('app').classList.remove('menu','glass')}$('app').classList.add('titled');const t=$('title');t.hidden=false;t.textContent='';const L=logo();L.setAttribute('role','img');L.setAttribute('aria-label','Попіл і паростки');t.append(L);
  const box=el('div','go'),big=el('button','big',hasGame()?'Продовжити':'Почати гру');if(hasGame())big.append(el('small','','День '+S.day+' · рівень '+S.lvl+' · '+(QUESTS[S.quest]?'завдання '+(S.quest+1)+' з '+QUESTS.length:'усі завдання виконано')));
  big.onclick=()=>startGame(false);box.append(big);
  if(hasGame()){let sure=false;const n=el('button','','Нова гра');n.onclick=()=>{if(!sure){sure=true;n.textContent='Точно почати спочатку?';n.append(el('small','','Ця гра лишиться в копіях: Меню → Збереження'));return}startGame(true)};box.append(n)}

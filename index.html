@@ -78,14 +78,17 @@ button:focus-visible{outline:2px solid var(--gold)}
 #acts [hidden]{display:none!important}
 #app.cine #hint,#app.cine #acts,#app.cine #pad,#app.cine #zone,#app.cine #hud,#app.menu #hint,#app.titled #hint,#app.titled #acts,#app.titled #pad,#app.titled #zone,#app.titled #hud,#app.menu #acts,#app.menu #pad,#app.menu #zone,#app.menu #hud{display:none}
 /* меню: заголовок угорі, вкладки ліворуч, вміст прокручується */
+/* скло: розмивається саме поле, тож працює і в режимі «боком» */
+#app.glass #c{filter:blur(2.5px) saturate(1.3) brightness(.74)}
 #menu{position:absolute;inset:var(--pt) var(--pr) max(8px,var(--sb)) var(--pl);max-width:980px;margin:0 auto;display:grid;grid-template:auto minmax(0,1fr)/auto minmax(0,1fr);z-index:2;overflow:hidden;container-type:inline-size}
 #menu .head{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:2px 2px 4px 8px;border-bottom:var(--px) solid #1d1119;box-shadow:0 var(--px) 0 #5f4250;min-height:46px}
 #menu h2{margin:0;font-size:22px;color:var(--gold);white-space:nowrap}
 #menu .head p{margin:0;flex:1;min-width:0;font-weight:400;font-size:15px;line-height:1.3}
 #menu .x{width:44px;height:44px;padding:0;font-size:0;flex:none;border-image-source:var(--b-red);position:relative}#menu .x:before{content:"";position:absolute;inset:0 0 4px;background:var(--cross) 50%/calc(11*var(--px)) no-repeat}#menu .x.down{border-image-source:var(--b-red-d)}
 #menu .tabs{display:flex;flex-direction:column;gap:4px;padding:6px 0 4px 2px;overflow:auto}
-#menu .tabs button{width:66px;flex:1 1 44px;min-height:44px;max-height:64px;padding:0 2px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font-size:14px;line-height:13px}
-#menu .tabs img{margin:-2px 0 -4px;width:var(--ic);height:var(--ic)}
+#menu .tabs button{width:98px;flex:1 1 46px;min-height:46px;max-height:60px;padding:0 4px 4px 7px;display:flex;align-items:center;gap:6px;font-size:14px;line-height:15px;text-align:left}
+@container(max-width:640px){#menu .tabs button{width:60px;justify-content:center;padding:0 0 4px;font-size:0;gap:0}}
+#menu .tabs img{flex:none;width:var(--ic);height:var(--ic)}
 #menu .tabs .sel{border-image-source:var(--b-gold);color:#ffe9b0}
 #menu .body{grid-column:2;overflow:auto;touch-action:pan-y;padding:6px 4px 6px 8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:6px 10px;grid-auto-rows:max-content;align-content:start}
 #menu .body:nth-child(2){grid-column:1/-1}
@@ -102,7 +105,7 @@ button:focus-visible{outline:2px solid var(--gold)}
 #bag,.tabs button{position:relative}#bag em,.tabs em{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;box-shadow:0 0 0 2px #1d1119;background:var(--red);color:#fff;font:700 14px/18px Handjet,ui-monospace,Menlo,monospace;text-align:center;text-shadow:none}.tabs em{top:2px;right:2px}
 #inv:not(:empty){border:1px solid transparent;border-image:var(--plate) 18 fill/calc(3*var(--px)) stretch;padding:3px 9px}
 #inv .over{color:#ff9a90}
-#menu .hero{align-items:start}
+#menu .hero{align-items:stretch}#menu .hero>.attr:last-of-type{align-self:start}
 .attr{display:flex;align-items:center;gap:9px;padding:7px 8px;border:1px solid transparent;border-image:var(--slot-off) 18 fill/calc(3*var(--px)) stretch}.attr>canvas{width:var(--ic);height:var(--ic);flex:none}.attr>div{flex:1;min-width:0}
 .attr .top{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:16px}.attr .got{color:var(--gold)}
 .pips{display:flex;gap:2px}.pips i{width:7px;height:11px;background:#150d16;box-shadow:inset 0 0 0 1px #5f4250}.pips .key{box-shadow:0 0 0 1px var(--trim)}.pips .on{background:var(--gold);box-shadow:inset 0 -3px 0 #c9803a}
@@ -142,7 +145,7 @@ button:focus-visible{outline:2px solid var(--gold)}
 .says{display:flex;align-items:flex-start;gap:14px;padding:14px 16px 12px 14px;min-height:calc(34*var(--px) + 30px);box-sizing:border-box;border:1px solid transparent;border-image:var(--parch) 24 fill/calc(4*var(--px)) stretch;color:#3a2228;position:relative}
 #menu .talk .says{grid-column:1}.says canvas{width:calc(34*var(--px));height:calc(34*var(--px));flex:none;box-shadow:0 0 0 var(--px) #1d1119,0 0 0 calc(2*var(--px)) #a8744d,0 0 0 calc(3*var(--px)) #1d1119;margin:calc(3*var(--px))}.says p{margin:2px 0 0;font-size:20px;line-height:1.2}.says .rest{visibility:hidden}
 .says:after{content:"";position:absolute;right:16px;bottom:13px;width:calc(7*var(--px));height:calc(4*var(--px));background:var(--tick) 0 0/100% 100%;transform:scaleY(-1);filter:brightness(.35);opacity:0}.says.all:after{opacity:1;animation:bob .7s steps(2) infinite}@keyframes bob{50%{margin-bottom:calc(-1*var(--px))}}
-.replies{display:grid;gap:5px;align-content:end;max-height:78vh;overflow:auto}#menu .replies .item{min-height:46px;width:100%;padding:5px 10px 9px}
+.replies{display:grid;gap:5px;align-content:end;max-height:78vh;overflow:auto}#menu .replies .item{background:#1d1522b8 padding-box;min-height:46px;width:100%;padding:5px 10px 9px}
 /* обрана річ: дії прямо в заголовку торби */
 .pick{display:flex;align-items:center;gap:6px;flex:1;min-width:0}.pick>canvas{width:var(--ic);height:var(--ic);flex:none}.pick>span{flex:1;min-width:0;font-size:18px;line-height:1.05}.pick>button{min-width:44px;height:44px;padding:0 9px 4px;flex:none;font-size:15px}.pick .use{border-image-source:var(--b-green)}.pick .use.down{border-image-source:var(--b-green-d)}#menu .pick small{margin:0;color:#d9bd98;font-size:14px;line-height:1.05}
 /* стартовий екран */
@@ -192,6 +195,7 @@ button:focus-visible{outline:2px solid var(--gold)}
 <script src="js/yard.js"></script>
 <script src="js/shade.js"></script>
 <script src="js/hands.js"></script>
+<script src="js/icons.js"></script>
 <script src="js/fish.js"></script>
 <script src="js/folk.js"></script>
 <script src="js/smith.js"></script>

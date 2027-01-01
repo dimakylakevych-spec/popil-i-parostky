@@ -1,7 +1,8 @@
 'use strict';
 /* ---------- інтерфейс і цикл ---------- */
 const iconURL=Object.fromEntries(ITEMS.map(k=>[k,icon[k].toDataURL()]));
-let pageBg='',hudT=0,invKey='',invSeen=null,invAt={};
+/* за склом вікна світ малюється втричі рідше: гра на паузі, телефон менше гріється */
+let behind=0,pageBg='',hudT=0,invKey='',invSeen=null,invAt={};
 const uiURL=Object.fromEntries(Object.entries(ui).map(([k,c])=>[k,c.toDataURL()])),actURL=Object.fromEntries(Object.entries(actArt).map(([k,c])=>[k,c.toDataURL()]));
 function setIcon(btn,k){const i=btn.firstElementChild;if(i.dataset.k!==k){i.dataset.k=k;i.src=(btn.id==='act'&&actURL[k])||uiURL[k]}}
 setIcon($('bag'),'bag');setIcon($('map'),'map');setIcon($('full'),'full');setIcon($('roll'),'dash');setIcon($('stop'),'door');setIcon($('scrap'),'hammer');
@@ -34,7 +35,7 @@ function hud(){const bars=$('stats').querySelectorAll('.bar b'),icons=$('needs')
 let last=0;
 function frame(ms){watchSpeed(ms-last);watchSharp(ms-last);const dt=Math.min(.05,(ms-last)/1000);last=ms;
  const aw=$('app').clientWidth,ah=$('app').clientHeight,dp=devicePixelRatio||1,k0=Math.max(2,Math.round(Math.max(1.5,Math.min(aw/260,ah/195))*dp)),k=k0<5?k0:3*Math.round(k0/3),cw=Math.ceil(aw*dp/k),ch=Math.ceil(ah*dp/k);
- if(cw&&ch){SS=lowFx||coarse?1:k%2?3:2;if(cv.width!==cw*SS||cv.height!==ch*SS||view.w!==cw||view.h!==ch){view.w=cw;view.h=ch;cv.width=cw*SS;cv.height=ch*SS;cv.style.width=cw*k/dp+'px';cv.style.height=ch*k/dp+'px';/* на великому екрані іконки не ростуть разом із полем */{const px=k/dp<2.3?k/dp:2;$('app').style.setProperty('--px',px+'px');skinDiscs(px)}}if($('turn').hidden){if(cine)cineTick(dt);if(holdAct&&!paused&&swing<=0){const t=target();if(t&&t.type==='node')act()}update(dt)}audioTick(dt);talkEase(dt);if(titled)drawTitle(cw,ch);else draw(cw,ch);if(!titled&&!cine&&(hudT-=dt)<=0){hud();hudT=.1}}
+ if(cw&&ch){SS=lowFx||coarse?1:k%2?3:2;if(cv.width!==cw*SS||cv.height!==ch*SS||view.w!==cw||view.h!==ch){view.w=cw;view.h=ch;cv.width=cw*SS;cv.height=ch*SS;cv.style.width=cw*k/dp+'px';cv.style.height=ch*k/dp+'px';/* на великому екрані іконки не ростуть разом із полем */{const px=k/dp<2.3?k/dp:2;$('app').style.setProperty('--px',px+'px');skinDiscs(px)}}if($('turn').hidden){if(cine)cineTick(dt);if(holdAct&&!paused&&swing<=0){const t=target();if(t&&t.type==='node')act()}update(dt)}audioTick(dt);talkEase(dt);if(titled)drawTitle(cw,ch);else if(!paused||$('menu').hidden||$('menu').classList.contains('dlg')||++behind%3===0)draw(cw,ch);if(!titled&&!cine&&(hudT-=dt)<=0){hud();hudT=.1}}
  requestAnimationFrame(frame)}
 const pad=$('pad'),knob=$('knob'),zone=$('zone'),app=$('app');let pid=null,ox=0,oy=0,holdAct=false,heldKey=false;
 /* орієнтація: вертикальний телефон або просить повернути, або грає «боком» (полотно повернуте на 90°) */
